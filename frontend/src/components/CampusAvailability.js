@@ -11,17 +11,17 @@ const weekdayForDate = (value) => new Date(`${value}T12:00:00Z`).getUTCDay();
 const complete = (status) => ['complete', 'published'].includes(status);
 const shortTime = (value) => String(value || '').slice(0, 5);
 
-export default function CampusAvailability({ view, rooms = [], entries = [], bookings = [], closures = [], academicData = {}, academicSchema = {}, timetableLoading = false, timetableSelection, timeZone = 'Asia/Kolkata', onScheduleQuery, onReservationSearch, onReserve, onViewChange }) {
+export default function CampusAvailability({ initialContext, view, rooms = [], entries = [], bookings = [], closures = [], academicData = {}, academicSchema = {}, timetableLoading = false, timetableSelection, timeZone = 'Asia/Kolkata', onScheduleQuery, onReservationSearch, onReserve, onViewChange }) {
   const initialYear = (academicData.years || []).find((item) => item.status === 'active') || (academicData.years || [])[0];
   const initialAvailabilityTerm = (academicData.terms || []).find((item) => item.academic_year_id === initialYear?.id && item.status === 'active') || (academicData.terms || []).find((item) => item.academic_year_id === initialYear?.id);
   const firstPeriod = (academicData.periods || []).filter((item) => item.is_active && item.term_id === initialAvailabilityTerm?.id).slice().sort((a, b) => Number(a.period_number) - Number(b.period_number))[0]?.period_number;
   const today = campusDate(new Date(), timeZone);
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initialContext?.date || today);
   const [searchMode, setSearchMode] = useState(view === 'rooms' ? 'lookup' : 'discover');
-  const [timeMode, setTimeMode] = useState('period');
+  const [timeMode, setTimeMode] = useState(initialContext?.start ? 'custom' : 'period');
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
+  const [customStart, setCustomStart] = useState(initialContext?.start || '');
+  const [customEnd, setCustomEnd] = useState(initialContext?.end || '');
   const [roomQuery, setRoomQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [periodNumber, setPeriodNumber] = useState('');
@@ -29,7 +29,7 @@ export default function CampusAvailability({ view, rooms = [], entries = [], boo
   const [endPeriodNumber, setEndPeriodNumber] = useState(firstPeriod ? String(firstPeriod) : '');
   const [building, setBuilding] = useState('');
   const [floor, setFloor] = useState('');
-  const [roomId, setRoomId] = useState('');
+  const [roomId, setRoomId] = useState(initialContext?.roomId || '');
   const [category, setCategory] = useState(view === 'rooms' ? 'all' : view === 'labs' ? 'laboratory' : 'classroom');
   const [minimumCapacity, setMinimumCapacity] = useState('');
   const [equipment, setEquipment] = useState('');
@@ -41,7 +41,7 @@ export default function CampusAvailability({ view, rooms = [], entries = [], boo
   const [facultyId, setFacultyId] = useState('');
   const [sectionId, setSectionId] = useState('');
   const [yearIdInput, setYearIdInput] = useState('');
-  const [termIdInput, setTermIdInput] = useState('');
+  const [termIdInput, setTermIdInput] = useState(initialContext?.termId || '');
   const years = academicData.years || [];
   const terms = academicData.terms || [];
   const selectedYearId = yearIdInput || terms.find((item) => item.id === termIdInput)?.academic_year_id || years.find((item) => item.status === 'active')?.id || years[0]?.id || '';
@@ -98,7 +98,7 @@ export default function CampusAvailability({ view, rooms = [], entries = [], boo
   const reservationKey = JSON.stringify([termId, timetableDay, requestedStart, requestedEnd, reservationOptions]);
   const hasRoomRows = roomRows.length > 0;
   const reservationFresh = completedReservationKey === reservationKey;
-  useEffect(() => { setCategory(view === 'rooms' ? 'all' : view === 'labs' ? 'laboratory' : 'classroom'); setSearchMode(view === 'rooms' ? 'lookup' : 'discover'); setRoomId(''); setRoomQuery(''); setStatusFilter('all'); }, [view]);
+  useEffect(() => { setCategory(view === 'rooms' ? 'all' : view === 'labs' ? 'laboratory' : 'classroom'); setSearchMode(view === 'rooms' ? 'lookup' : 'discover'); setRoomId(view === 'rooms' ? initialContext?.roomId || '' : ''); setRoomQuery(''); setStatusFilter('all'); }, [view, initialContext]);
   useEffect(() => {
     if (timeMode !== 'current') return undefined;
     const timer = setInterval(() => setCurrentTime(new Date()), 30000);
