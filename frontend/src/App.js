@@ -8,6 +8,7 @@ import { isPastInterval } from './domain/timetable';
 import { campusLocalToUtc } from './domain/roomAvailability';
 import { resourceAvailability } from './domain/availability';
 import CampusAvailability from './components/CampusAvailability';
+import ResourceBookingWorkspace from './components/BookingWorkspace';
 import AcademicManagement, { AcademicTimetableView, RoomClassificationPanel } from './components/AcademicManagement';
 import { emptyAcademicData, loadAcademicData, loadRoomsWithCategory, loadTimetableEntries } from './services/academicService';
 const INVALID_DATE = 'Unavailable';
@@ -169,7 +170,7 @@ function App() {
     const roomId = form.room;
     if (form.category === 'event' && (role === 'event_organizer' || role === 'admin') && bookingMode === 'priority') {
       const { data, error } = await supabase.rpc('reserve_booking', { p_room_id: roomId, p_title: form.title.trim(), p_purpose: form.purpose.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString(), p_booking_type: 'priority' });
-      if (error) return setToast(error.message === 'priority_unavailable' ? 'No eligible priority allocation covers that interval.' : error.message === 'priority_not_eligible' ? 'Your role cannot claim priority inventory.' : 'Could not confirm the priority reservation.');
+      if (error || !data?.id) return setToast(error?.message === 'priority_unavailable' ? 'No eligible priority allocation covers that interval.' : error?.message === 'priority_not_eligible' ? 'Your role cannot claim priority inventory.' : 'Could not confirm the priority reservation.');
       setBookings((current) => [...current, data]); setShowBooking(false); setToast(`Priority reservation confirmed · ${data.confirmation_code}`); setPage('bookings'); await loadData(); return;
     }
     if (form.category !== 'normal') {
@@ -181,9 +182,9 @@ function App() {
     if (collision) return setToast('That room is already reserved for this window.');
     if (!session || !roomId) return setToast('Choose a room before confirming.');
     const { data, error } = await supabase.rpc('reserve_booking', { p_room_id: roomId, p_title: form.title.trim(), p_purpose: form.purpose.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString(), p_booking_type: 'normal' });
-    if (error) {
+    if (error || !data?.id) {
       const messages = { room_conflict: 'Someone just booked this room. Try another time.', priority_protected: 'That priority window is protected until its release deadline.', room_closed: 'That room is closed for the selected window.', outside_horizon: 'Choose a date within the booking horizon.', normal_submission_closed: 'Normal booking submissions are open Monday through Friday, 9:00 AM–2:00 PM campus time.', invalid_duration: 'Choose a duration within the configured booking limits.' };
-      return setToast(messages[error.message] || 'Could not create the reservation.');
+      return setToast(messages[error?.message] || 'Could not create the reservation.');
     }
     setBookings((current) => [...current, data].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)));
     setShowBooking(false); setToast(`Reservation confirmed · ${data.confirmation_code}`); setPage('bookings'); await loadData();
@@ -208,7 +209,7 @@ function App() {
 
   const activeBookings = bookings.filter((b) => b.status !== 'cancelled');
   const isAdmin = role === 'admin';
-  const openAvailabilityReservation = (room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setBookingMode('normal'); setShowBooking(true); };
+  const openAvailabilityReservation = (room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setPreferredBookingDate(selection.date); setBookingMode('normal'); setPage('book'); };
   const openBookingWorkspace = (room = null, date = null) => { setSelectedRoom(room); setPreferredBookingDate(date); setBookingSelection(null); setBookingMode('normal'); setPage('book'); };
   const visibleNav = isAdmin ? [...nav, ['academic', 'Academic management', '▦'], ['admin', 'Admin console', '⚙'], ['rooms-admin', 'Room management', '⌂'], ['users', 'Users & permissions', '◎']] : nav;
   return <div className="app-shell">
@@ -220,7 +221,7 @@ function App() {
     </aside>
     <main className="main"><header><div><p className="eyebrow">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p><h1>{page === 'overview' ? 'Good morning' : visibleNav.find((n) => n[0] === page)?.[1]}</h1></div></header>
       {dataError && <div className="data-error" role="alert">{dataError} <button onClick={loadData}>Try again</button></div>}
-      {page === 'book' && <BookingWorkspace rooms={rooms} academicData={academicData} academicSchema={academicSchema} bookings={activeBookings} timetableEntries={timetableEntries} closures={closures} allocations={allocations} role={role} policy={policy} mode={bookingMode} setMode={setBookingMode} preferredRoom={selectedRoom} initialDate={preferredBookingDate} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} />}
+      {page === 'book' && <BookingWorkspace rooms={rooms} academicData={academicData} academicSchema={academicSchema} bookings={activeBookings} timetableEntries={timetableEntries} closures={closures} allocations={allocations} role={role} policy={policy} mode={bookingMode} setMode={setBookingMode} preferredRoom={selectedRoom} initialDate={preferredBookingDate} initialSelection={bookingSelection} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} />}
       {page === 'overview' && <Overview rooms={rooms} bookings={activeBookings} onReserve={openBookingWorkspace} onCheckIn={checkIn} />}
 
       {['rooms', 'classrooms', 'labs', 'faculty', 'students'].includes(page) && <CampusAvailability view={page} rooms={availabilityRooms} entries={timetableEntries} academicData={academicData} academicSchema={academicSchema} timetableLoading={timetableLoading} timetableSelection={timetableSelection} timeZone={policy.timezone} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={openAvailabilityReservation} onViewChange={setPage} />}
@@ -297,7 +298,12 @@ function PeriodBookingPage({ rooms, bookings, closures, allocations, role, polic
 
 const CAMPUS_PERIODS = Array.from({ length: 7 }, (_, index) => ({ index, label: `Period ${index + 1}`, start: 9 + index, end: 10 + index, time: `${String(9 + index).padStart(2, '0')}:00–${String(10 + index).padStart(2, '0')}:00` }));
 
-export function BookingWorkspace({ rooms, academicData, academicSchema, bookings, timetableEntries = [], closures, allocations, role, policy, mode, setMode, preferredRoom, initialDate, onReserve }) {
+export function BookingWorkspace(props) {
+  return <ResourceBookingWorkspace {...props} safeTimeZone={safeTimeZone} getBookingWindowStatus={getBookingWindowStatus} />;
+}
+
+/* eslint-disable-next-line no-unused-vars */
+function LegacyBookingWorkspace({ rooms, academicData, academicSchema, bookings, timetableEntries = [], closures, allocations, role, policy, mode, setMode, preferredRoom, initialDate, onReserve }) {
   const timeZone = safeTimeZone(policy.timezone);
   const campusNow = new Date();
   const localParts = campusParts(campusNow, timeZone);
@@ -392,12 +398,13 @@ function UsersPermissions({ role, onToast, onRefresh }) { const [userId, setUser
 /* eslint-disable-next-line no-unused-vars */
 function BookingModal({ rooms, selectedRoom, selection, initialCategory = 'normal', onClose, onSubmit }) { const [form, setForm] = useState({ room: selectedRoom?.id || rooms[0]?.id, title: '', purpose: '', category: initialCategory, date: selection?.date || new Date().toISOString().slice(0, 10), start: selection?.start || '09:00', end: selection?.end || '10:00' }); const room = rooms.find((r) => r.id === form.room); return <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><form className="booking-modal" onSubmit={(e) => { e.preventDefault(); onSubmit(form); }}><div className="modal-heading"><div><p className="eyebrow">NEW RESERVATION</p><h2>Make space for it.</h2></div><button type="button" className="close-button" onClick={onClose}>×</button></div><label>Room<select value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })}>{rooms.map((r) => <option key={r.id} value={r.id}>{r.code} · {r.name}</option>)}</select><small>{room?.capacity} seats · {room?.equipment?.join(' · ')}</small></label><label>Request type<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="normal">Normal booking</option><option value="special">Special access request</option><option value="event">Event request</option><option value="emergency">Emergency request</option></select></label><label>What is this for?<input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Design review" /></label><label>Purpose<textarea required rows="2" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="Give your teammates a little context..." /></label><div className="form-grid"><label>Date<input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label><label>Starts<input type="time" required value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></label><label>Ends<input type="time" required value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} /></label></div><div className="modal-footer"><span>We’ll check conflicts before confirming.</span><button className="primary-button">Confirm reservation →</button></div></form></div> }
 
-function FocusedBookingModal({ room, selection, onClose, onSubmit }) {
+export function FocusedBookingModal({ room, selection, onClose, onSubmit }) {
   const [form, setForm] = useState({ title: '', purpose: '' });
   const [error, setError] = useState('');
-  const startLabel = `Period ${selection.startPeriodNumber || selection.startPeriod + 1} · ${selection.start}–${selection.end}`;
-  const durationLabel = `${selection.duration} period${selection.duration === 1 ? '' : 's'}`;
-  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><form className="booking-modal focused-modal" onSubmit={(event) => { event.preventDefault(); if (!form.title.trim() || !form.purpose.trim()) return setError('Add a title and purpose before confirming.'); onSubmit({ ...form, room: room.id, date: selection.date, start: selection.start, end: selection.end, category: selection.mode === 'priority' ? 'event' : 'normal' }); }}><div className="modal-heading"><div><p className="eyebrow">CONFIRM RESERVATION</p><h2>{room.code} · {room.name}</h2></div><button type="button" className="close-button" onClick={onClose}>×</button></div><div className="confirmation-grid"><div><span>Booking day</span><strong>{selection.date}</strong></div><div><span>Schedule</span><strong>{startLabel}</strong><small>Duration: {durationLabel}</small></div></div><p className="muted">{room.building} · Floor {room.floor} · {room.capacity} seats · {room.equipment?.join(' · ') || 'Flexible space'}</p><label>What is this for?<input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Design review" /></label><label>Purpose / reason<textarea required rows="3" value={form.purpose} onChange={(event) => setForm({ ...form, purpose: event.target.value })} placeholder="Give your teammates context..." /></label>{error && <div className="form-error">{error}</div>}<div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Back</button><button className="primary-button" type="submit">Confirm {selection.mode === 'priority' ? 'priority' : 'normal'} booking →</button></div></form></div>;
+  const [submitting, setSubmitting] = useState(false);
+  const startLabel = `${selection.start}–${selection.end}`;
+  const durationLabel = selection.duration ? `${selection.duration} period${selection.duration === 1 ? '' : 's'}` : 'Custom interval';
+  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><form className="booking-modal focused-modal" onSubmit={async (event) => { event.preventDefault(); if (submitting) return; if (!form.title.trim() || !form.purpose.trim()) return setError('Add a title and purpose before confirming.'); setSubmitting(true); try { await onSubmit({ ...form, room: room.id, date: selection.date, start: selection.start, end: selection.end, category: selection.mode === 'priority' ? 'event' : 'normal' }); } catch { setError('Could not confirm the reservation. Please try again.'); } finally { setSubmitting(false); } }}><div className="modal-heading"><div><p className="eyebrow">CONFIRM RESERVATION</p><h2>{room.code} · {room.name}</h2></div><button type="button" className="close-button" onClick={onClose}>×</button></div><div className="confirmation-grid"><div><span>Booking day</span><strong>{selection.date}</strong></div><div><span>Schedule</span><strong>{startLabel}</strong><small>Duration: {durationLabel}</small></div></div><p className="muted">{room.building} · Floor {room.floor} · {room.capacity} seats · {room.equipment?.join(' · ') || 'Flexible space'}</p><label>What is this for?<input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Design review" /></label><label>Purpose / reason<textarea required rows="3" value={form.purpose} onChange={(event) => setForm({ ...form, purpose: event.target.value })} placeholder="Give your teammates context..." /></label>{error && <div className="form-error">{error}</div>}<div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Back</button><button className="primary-button" type="submit" disabled={submitting}>{submitting ? 'Confirming with the database…' : `Confirm ${selection.mode === 'priority' ? 'priority' : 'normal'} booking →`}</button></div></form></div>;
 }
 
 export { campusLocalToUtc, getBookingWindowStatus, isValidDate, safeTimeZone };
