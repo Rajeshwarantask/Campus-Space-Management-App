@@ -109,6 +109,14 @@ test('retains the search room and exact custom interval in the booking workspace
   expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), expect.objectContaining({ date: today, start: '10:00', end: '11:30', startPeriodNumber: null }));
 });
 
+test('preserves an out-of-window handoff instead of silently changing its date', () => {
+  const input = props();
+  render(<BookingWorkspace {...input} preferredRoom={room} initialDate="2026-03-01" initialSelection={{ start: '10:00', end: '11:30' }} />);
+  expect(screen.getByLabelText('Booking day')).toHaveValue('2026-03-01');
+  expect(screen.getByText(/has been preserved/i)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Reserve this room/i })).not.toBeInTheDocument();
+});
+
 test('confirmation waits for the reservation response and preserves the exact interval', async () => {
   let resolve;
   const onSubmit = jest.fn(() => new Promise((done) => { resolve = done; }));

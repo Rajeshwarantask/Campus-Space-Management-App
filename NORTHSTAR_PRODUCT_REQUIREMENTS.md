@@ -29,7 +29,9 @@ Audit scope: the React entry point, active navigation and views, Supabase servic
 
 ### Plan
 
-Use shared campus data to help find suitable rooms, understand schedules, plan across periods and identify conflicts. This audit does not implement speculative planning features. A reliable timetable, calendar, completeness model, shared availability service and authoritative conflict validation are prerequisites; specific workflows remain open decisions.
+The Plan workspace evaluates a single campus-local date and a canonical period range or custom interval, a classroom or laboratory category, room count, per-room capacity, equipment, preferred building and optional faculty and section constraints. It combines the shared timetable and completeness scopes, room inventory and operational state, visible closures and reservations, and the existing reservation search. It shows independent evidence and uncertainty, counts distinct suitable rooms, and checks a bounded set of actual same-duration academic periods and other buildings for alternatives. A plan is advisory and non-persistent: it does not hold or allocate rooms. A selected room and exact interval are passed to the existing booking workspace; only `reserve_booking` can confirm a reservation. No lifecycle or approval state is introduced.
+
+Open decisions: persistent plans and lifecycle, multiple resource categories in one request, date ranges, more than one faculty or section, booking multiple rooms atomically, equipment combinations, holiday and exception calendars, visibility/completeness of closure and reservation data, and the booking policy horizon. Alternative period suggestions are limited to single configured periods with the same duration; they are not an optimizer. Live schema, RPC semantics, RLS and authenticated end-to-end behavior remain unverified until database access is restored.
 
 ### Monitor
 
@@ -109,7 +111,7 @@ The classifications below are recommendations for subsequent prompts, not claims
 - A unified, evidence-backed specific-location search and open discovery across rooms, laboratories, faculty and sections with appropriate multi-period filtering and permissions.
 - The agreed rolling booking window and distinct category experiences based on canonical periods and one authoritative policy.
 - A cross-operation availability layer that combines timetable completeness, active term/date, operational restrictions, reservations and clear uncertainty consistently.
-- Reliable planning across periods and accurate academic/operational monitoring and trends with explicit coverage and denominators.
+- Fully verified planning across periods, including live closure and reservation coverage; accurate academic/operational monitoring and trends with explicit coverage and denominators.
 - A verified deployed schema, end-to-end authorization/conflict tests, migration reconciliation/backfill and a full calendar for exceptions or holidays. Their final data model and product scope remain open.
 
 ## Highest-priority gaps and open decisions

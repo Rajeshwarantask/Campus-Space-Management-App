@@ -51,7 +51,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
     tick();
     return () => clearTimeout(timer);
   }, [timeZone]);
-  useEffect(() => { if (date < window.first) { setDate(window.first); setStartIndex(0); setEndIndex(0); } }, [date, window.first]);
+  useEffect(() => { if (date < window.first && date !== initialDate) { setDate(window.first); setStartIndex(0); setEndIndex(0); } }, [date, window.first, initialDate]);
   useEffect(() => {
     if (!initialSelection?.startPeriodNumber || !periods.length) return;
     const first = periods.findIndex((item) => Number(item.period_number) === Number(initialSelection.startPeriodNumber));
@@ -101,7 +101,8 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
     </div>
     <p className="booking-notice">Selected: {date} · {start || 'start'}–{end || 'end'} ({timeZone}). Period ranges include any gaps between periods. Duration and opening-hour rules are checked by the database.</p>
     {preferredRoom && <p className="booking-notice">Room selected in search: {preferredRoom.code} · {preferredRoom.name}. Check the selected interval and reserve this room from the results below.</p>}
-    {initialDate && date !== initialDate && <p role="alert">The search date {initialDate} is outside the current booking window. The booking date has changed; review it before reserving.</p>}
+    {initialDate && date === initialDate && !eligibleDate && <p role="alert">The selected date {initialDate} is outside the current booking window. It has been preserved; choose an eligible date to continue.</p>}
+    {initialDate && date !== initialDate && <p role="alert">The selected date has changed from {initialDate}; review the interval before reserving.</p>}
     {!eligibleDate && <p role="alert">This date is outside the currently supported booking window.</p>}
     {eligibleDate && !authorized && <p role="alert">Your account cannot use this booking mode.</p>}
     {eligibleDate && authorized && windowState.status !== 'OPEN' && <p className="window-closed">{windowState.message}</p>}
