@@ -61,6 +61,10 @@ The current UI authenticates users with Supabase Auth and reads `current_role`; 
 - `backend/server.js`, `backend/routes/`, and `backend/models/` form an older Express/Mongo API. Legacy UI under `frontend/src/components/classsection/`, `TimetableEditor.jsx`, `timetableUtils.js`, `ClassroomContext.js`, and `WebSocketClient.js` targets that API; these are not imported by the active SPA entry. Preserve until external deployment and usage are checked; do not create a second timetable source.
 - `vercel.json` builds and serves the React SPA; root `package.json` delegates to `frontend/`, which has its own npm lockfile. Supabase Auth/Postgres and frontend environment configuration are deployment dependencies. The optional legacy backend needs its own Mongo deployment and is not the current SPA data path.
 
+## Availability implementation update
+
+The frontend availability domain now returns separate academic, reservation-search and operational evidence, with an overall `free`, `occupied`, `unknown` or `operationally_unavailable` result. Room and faculty vacancy require institutional completeness; sections require their own scope. Reservation search is not proof of physical occupancy or final authorization, and an unavailable RPC result without a verified cause remains unknown. Booking submission remains database-authoritative. The live database schema, RPC semantics, RLS, closure coverage and calendar exceptions remain unverified; the frontend cannot establish system-wide consistency until those contracts are verified and remaining monitoring paths are migrated.
+
 ## Controlled feature audit
 
 The classifications below are recommendations for subsequent prompts, not claims that upgrades, consolidations or removals have already been performed.

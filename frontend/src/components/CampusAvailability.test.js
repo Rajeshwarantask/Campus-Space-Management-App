@@ -12,7 +12,7 @@ test('does not report vacancies when the academic schema is not deployed', () =>
 
 const availabilityProps = (status) => ({
   view: 'classrooms',
-  rooms: [{ id: 'room-1', code: 'A101', name: 'Room 101', building: 'A', floor: 1, capacity: 30, category: 'classroom', equipment: ['Projector'], is_active: true }],
+  rooms: [{ id: 'room-1', code: 'A101', name: 'Room 101', building: 'A', floor: 1, capacity: 30, category: 'classroom', equipment: ['Projector'], is_active: true, operational_status: 'available' }],
   entries: [],
   academicSchema: { available: true },
   academicData: {
@@ -152,6 +152,18 @@ test('queries the newly selected term and day and never reuses stale availabilit
   expect(screen.getAllByText(/10:10–10:55/).length).toBeGreaterThan(0);
   fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2027-01-02' } });
   expect(props.onScheduleQuery).toHaveBeenLastCalledWith('term-2', new Date('2027-01-02T12:00:00').getDay() || 7);
+});
+
+test('specific room lookup keeps the same status as open discovery', async () => {
+  const props = availabilityProps('complete');
+  props.view = 'rooms';
+  props.rooms.push({ id: 'room-2', code: 'B201', name: 'Second room', building: 'B', floor: 2, category: 'classroom', is_active: true });
+  props.onReservationSearch = jest.fn(async () => ({ data: props.rooms.map((room) => ({ room_id: room.id, availability_status: 'available' })) }));
+  render(<CampusAvailability {...props} />);
+  expect(await screen.findAllByText(/Academic availability: free/i)).toHaveLength(2);
+  fireEvent.change(screen.getByLabelText('Room'), { target: { value: 'room-1' } });
+  expect(await screen.findByText(/Academic availability: free/i)).toBeInTheDocument();
+  expect(screen.queryByText(/B201 · Second room/)).not.toBeInTheDocument();
 });
 
 test('displays timetable query failures rather than deriving free periods', () => {

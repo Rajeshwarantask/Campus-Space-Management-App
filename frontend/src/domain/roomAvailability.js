@@ -18,7 +18,7 @@ export function resolvePeriodRange(periods, startNumber, endNumber) {
 export function timeRangesOverlap(requestStart, requestEnd, assignmentStart, assignmentEnd) {
   const toSeconds = (value) => {
     const match = String(value || '').match(TIME_PATTERN);
-    return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] || 0) : null;
+    return match && Number(match[1]) < 24 && Number(match[2]) < 60 && Number(match[3] || 0) < 60 ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] || 0) : null;
   };
   const start = toSeconds(requestStart);
   const end = toSeconds(requestEnd);
@@ -35,14 +35,20 @@ export function academicRoomStatus(roomId, start, end, entries, completenessStat
 
 export function campusLocalToUtc(date, time, timeZone) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !TIME_PATTERN.test(time)) return null;
-  const [hour, minute, second = '0'] = time.split(':');
-  const candidate = new Date(`${date}T${hour}:${minute}:${String(second).padStart(2, '0')}Z`);
-  if (Number.isNaN(candidate.getTime())) return null;
+  const [hour, minute, second = '0'] = time.split(':').map(Number);
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  const wanted = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), hour, minute, second);
+  if (Number.isNaN(wanted) || new Date(wanted).toISOString().slice(0, 10) !== date) return null;
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(candidate).reduce((result, part) => ({ ...result, [part.type]: part.value }), {});
-    const viewed = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour) % 24, Number(parts.minute), Number(parts.second));
-    const wanted = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), Number(hour), Number(minute), Number(second));
-    return new Date(candidate.getTime() + wanted - viewed);
+    const formatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    let candidate = wanted;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const parts = formatter.formatToParts(new Date(candidate)).reduce((result, part) => ({ ...result, [part.type]: part.value }), {});
+      const viewed = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+      if (viewed === wanted) return new Date(candidate);
+      candidate += wanted - viewed;
+    }
+    return null;
   } catch {
     return null;
   }
