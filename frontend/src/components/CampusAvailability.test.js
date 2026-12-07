@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CampusAvailability from './CampusAvailability';
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -65,7 +65,7 @@ function assignedProps(view, completeness = 'complete') {
 test('shows an assigned classroom as occupied and excludes laboratories from classrooms', async () => {
   render(<CampusAvailability {...assignedProps('classrooms')} />);
   expect(await screen.findByText(/A101 · Lecture room/)).toBeInTheDocument();
-  expect(screen.getByText(/occupied/i)).toBeInTheDocument();
+  expect(screen.getByText(/Academic availability: occupied/i)).toBeInTheDocument();
   expect(screen.queryByText(/L201 · Science lab/)).not.toBeInTheDocument();
   expect(screen.getByText(/Physics/)).toBeInTheDocument();
 });
@@ -170,4 +170,100 @@ test('displays timetable query failures rather than deriving free periods', () =
   render(<CampusAvailability {...availabilityProps('complete')} academicSchema={{ available: true, timetableError: 'Query failed' }} />);
   expect(screen.getByRole('alert')).toHaveTextContent(/could not be loaded/i);
   expect(screen.queryByText(/Academic availability: free/i)).not.toBeInTheDocument();
+});
+
+test('looks up partial and ambiguous room identifiers and refines location', async () => {
+  const props = availabilityProps('complete');
+  props.view = 'rooms';
+  props.rooms.push({ ...props.rooms[0], id: 'room-2', code: 'B101', building: 'B', name: 'Room 101' });
+  props.onReservationSearch = jest.fn(async () => ({ data: props.rooms.map((room) => ({ room_id: room.id, availability_status: 'available' })) }));
+  render(<CampusAvailability {...props} />);
+  fireEvent.change(screen.getByLabelText('Room code or name'), { target: { value: '101' } });
+  expect(await screen.findAllByText(/Room 101/)).toHaveLength(2);
+  fireEvent.change(screen.getByLabelText('Building'), { target: { value: 'A' } });
+  expect(await screen.findByText(/A101 · Room 101/)).toBeInTheDocument();
+  expect(screen.queryByText(/B101 · Room 101/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Room code or name'), { target: { value: 'no-such-room' } });
+  expect(screen.getByText(/No rooms match these filters/i)).toBeInTheDocument();
+});
+
+test('discovers faculty and section free periods using their respective completeness scopes', () => {
+  const props = assignedProps('faculty');
+  props.academicData.facultyProfiles.push({ id: 'faculty-2', display_name: 'Dr. Free' });
+  props.academicData.sections.push({ id: 'section-2', term_id: 'term-1', code: 'S2', name: 'Section Two', is_active: true });
+  props.academicData.completeness.push({ term_id: 'term-1', scope_type: 'section', section_id: 'section-2', status: 'complete' });
+  const { rerender } = render(<CampusAvailability {...props} />);
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'free' } });
+  expect(screen.getByText('Dr. Free', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText('Dr. Ada Lovelace', { selector: 'strong' })).not.toBeInTheDocument();
+  rerender(<CampusAvailability {...props} view="students" />);
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'free' } });
+  expect(screen.getByText(/S2 · Section Two/, { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText(/S1 · Section One/, { selector: 'strong' })).not.toBeInTheDocument();
+});
+
+test('discovers faculty over a selected custom interval without treating an overlap as free', () => {
+  const props = assignedProps('faculty');
+  props.academicData.facultyProfiles.push({ id: 'faculty-2', display_name: 'Dr. Free' });
+  render(<CampusAvailability {...props} />);
+  fireEvent.change(screen.getByLabelText('Time selection'), { target: { value: 'custom' } });
+  fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '09:15' } });
+  fireEvent.change(screen.getByLabelText('End time'), { target: { value: '10:30' } });
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'free' } });
+  expect(screen.getByText('Dr. Free', { selector: 'strong' })).toBeInTheDocument();
+  expect(screen.queryByText('Dr. Ada Lovelace', { selector: 'strong' })).not.toBeInTheDocument();
+  expect(screen.getByText(/Selected interval: 09:15–10:30/)).toBeInTheDocument();
+});
+
+test('passes an exact custom interval to booking and keeps reservations distinct from academic status', async () => {
+  const props = availabilityProps('complete');
+  render(<CampusAvailability {...props} />);
+  fireEvent.change(screen.getByLabelText('Time selection'), { target: { value: 'custom' } });
+  fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '10:00' } });
+  fireEvent.change(screen.getByLabelText('End time'), { target: { value: '11:30' } });
+  fireEvent.click(await screen.findByRole('button', { name: /Continue to booking/i }));
+  expect(props.onReserve).toHaveBeenCalledWith(props.rooms[0], expect.objectContaining({ date: TODAY, start: '10:00', end: '11:30', startPeriodNumber: undefined }));
+  expect(screen.getByText(/Academic availability: free/i)).toHaveTextContent(/Reservation: available/i);
+});
+
+test('does not reuse a late response after the interval changes', async () => {
+  let resolveFirst;
+  const first = new Promise((resolve) => { resolveFirst = resolve; });
+  const props = availabilityProps('complete');
+  props.onReservationSearch = jest.fn().mockReturnValueOnce(first).mockResolvedValue({ data: [{ room_id: 'room-1', availability_status: 'available' }] });
+  render(<CampusAvailability {...props} />);
+  await waitFor(() => expect(props.onReservationSearch).toHaveBeenCalledTimes(1));
+  fireEvent.change(screen.getByLabelText('Minimum capacity'), { target: { value: '20' } });
+  expect(await screen.findByText(/Reservation: available/i)).toBeInTheDocument();
+  await act(async () => resolveFirst({ data: [] }));
+  expect(screen.getByText(/Reservation: available/i)).toBeInTheDocument();
+});
+
+test('keeps visible reservation conflicts distinct from academic occupancy', async () => {
+  const props = availabilityProps('complete');
+  props.timeZone = 'UTC';
+  props.bookings = [{ room_id: 'room-1', status: 'confirmed', starts_at: `${TODAY}T09:05:00.000Z`, ends_at: `${TODAY}T09:15:00.000Z` }];
+  render(<CampusAvailability {...props} />);
+  const result = await screen.findByText(/Academic availability: free/i);
+  expect(result).toHaveTextContent(/Reservation: occupied/i);
+  expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
+});
+
+test('passes the selected room and day to the existing timetable', async () => {
+  const props = availabilityProps('complete');
+  render(<CampusAvailability {...props} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Open timetable/i }));
+  expect(props.onViewChange).toHaveBeenCalledWith('timetable', expect.objectContaining({ roomId: 'room-1', termId: 'term-1' }));
+});
+
+test('rejects a reversed custom interval without showing stale room results', async () => {
+  const props = availabilityProps('complete');
+  render(<CampusAvailability {...props} />);
+  await screen.findByText(/Reservation: available/i);
+  fireEvent.change(screen.getByLabelText('Time selection'), { target: { value: 'custom' } });
+  fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '12:00' } });
+  fireEvent.change(screen.getByLabelText('End time'), { target: { value: '10:00' } });
+  expect(screen.getByText(/Choose a valid start and end time/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Reservation: available/i)).not.toBeInTheDocument();
 });

@@ -76,7 +76,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
       if (request.current !== requestId) return;
       if (reservationResult.error || timetableResult.error) { setResult({ key: searchKey, error: 'Reservation or timetable data could not be loaded.' }); return; }
       const byRoom = new Map((reservationResult.data || []).map((item) => [item.room_id, item]));
-      const matching = rooms.filter((room) => room.category === category && (building === 'all' || room.building === building) && Number(room.capacity || 0) >= (Number(capacity) || 0) && (equipment === 'all' || (room.equipment || []).includes(equipment)));
+      const matching = rooms.filter((room) => room.category === category && (building === 'all' || room.building === building) && Number(room.capacity || 0) >= (Number(capacity) || 0) && (equipment === 'all' || (room.equipment || []).includes(equipment))).sort((a, b) => Number(b.id === preferredRoom?.id) - Number(a.id === preferredRoom?.id));
       const rows = matching.map((room) => ({ room, result: resourceAvailability({ room, start, end, entries: timetableResult.data || [], completeness: academicData.completeness || [], termId: term.id, reservationResult: byRoom.get(room.id), reservations: bookings, startsAt: interval.startsAt.toISOString(), endsAt: interval.endsAt.toISOString(), closures }) }));
       setResult({ key: searchKey, rows });
     }).catch(() => { if (request.current === requestId) setResult({ key: searchKey, error: 'Reservation or timetable data could not be loaded.' }); });
@@ -87,7 +87,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
 
   const changeDate = (value) => { setDate(value); setStartIndex(0); setEndIndex(0); };
   const selectMode = (value) => { setMode(value); changeDate(bookingWindow(now, timeZone, value, policy).first); };
-  const selection = { date, start, end, startPeriod: startIndex, startPeriodNumber: periods[startIndex]?.period_number, endPeriodNumber: periods[endIndex]?.period_number, duration: custom ? null : endIndex - startIndex + 1, mode };
+  const selection = { date, start, end, startPeriod: custom ? null : startIndex, startPeriodNumber: custom ? null : periods[startIndex]?.period_number, endPeriodNumber: custom ? null : periods[endIndex]?.period_number, duration: custom ? null : endIndex - startIndex + 1, mode };
   return <section className="page-content">
     <div className="booking-heading"><div><h2>Book a resource</h2><p>Choose a classroom or laboratory, then check the exact interval before reserving.</p><div className="booking-window-badge" role="status"><strong>{windowState.status}</strong><span> · {windowState.message}</span></div></div><div className="booking-tabs" role="tablist"><button type="button" role="tab" aria-selected={mode === 'normal'} className={mode === 'normal' ? 'active' : ''} onClick={() => selectMode('normal')}>Normal</button><button type="button" role="tab" aria-selected={mode === 'priority'} className={mode === 'priority' ? 'active' : ''} onClick={() => selectMode('priority')}>Priority</button></div></div>
     <p className="booking-notice">Dates follow campus time ({timeZone}). The displayed target-day limit preserves the existing interface; the database makes the final policy decision.</p>
@@ -100,6 +100,8 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
       <label>Building<select value={building} onChange={(event) => setBuilding(event.target.value)}><option value="all">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label><label>Minimum capacity<input type="number" min="0" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label><label>Equipment<select value={equipment} onChange={(event) => setEquipment(event.target.value)}><option value="all">Any equipment</option>{equipmentOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
     </div>
     <p className="booking-notice">Selected: {date} · {start || 'start'}–{end || 'end'} ({timeZone}). Period ranges include any gaps between periods. Duration and opening-hour rules are checked by the database.</p>
+    {preferredRoom && <p className="booking-notice">Room selected in search: {preferredRoom.code} · {preferredRoom.name}. Check the selected interval and reserve this room from the results below.</p>}
+    {initialDate && date !== initialDate && <p role="alert">The search date {initialDate} is outside the current booking window. The booking date has changed; review it before reserving.</p>}
     {!eligibleDate && <p role="alert">This date is outside the currently supported booking window.</p>}
     {eligibleDate && !authorized && <p role="alert">Your account cannot use this booking mode.</p>}
     {eligibleDate && authorized && windowState.status !== 'OPEN' && <p className="window-closed">{windowState.message}</p>}

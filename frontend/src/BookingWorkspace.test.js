@@ -98,6 +98,17 @@ test('rejects reversed custom times without keeping earlier results', async () =
   expect(screen.queryByRole('button', { name: /Reserve this room/i })).not.toBeInTheDocument();
 });
 
+test('retains the search room and exact custom interval in the booking workspace', async () => {
+  const rpc = jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }], error: null });
+  jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
+  const input = props();
+  render(<BookingWorkspace {...input} preferredRoom={room} initialSelection={{ start: '10:00', end: '11:30' }} />);
+  expect(screen.getByText(/Room selected in search: A101/)).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: /Reserve this room/i }));
+  expect(rpc).toHaveBeenCalledWith('search_room_availability', expect.objectContaining({ p_starts_at: `${today}T10:00:00.000Z`, p_ends_at: `${today}T11:30:00.000Z` }));
+  expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), expect.objectContaining({ date: today, start: '10:00', end: '11:30', startPeriodNumber: null }));
+});
+
 test('confirmation waits for the reservation response and preserves the exact interval', async () => {
   let resolve;
   const onSubmit = jest.fn(() => new Promise((done) => { resolve = done; }));
