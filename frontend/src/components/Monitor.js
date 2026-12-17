@@ -13,22 +13,26 @@ export default function Monitor({ analytics, rooms, bookings, closures, academic
   const [date, setDate] = useState(() => campusDate(now, timeZone));
   const [termChoice, setTermChoice] = useState('');
   const [periodId, setPeriodId] = useState('');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
   const [building, setBuilding] = useState('');
   const [floor, setFloor] = useState('');
   const [category, setCategory] = useState('all');
   const [status, setStatus] = useState('all');
+  const [reservationStatus, setReservationStatus] = useState('all');
   const terms = academicData.terms || [];
   const term = terms.find((item) => item.id === termChoice) || terms.find((item) => item.status === 'active') || terms[0];
   const periods = (academicData.periods || []).filter((item) => item.term_id === term?.id && item.is_active).sort((a, b) => a.period_number - b.period_number);
   const period = periods.find((item) => item.id === periodId);
-  const start = period?.starts_at || '00:00:00';
-  const end = period?.ends_at || '23:59:59';
+  const customInterval = periodId === 'custom';
+  const start = customInterval ? customStart : period?.starts_at || '00:00:00';
+  const end = customInterval ? customEnd : period?.ends_at || '24:00:00';
   const interval = resolveSearchInterval(date, start, end, timeZone);
   const inTerm = Boolean(term && date >= term.starts_on && date <= term.ends_on);
   const matching = timetableSelection?.termId === term?.id && Number(timetableSelection?.dayOfWeek) === dayFor(date);
   const academicReady = Boolean(academicSchema.available && !academicSchema.academicDataError && !academicSchema.timetableError && !timetableLoading && matching && interval);
   const filteredRooms = useMemo(() => filterSearchRooms(rooms, { category, building, floor, includeInactive: true }).filter((room) => status === 'all' || (status === 'active' ? room.is_active === true : status === 'inactive' ? room.is_active === false : room.operational_status === status)), [rooms, category, building, floor, status]);
-  const snapshot = useMemo(() => monitorSnapshot({ rooms: filteredRooms, entries: matching ? entries : [], bookings, closures, completeness: academicData.completeness, termId: term?.id, start, end, startsAt: interval?.startsAt, endsAt: interval?.endsAt, academicReady, dateInTerm: inTerm, bookingsReady: !bookingsLoading && !bookingsError, closuresReady: !closuresError && !bookingsLoading, now }), [filteredRooms, entries, bookings, closures, academicData.completeness, term?.id, start, end, interval?.startsAt, interval?.endsAt, academicReady, inTerm, bookingsLoading, bookingsError, closuresError, matching, now]);
+  const snapshot = useMemo(() => monitorSnapshot({ rooms: filteredRooms, entries: matching ? entries : [], bookings, closures, completeness: academicData.completeness, termId: term?.id, start, end, startsAt: interval?.startsAt, endsAt: interval?.endsAt, reservationStatus, academicReady, dateInTerm: inTerm, bookingsReady: !bookingsLoading && !bookingsError, closuresReady: !closuresError && !bookingsLoading, now }), [filteredRooms, entries, bookings, closures, academicData.completeness, term?.id, start, end, interval?.startsAt, interval?.endsAt, reservationStatus, academicReady, inTerm, bookingsLoading, bookingsError, closuresError, matching, now]);
   const scope = (academicData.completeness || []).find((item) => item.term_id === term?.id && item.scope_type === 'institution');
   const sectionScopes = (academicData.sections || []).filter((item) => item.term_id === term?.id && item.is_active).map((section) => ({ section, status: (academicData.completeness || []).find((item) => item.term_id === term?.id && item.scope_type === 'section' && item.section_id === section.id)?.status || 'not configured' }));
   const sectionCounts = sectionScopes.reduce((acc, item) => ({ ...acc, [item.status]: (acc[item.status] || 0) + 1 }), {});
@@ -42,13 +46,16 @@ export default function Monitor({ analytics, rooms, bookings, closures, academic
     <div className="monitor-filters" aria-label="Monitor filters">
       <label>Date<input type="date" value={date} onChange={(event) => { setDate(event.target.value); loadSelection(term?.id, event.target.value); }} /></label>
       <label>Academic term<select value={term?.id || ''} onChange={(event) => { setTermChoice(event.target.value); setPeriodId(''); loadSelection(event.target.value, date); }}><option value="">No term</option>{terms.map((item) => <option key={item.id} value={item.id}>{(academicData.years || []).find((year) => year.id === item.academic_year_id)?.name} · {item.name}</option>)}</select></label>
-      <label>Time range<select value={period?.id || ''} onChange={(event) => setPeriodId(event.target.value)}><option value="">Full campus day</option>{periods.map((item) => <option key={item.id} value={item.id}>{item.display_name} · {short(item.starts_at)}–{short(item.ends_at)}</option>)}</select></label>
+      <label>Time range<select value={customInterval ? 'custom' : period?.id || ''} onChange={(event) => setPeriodId(event.target.value)}><option value="">Full campus day</option>{periods.map((item) => <option key={item.id} value={item.id}>{item.display_name} · {short(item.starts_at)}–{short(item.ends_at)}</option>)}<option value="custom">Custom interval</option></select></label>
+      {customInterval && <><label>Start time<input type="time" step="1" value={customStart} onChange={(event) => setCustomStart(event.target.value)} /></label><label>End time<input type="time" step="1" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} /></label></>}
       <label>Building<select value={building} onChange={(event) => { setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
       <label>Floor<select value={floor} onChange={(event) => setFloor(event.target.value)}><option value="">All floors</option>{floors.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option><option value="unclassified">Unclassified</option></select></label>
       <label>Room status<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>{[...new Set(rooms.map((room) => room.operational_status).filter(Boolean))].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+      <label>Reservation status<select value={reservationStatus} onChange={(event) => setReservationStatus(event.target.value)}><option value="all">All reservation statuses</option>{[...new Set(bookings.map((booking) => booking.status).filter(Boolean))].sort().map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select></label>
     </div>
-    <div className="monitor-context">{label} · {start}–{end} {timeZone} · intervals overlap the selected window. Room status is current, not a historical snapshot. Counts are limited to records visible to your account; dataset coverage and pagination are not verified.</div>
+    <div className="monitor-context">{label} · {start}–{end} {timeZone} · intervals overlap the selected window. Room status is current, not a historical snapshot. Counts are limited to records visible to your account; dataset coverage depends on successful pagination.</div>
+    {customInterval && !interval && <div className="monitor-alert" role="alert">Enter a valid custom interval with an end time after its start time.</div>}
     {(!matching && term && !timetableLoading) && <div className="monitor-alert" role="status">The selected timetable has not been loaded. <button onClick={() => loadSelection(term.id, date)}>Load timetable</button></div>}
     {(academicSchema.error || academicSchema.timetableError || academicSchema.academicDataError || roomError || bookingsError || closuresError) && <div className="monitor-alert" role="alert">Some sources could not be loaded. Affected metrics are unavailable, not zero. {academicSchema.timetableError || academicSchema.error || bookingsError || closuresError || roomError}</div>}
     {!inTerm && <div className="monitor-alert">The selected date is outside the selected term or no term is configured. Academic status is unknown.</div>}

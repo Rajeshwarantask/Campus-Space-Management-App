@@ -34,4 +34,11 @@ test('converts campus-local period timestamps while preserving seconds', () => {
   expect(campusLocalToUtc('2026-02-30', '09:00', 'Asia/Kolkata')).toBeNull();
   expect(campusLocalToUtc('2026-03-08', '02:30', 'America/New_York')).toBeNull();
   expect(campusLocalToUtc('2026-03-08', '03:30', 'America/New_York').toISOString()).toBe('2026-03-08T07:30:00.000Z');
+  expect(campusLocalToUtc('2026-11-24', '24:00:00', 'Asia/Kolkata').toISOString()).toBe('2026-11-24T18:30:00.000Z');
+  expect(campusLocalToUtc('2026-11-24', '24:00:01', 'Asia/Kolkata')).toBeNull();
+});
+
+test('represents the full campus day as a half-open interval ending at next midnight', () => {
+  expect(timeRangesOverlap('00:00:00', '24:00:00', '23:59:59', '24:00:00')).toBe(true);
+  expect(timeRangesOverlap('00:00:00', '24:00:00', '24:00:00', '24:00:00')).toBe(false);
 });

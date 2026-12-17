@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import Monitor from './Monitor';
+import { monitorSnapshot } from '../domain/monitor';
 
 const props = {
   rooms: [{ id: 'room-1', code: 'A101', name: 'Seminar', building: 'A', floor: 1, category: 'classroom', is_active: true, operational_status: 'available' }],
@@ -20,4 +21,26 @@ test('does not display fabricated reservation totals on failure', () => {
   render(<Monitor {...props} bookingsError="Reservation records could not be loaded." />);
   expect(screen.getByRole('alert')).toHaveTextContent(/could not be loaded/i);
   expect(screen.queryByText('Records in window')).not.toBeInTheDocument();
+});
+
+test('offers a custom interval and uses the exact selected boundaries', () => {
+  render(<Monitor {...props} />);
+  fireEvent.change(screen.getByLabelText('Time range'), { target: { value: 'custom' } });
+  fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '08:15' } });
+  fireEvent.change(screen.getByLabelText('End time'), { target: { value: '09:45' } });
+  expect(screen.getByText(/08:15–09:45/)).toBeInTheDocument();
+});
+
+test('reservation status filter limits reservation metrics without changing room scope', () => {
+  const result = monitorSnapshot({
+    rooms: props.rooms,
+    bookings: [
+      { room_id: 'room-1', status: 'confirmed', starts_at: '2026-01-01T09:00:00Z', ends_at: '2026-01-01T10:00:00Z' },
+      { room_id: 'room-1', status: 'cancelled', starts_at: '2026-01-01T09:00:00Z', ends_at: '2026-01-01T10:00:00Z' },
+    ],
+    startsAt: '2026-01-01T09:00:00Z', endsAt: '2026-01-01T10:00:00Z', bookingsReady: true,
+    closuresReady: true, academicReady: false, dateInTerm: false, reservationStatus: 'confirmed',
+  });
+  expect(result.reservations.total).toBe(1);
+  expect(result.reservations.statuses).toEqual({ confirmed: 1 });
 });

@@ -24,4 +24,6 @@ test('uses campus time for the current snapshot and resolves selected local inte
   expect(campusCurrentInterval(new Date('2026-03-01T20:00:00Z'), 'Asia/Kolkata')).toEqual({ date: '2026-03-02', start: '01:30:00', end: '01:31:00' });
   expect(resolveSearchInterval('2026-03-02', '10:00', '11:30', 'Asia/Kolkata')).toEqual(expect.objectContaining({ startsAt: '2026-03-02T04:30:00.000Z', endsAt: '2026-03-02T06:00:00.000Z' }));
   expect(resolveSearchInterval('2026-03-02', '11:30', '10:00', 'Asia/Kolkata')).toBeNull();
+  expect(resolveSearchInterval('2026-03-02', '00:00:00', '24:00:00', 'Asia/Kolkata')).toEqual(expect.objectContaining({ startsAt: '2026-03-01T18:30:00.000Z', endsAt: '2026-03-02T18:30:00.000Z' }));
+  expect(campusCurrentInterval(new Date('2026-03-02T18:29:30Z'), 'Asia/Kolkata')).toEqual({ date: '2026-03-02', start: '23:59:00', end: '24:00:00' });
 });

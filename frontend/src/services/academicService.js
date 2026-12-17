@@ -1,6 +1,22 @@
 import { supabase } from '../lib/supabase';
 
 const missingSchemaCodes = new Set(['42P01', '42703', 'PGRST200', 'PGRST204', 'PGRST205']);
+export const SUPABASE_PAGE_SIZE = 500;
+
+export async function fetchAllRows(query, pageSize = SUPABASE_PAGE_SIZE) {
+  if (!query || typeof query.range !== 'function') {
+    const result = await query;
+    return { ...result, data: result?.data || null, complete: !result?.error };
+  }
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const result = await query.range(offset, offset + pageSize - 1);
+    if (result.error) return { ...result, data: null, complete: false };
+    const page = result.data || [];
+    rows.push(...page);
+    if (page.length < pageSize) return { ...result, data: rows, complete: true };
+  }
+}
 
 export function isAcademicSchemaMissing(error) {
   const message = String(error?.message || '').toLowerCase();
@@ -21,18 +37,18 @@ export async function loadAcademicData(includeFacultyProfiles) {
   }
 
   const queries = [
-    ['years', supabase.from('academic_years').select('id,name,starts_on,ends_on,status,created_at').order('starts_on', { ascending: false })],
-    ['terms', supabase.from('academic_terms').select('id,academic_year_id,name,starts_on,ends_on,status,created_at').order('starts_on')],
-    ['sections', supabase.from('academic_sections').select('id,academic_year_id,term_id,code,name,year_of_study,is_active,created_at').order('name')],
-    ['subjects', supabase.from('academic_subjects').select('id,code,name,department,is_active,created_at').order('name')],
-    ['periods', supabase.from('academic_periods').select('id,term_id,period_number,display_name,starts_at,ends_at,is_active,created_at').order('period_number')],
-    ['completeness', supabase.from('timetable_completeness').select('id,term_id,scope_type,section_id,status,updated_by,updated_at,published_at')],
+    ['years', supabase.from('academic_years').select('id,name,starts_on,ends_on,status,created_at').order('starts_on', { ascending: false }).order('id')],
+    ['terms', supabase.from('academic_terms').select('id,academic_year_id,name,starts_on,ends_on,status,created_at').order('starts_on').order('id')],
+    ['sections', supabase.from('academic_sections').select('id,academic_year_id,term_id,code,name,year_of_study,is_active,created_at').order('name').order('id')],
+    ['subjects', supabase.from('academic_subjects').select('id,code,name,department,is_active,created_at').order('name').order('id')],
+    ['periods', supabase.from('academic_periods').select('id,term_id,period_number,display_name,starts_at,ends_at,is_active,created_at').order('period_number').order('id')],
+    ['completeness', supabase.from('timetable_completeness').select('id,term_id,scope_type,section_id,status,updated_by,updated_at,published_at').order('id')],
   ];
   queries.push(['facultyProfiles', includeFacultyProfiles
-    ? supabase.from('faculty_profiles').select('id,display_name,staff_identifier,department').order('display_name')
-    : supabase.from('faculty_directory').select('id,display_name').order('display_name')]);
+    ? supabase.from('faculty_profiles').select('id,display_name,staff_identifier,department').order('display_name').order('id')
+    : supabase.from('faculty_directory').select('id,display_name').order('display_name').order('id')]);
 
-  const results = await Promise.all(queries.map(([, query]) => query));
+  const results = await Promise.all(queries.map(([, query]) => fetchAllRows(query)));
   const data = emptyAcademicData();
   const failed = [];
   results.forEach((result, index) => {
@@ -55,18 +71,18 @@ export function emptyAcademicData() {
 }
 
 export async function loadRoomsWithCategory() {
-  const extended = await supabase.from('rooms')
+  const extended = await fetchAllRows(supabase.from('rooms')
     .select('id,code,name,building,floor,capacity,equipment,is_active,operational_status,category')
-    .order('code');
+    .order('code').order('id'));
   if (!extended.error || !isAcademicSchemaMissing(extended.error)) return extended;
-  return supabase.from('rooms')
+  return fetchAllRows(supabase.from('rooms')
     .select('id,code,name,building,floor,capacity,equipment,is_active,operational_status')
-    .order('code');
+    .order('code').order('id'));
 }
 
 export async function loadTimetableEntries(termId, dayOfWeek) {
   if (!termId || !Number.isInteger(Number(dayOfWeek))) return { data: [], error: null };
-  const scoped = (query) => query.eq('term_id', termId).eq('day_of_week', Number(dayOfWeek)).order('period');
-  return scoped(supabase.from('timetable_entries')
-    .select('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active'));
+  const scoped = (query) => query.eq('term_id', termId).eq('day_of_week', Number(dayOfWeek)).order('period').order('id');
+  return fetchAllRows(scoped(supabase.from('timetable_entries')
+    .select('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active')));
 }
