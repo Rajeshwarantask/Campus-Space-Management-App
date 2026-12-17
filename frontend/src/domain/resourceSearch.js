@@ -5,7 +5,7 @@ export function campusCurrentInterval(now, timeZone) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(({ type, value }) => [type, value]));
   const start = `${parts.hour}:${parts.minute}:00`;
   const minute = Number(parts.hour) * 60 + Number(parts.minute);
-  if (minute >= 1439) return { date: campusDate(now, timeZone), start, end: '' };
+  if (minute >= 1439) return { date: campusDate(now, timeZone), start, end: '24:00:00' };
   const end = `${String(Math.floor((minute + 1) / 60)).padStart(2, '0')}:${String((minute + 1) % 60).padStart(2, '0')}:00`;
   return { date: campusDate(now, timeZone), start, end };
 }
