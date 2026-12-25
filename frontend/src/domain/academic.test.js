@@ -9,7 +9,9 @@ test('validates real calendar dates and date ordering', () => {
 
 test('validates section and subject fields before database submission', () => {
   expect(validateSection({ code: '3-C', name: 'Third year C', yearOfStudy: '3' })).toBe('');
-  expect(validateSection({ code: '3-C', name: 'Third year C', yearOfStudy: '11' })).toMatch(/1 to 10/);
+  expect(validateSection({ code: '6-B', name: 'Sixth year B', yearOfStudy: '6', programmeDurationYears: 6 })).toBe('');
+  expect(validateSection({ code: '3-C', name: 'Third year C', yearOfStudy: '0' })).toMatch(/1 or more/);
+  expect(validateSection({ code: '3-C', name: 'Third year C', yearOfStudy: '4', programmeDurationYears: 3 })).toMatch(/duration of 3 years/);
   expect(validateSubject({ name: '  Operating Systems ', code: 'OS301' })).toBe('');
   expect(validateSubject({ name: '  ', code: '' })).toMatch(/subject name/);
 });

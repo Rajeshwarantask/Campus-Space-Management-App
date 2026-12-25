@@ -109,6 +109,21 @@ test('retains the search room and exact custom interval in the booking workspace
   expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), expect.objectContaining({ date: today, start: '10:00', end: '11:30', startPeriodNumber: null }));
 });
 
+test('reuses the shared booking workspace and availability engine for seminar halls', async () => {
+  const hall = { ...room, id: 'h1', code: 'S-01', name: 'Senate Hall', category: 'seminar_hall', capacity: 180 };
+  const rpc = jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'h1', availability_status: 'available' }], error: null });
+  jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
+  const input = props();
+  render(<BookingWorkspace {...input} rooms={[room, hall]} initialCategory="seminar_hall" />);
+  expect(await screen.findByRole('heading', { name: 'Seminar halls' })).toBeInTheDocument();
+  expect(await screen.findByText(/S-01/)).toBeInTheDocument();
+  expect(screen.queryByText(/A101/)).not.toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Seminar halls' })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: /Reserve this room/i }));
+  expect(rpc).toHaveBeenCalledWith('search_room_availability', expect.objectContaining({ p_booking_type: 'normal' }));
+  expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'h1', category: 'seminar_hall' }), expect.anything());
+});
+
 test('preserves an out-of-window handoff instead of silently changing its date', () => {
   const input = props();
   render(<BookingWorkspace {...input} preferredRoom={room} initialDate="2026-03-01" initialSelection={{ start: '10:00', end: '11:30' }} />);

@@ -130,3 +130,114 @@ The classifications below are recommendations for subsequent prompts, not claims
 ## Constraints for subsequent work
 
 Evolve the existing React/Supabase app rather than replace it without evidence. Preserve useful behavior, existing users and reservations, and ordinary authorization and conflict safeguards. Avoid duplicate timetable tables, speculative planning functionality, fabricated analytics, production migrations, destructive data operations and client-only enforcement. Validate with domain/component tests, build checks, browser flows and authorized/unauthorized database integration tests when a suitable non-production environment and credentials are available.
+
+---
+
+# Product evolution — Stage 1: academic structure and role-based product architecture
+
+This section revises the product architecture above. Northstar is evolving from a collection of campus resource pages into a centralized campus intelligence and academic operations platform. The existing Warm Academic visual identity, shell, workspaces and authorization boundaries are preserved.
+
+## A. Verified repository and database position (2026-12-25)
+
+- `main` is at `873de73` (merge of Phase 3 Stage 3 UX simplification) and contains the Teacher, Student and HOD workspaces, design system and shared availability engine.
+- A read-only PostgREST probe of the connected Supabase project on 2026-12-25 returned `PGRST205` for every academic table (`academic_years`, `academic_terms`, `academic_sections`, `academic_subjects`, `faculty_profiles`, `academic_periods`, `timetable_completeness`, `faculty_directory`) and `42703` for `rooms.category` and `timetable_entries.term_id`. The checked-in academic migration (`20261124000200`) is therefore **not deployed**, and academic management remains unavailable in the live app exactly as the source fallbacks describe.
+- Legacy `rooms`, `bookings`, `booking_policies`, `booking_requests`, `room_closures`, `priority_allocations`, `user_roles` and `current_role()` are present. Parameterised RPC bodies were not invoked or verified from this environment.
+- No migration was applied to the connected project. All new SQL below is additive and was exercised only against local PGlite stub prerequisites.
+
+## B. Institutional academic structure
+
+The target model is:
+
+**Institution → Departments → Academic programmes → Admission cohorts → Years of study → Academic sections → Students.**
+
+Rules:
+
+1. Academic years and terms remain calendar records. They are separate from a student's year of study (progress through a programme).
+2. Departments, programmes, admission cohorts, years and sections are configurable records. No count is fixed: a department can run any number of sections per year, and a programme supplies its own duration (for example 2, 3, 4, 5, 6 or more years).
+3. Academic sections are **student groups**, never physical classrooms. A section carries its academic programme, admission cohort, year of study, term, section identifier, assigned students (via enrolment), assigned subjects/faculty (via timetable entries) and scheduled rooms (via timetable entries).
+4. Faculty can teach multiple sections. Classrooms, laboratories and seminar halls are shared campus resources; a section never owns a room.
+5. Existing `academic_sections` rows remain valid with null organisation links until an administrator assigns them. Nothing is inferred from names, codes or free text.
+
+### Data model prepared (additive migrations)
+
+`supabase/migrations/20261225000100_institutional_academic_structure.sql` adds:
+
+| Object | Purpose / integrity |
+| --- | --- |
+| `institutions` | Root record (code, name, active). |
+| `departments` | Belongs to an institution; normalised code/name unique per institution. |
+| `academic_programmes` | Belongs to a department; `duration_years >= 1` (configured, not fixed); normalised code/name unique per department. |
+| `admission_cohorts` | Belongs to a programme; label unique per programme; optional admission academic year. |
+| `academic_sections.department_id / programme_id / cohort_id` | Composite foreign keys enforce programme→department and cohort→programme coherence; check constraint requires a department when a programme is set and a programme when a cohort is set. |
+| `academic_sections.year_of_study` | Old `1..10` check replaced with `>= 1`; trigger caps it at the programme's configured duration; shortening a programme below an existing section year raises `programme_duration_excludes_existing_sections`. |
+| `academic_subjects.department_id`, `faculty_profiles.department_id` | Optional authoritative department links; the legacy free-text `department` column is retained and never promoted to an access-control field. |
+| `faculty_directory` view | Re-created to append `department_id` so HOD membership can be derived from stored data. |
+| `department_hod_assignments` | Authoritative HOD → department link (auth user + department), at most one active HOD per department and one active department per HOD. Read own assignment (or admin), admin-managed. |
+| `student_profiles`, `section_enrollments` | Optional student identity (auth user, registration number, admission cohort) and per-term section enrolment with one active section per student per term and cohort consistency. Self-read only, admin-managed. |
+
+`supabase/migrations/20261225000200_seminar_hall_resource_category.sql` extends `rooms.category` to `classroom | laboratory | seminar_hall` (or null). No room rows are created and no reservation RPC is changed.
+
+RLS follows the existing model: directory tables (`institutions`, `departments`, `academic_programmes`, `admission_cohorts`) are authenticated-read/admin-managed; `department_hod_assignments`, `student_profiles` and `section_enrollments` are self-read/admin-managed; `anon` has no access.
+
+### Academic implementation status
+
+| Layer | Status |
+| --- | --- |
+| Source model/domain (`domain/academicStructure.js`, `domain/resourceCategories.js`) | Implemented with tests. |
+| Additive migrations | Prepared; **not applied** to the connected database. |
+| Local migration tests | Implemented with PGlite (`supabase/tests`, 10 tests) against prerequisite stubs. They validate the new SQL, not earlier migrations or the live project. |
+| Academic service loaders (`services/academicService.js`) | Extended to load institutions/departments/programmes/cohorts/HOD assignments with graceful fallback when the columns/tables are absent. When the academic schema itself is missing, behaviour is unchanged (migration-required message). |
+| Manage → Academics → Structure | New `AcademicStructurePanel` adds institution/department/programme/cohort records and links sections; it shows a migration-required state until the tables exist. All writes rely on the admin RLS policy. |
+| HOD identity wiring | `App.js` passes departments and HOD assignments to the existing fail-closed resolvers and derives section/faculty membership from `department_id`. Without the migration the lists are empty and HOD stays closed. |
+
+## C. Role-specific product architecture
+
+A central capability registry (`frontend/src/domain/roleCapabilities.js`) maps verified identity inputs to a role profile, its capabilities, primary destinations and existing target surfaces. Roles are resolved only from verified inputs already present: `current_role`, verified faculty profile, verified student access, verified HOD assignment. Precedence: Administrator → HOD → Teacher → Student → Campus member. Unverified or blocked accounts fall back to the restricted member profile and never gain Manage or Department.
+
+| Role | Primary navigation (implemented) | Overview landing (implemented now) | Target additions (later stages) |
+| --- | --- | --- | --- |
+| Student | Overview, Search, Timetable | Student Workspace overview (section classes, next class, timetable evidence). No Book, Plan, Manage or resource-booking permission by default. Search/Timetable open the read-only student areas. | Today's classes with authoritative section, free periods, ongoing/upcoming class, labs, personal reminders. |
+| Teacher | Overview, Book, Search, Timetable, Plan | Teacher Workspace overview (teaching schedule, assignments, booking eligibility). Booking remains subject to verified role eligibility and the existing gates. | Lab sessions, free periods, personal reservations, reminders. |
+| HOD | Overview, Book (only when booking eligibility holds), Search, Timetable, Plan, Department | HOD Workspace overview; Department opens the department monitor with the existing HOD tabs (Faculty, Sections, Resources, Reservations, Planning, Institution read-only). Read-only institution-wide overview stays inside the HOD workspace. | Department faculty/students/years/sections, seminar halls, reservation activity and academic activity using `department_id` membership. |
+| Institution Administrator | Overview, Book, Search, Timetable, Plan, Manage | Shared Monitor campus overview; Manage holds Academics (incl. Structure), Resources, People, Permissions. | Manage grouped as Departments, Academics, Resources, People, Permissions. |
+| Campus member (fallback, e.g. event organizer) | Overview, Book, Search, Timetable, Plan | Shared Monitor overview. | — |
+
+- **Notes** is declared in the capability registry as a planned capability for Student, Teacher, HOD and Administrator, but its destination is not rendered until the feature exists. No placeholder page or button was added.
+- Verified role workspaces that are not the primary role (for example a teacher who is also an administrator, or an HOD who is also verified faculty) remain reachable under a secondary **Role workspaces** group. Primary-role duplication is removed.
+- Existing authorization is not weakened. All booking/submission paths still pass through verified eligibility and `reserve_booking`; Manage remains admin-only; HOD requires an authoritative assignment; the DB remains the enforcement boundary.
+
+## D. Notes and Reminders architecture (documented; next implementation stage)
+
+No Notes UI is added in this stage. Target requirements and data contract:
+
+- **Ownership/privacy:** every note and reminder is private to one authenticated user (`user_id = auth.uid()`). RLS on all operations; no sharing by default.
+- **Notes:** `id`, `user_id`, optional `title`, `body`, `pinned_at` (nullable timestamp so pinned ordering is stable), `created_at`, `updated_at`. Create/edit/delete/pin by owner.
+- **Reminders:** `id`, `user_id`, optional `note_id`, `title`, `remind_at timestamptz`, `status` (`pending | completed | snoozed`), `completed_at`, `snooze_until`, `created_at`, `updated_at`. Supports mark completed, snooze, upcoming/completed views and Overview summaries.
+- **Persistence distinctions:** local device persistence (browser storage) is device-only and is not a substitute for cross-device account persistence; authenticated cross-device persistence requires the owner-scoped database tables above; background notification delivery requires an out-of-app mechanism (service worker with push subscription plus a server-side scheduler/queue). Until that mechanism exists Northstar must only claim in-app reminders while the app is open, and must never claim delivery when the app is closed.
+- **Overview:** only upcoming, pending reminders are summarised; counts must come from the user's own rows (RLS), and failed reads must show unavailable rather than zero.
+- **Accessibility:** reminder pop-ups must use a dialog/status role with keyboard dismissal and focus restoration, consistent with `Dialog` and toast primitives.
+
+## E. Shared resource categories and reservation operations audit
+
+- `rooms.category` previously allowed only `classroom` and `laboratory`. Seminar halls are now a first-class category using the same `rooms` inventory, `search_room_availability`, `reserve_booking`, `cancel_booking`, `check_in_booking` and availability engine. No parallel booking engine or table exists.
+- Frontend surfaces updated to use `domain/resourceCategories.js`: Book tabs and category selector (Classrooms / Laboratories / Seminar halls / My reservations), Search views and filters (Explore / Classrooms / Laboratories / Seminar halls / Faculty / Sections), Plan space type, Monitor and HOD category filters and inventory tiles, Reservations filter, timetable room classification (an active seminar hall can host scheduled classes). Capacity, equipment, building, floor and operational status reuse existing fields.
+- **Existing reservation operations:** `BookingWorkspace` calls `search_room_availability` and submits through `reserve_booking`; `Reservations` lists owned bookings and requests with status, filters, details, owner-initiated `cancel_booking` and confirmation-code `check_in_booking`. Admin approval and priority allocation paths remain untouched. No direct insert/update reservation mutation and no rescheduling was added. The `reserve_booking` contract is unchanged.
+- **Known backend dependencies:** provider-backed cancellation/check-in details remain defined by the (unverified) live function bodies; no new RPC was introduced. Seminar halls in the live database require both the academic migration (for `rooms.category`) and an administrator classifying rooms as `seminar_hall`.
+
+## F. Implementation roadmap for later stages
+
+1. **Stage 2 — Notes and Reminders:** additive tables + RLS, notes/reminders workspace, Overview reminder summaries, in-app pop-ups; explicitly state no closed-app delivery unless a delivery mechanism is built.
+2. **Stage 3 — Role Overviews:** replace/adjust the current workspace overviews to the target items (ongoing/upcoming classes, free periods, lab sessions, personal reservations, reminders) using authoritative section/faculty assignments.
+3. **Stage 4 — Authoritative identity & memberships:** provision `student_profiles`/`section_enrollments` and `faculty_profiles.department_id`/`department_hod_assignments`; replace the current "not linked" student identity; connect the authoritative section to Student Overview and Timetable.
+4. **Stage 5 — Book & My bookings completion:** align My bookings tabs, status/history, and any cancellation improvements only where the backend already supports them; keep `reserve_booking` authoritative; rescheduling remains out of scope until a transactional, authorised RPC exists.
+5. **Stage 6 — Unified Search:** contextual navigation across classrooms, laboratories, seminar halls, faculty, sections, available resource discovery and free-period discovery with academic completeness evidence and no physical-presence inference.
+6. **Stage 7 — HOD Department breadth:** extend department metrics to faculty/students/sections/years/seminar halls and reservation activity from authoritative `department_id` membership; keep institution-wide views read-only.
+7. **Stage 8 — Administrator Manage:** group existing and future operations as Departments, Academics, Resources, People, Permissions; add missing CRUD for structure records (edit/deactivate) and controlled identity assignment with audit events.
+8. **Deployment gate:** review and apply the academic migrations in a non-production environment, run the SQL tests against a full schema copy, then reconcile the live migration history. Do not apply to production as part of development.
+
+## G. Deferred items and dependencies
+
+- Academic migrations remain undeployed; live academic management, seminar-hall classification and HOD assignment provisioning stay unavailable until deployment.
+- No student identity/enrolment data exists; Student Overview continues to show "not linked" with read-only section inspection.
+- Notes/Reminders delivery is architecture-only; notifications while the app is closed are not claimed.
+- Existing live RPC/RLS behaviour remains unverified from this environment; no destructive data operations were performed.
