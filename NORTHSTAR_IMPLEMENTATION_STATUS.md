@@ -374,3 +374,112 @@ Status document (commit after `6fdf6a9`): `NORTHSTAR_IMPLEMENTATION_STATUS.md`.
 6. A server-side department-scoped reservation access policy or read model.
 7. Institution-provisioned faculty identities managed by administrators.
 8. Server-side role and permission enforcement (RLS/RPC) for every department-scoped read or write; frontend filtering must never be the enforcement boundary.
+
+## 14. Phase 3, Stage 1 — Product design transformation
+
+### 14.1 Repository continuity (verified before any edit)
+
+- Branch `feature/northstar-product-evolution`, HEAD `b6c5344` (`docs: record HOD Workspace implementation status and recovery state`), working tree clean.
+- Baseline suite ran green before editing: **27 suites / 220 tests passing**. `NORTHSTAR_IMPLEMENTATION_STATUS.md` present; Student Workspace, Teacher Workspace, HOD Workspace, Institution Dashboard, shared Reservations, Book, Search, Plan and Monitor all present in `frontend/src`.
+- The consolidated implementation was present, so no recovery from `northstar-recovery-stage5.zip` was required.
+- No database, RLS, migration, RPC, auth or domain-service files were touched in this stage.
+
+### 14.2 UI/UX audit — actual problems found
+
+Findings below are **source-level** (`frontend/src` inspection plus CSS parsing), except where section 14.7 states a screen was rendered.
+
+1. **Typography fragmentation.** Five font stacks in live code: Manrope, `DM Mono`, `Georgia` (hero/auth emphasis), `'Segoe UI'`/`'Helvetica Neue'` (AdminUserPanel, Settings), `"Dancing Script"` cursive (Details). Type sizes of 9–11px appeared 74 times in `App.css` and the workspace stylesheets; card labels were 10px.
+2. **No colour system.** 200+ distinct hex literals across 24 stylesheets. Bootstrap-era leftovers (`#3498db`, `#2980b9`, `#007bff`, `#2c3e50`) in `AdminUserPanel.css`, Flat-UI reds/greens, `#00d4ff`. Portal tokens were only eight green-tinted variables, unused by most component styles.
+3. **Monolithic minified global stylesheet.** `App.css` was one 29,331-character line containing 167 classes, duplicated blocks (`.compact-room`, `.room-card-main`, `.room-detail-panel`, `.room-occupancy`, `.room-state`, `.room-search-controls`, `.period-grid` each declared twice) and 35 dead class groups (`hero-*`, `checkin-*`, `overview-*`, `status-list`, `state-dot`, `panel-heading`, …). 103 classes were styled *only* there, so the global sheet had to be replaced wholesale rather than appended to.
+4. **Iconography.** Navigation icons were 14 different Unicode glyphs (`◒ + ◇ ⌂ ▤ ◎ ◷ ▣ ▦ ◫ ◈ ◐ ◭ ⚙`), not `aria-hidden`, so screen readers announced "◒ Overview". Other glyph "icons": `✦`, `×`, `↗`, `•••`.
+5. **Navigation information architecture.** One flat list of 11–16 equally weighted destinations. Five separate sidebar entries (classrooms, laboratories, faculty, student free time, search resources) duplicated the resource-type tabs already inside `CampusAvailability`. No grouping, no `aria-current`, no mobile path: below 600px the sidebar was `display:none` with nothing to reopen it.
+6. **Shell responsive behaviour.** Three conflicting shell breakpoints (800px, 850px, 600px). Between 601–850px the sidebar collapsed to a 70px rail using `font-size:0` and no tooltips. `.sidebar` duplicated `.sidebar`/`Sidebar.js` dead components; `Header.js` was an empty file.
+7. **Header and identity.** `<main><header>` repeated the nav label as `h1` ("Good morning" on Overview), carried no context, and the sign-out action was hidden inside a profile row with a `•••` glyph and no explicit label.
+8. **Control consistency and focus.** Buttons were spread across `.primary-button` (hard 3px 3D shadow), `.secondary-button`, `.text-button`, `.cancel-button`, `.checkin-button`, `.details-button` with radii of 6–12px and no shared sizes. Only 4 of 24 stylesheets had any `:focus-visible` rule; forms used `outline:none` and a green-only focus shadow in one modal.
+9. **Dialog accessibility.** `FocusedBookingModal` used free `div`/`form` markup: no `role="dialog"`, no `aria-modal`, no accessible name, no Escape handling, no focus management, and a `×`-only close button.
+10. **States and announcements.** `EmptyState`/`ErrorState` were exported but unstyled and unused; loading was text only; toasts rendered in a plain `div` with no live region; the data warning in `App.js` used a bespoke `.data-error` element.
+11. **Contrast failures.** `--muted: #7c8780` ≈ 3.4:1, eyebrow `#8b968d` ≈ 2.9:1, `#9aa49d` on white ≈ 2.5:1 — all used for 9–12px text, below WCAG AA (4.5:1).
+12. **Dead presentation code.** In `App.js`: `PeriodBookingPage`, `LegacyBookingWorkspace`, `RoomCard`, `Rooms`, `Timetable`, `ScheduleRow`, `BookingModal` and `CAMPUS_PERIODS` (≈200 lines) were unreachable. Legacy orphans (`Dashboard.css`, `Events.css`, `Details.css`, `Settings.css`, `StudentData.css`, `Sidebar.css`, `classsection/*`) are not imported by the live graph and are not bundled.
+13. **Metadata.** `public/index.html` `theme-color` was `#173f35` (old green) and fonts were loaded only through a CSS `@import`.
+
+### 14.3 What was implemented
+
+- **Northstar visual identity** (documented in `NORTHSTAR_DESIGN_SYSTEM.md`): light canvas `#f5f6f8`, white paper surfaces, ink `#19212b`, interactive `#252b36`, and six status tones (sage, lavender, powder, sand, clay, slate) with tone-matched ink colours that clear AA.
+- **Global token layer** (`styles/tokens.css`): colour, type, spacing, radius, elevation, motion and layer tokens, plus the legacy aliases (`--paper`, `--muted`, `--deep`, `--green`, `--blue`, `--orange`) so existing component CSS adopts the palette automatically.
+- **Typographic system**: Manrope (sans) + DM Mono (metadata), loaded via `<link rel="stylesheet">` with preconnect and `display=swap`, supported by full system fallbacks. Display → page intro → page title → section → body → label scale, plus the 12px type floor.
+- **Global stylesheets** replacing the minified `App.css`: `base.css`, `components.css`, `shell.css`, `pages.css`, `auth.css`, `focus.css` (loaded after component styles as the keyboard-focus contract). All 103 classes previously styled only in `App.css` that are still used by live components were re-expressed with tokens; dead rules were not carried over.
+- **Shared primitives** (`components/ui`): `Button`, `IconButton`, `Badge`, `Field`, `SegmentedControl`, `PageHeader`, `Avatar`, `Alert`, `ToastRegion`, `Dialog`, `useFocusTrap`, and rebuilt `LoadingScreen`, `EmptyState`, `ErrorState`. `Button` renders the existing `.primary-button` / `.secondary-button` / `.text-button` / `.cancel-button` / `.checkin-button` classes so every current caller inherits the refined states.
+- **Icon system**: `lucide-react` (single outline family, 18px, stroke 1.75, always `aria-hidden`).
+- **Redesigned shell** (`components/shell/AppShell.js`): skip link, light sidebar with wordmark and workspace identity, grouped navigation (`Campus`, `My records`, `Workspaces`, `Administration`), unique dark active pill with `aria-current="page"`, reservation count badge, pinned footer with help link and account block (initials, name, email, labelled Sign out), lightweight sticky top bar with context eyebrow + `h1`, data warning alert with retry, and a single polite toast region.
+- **Navigation model** (`components/shell/navigation.js`): `buildNavigation({ isAdmin, canTeach, canLearn, canLead })`, `pageMeta`, `navItemForPage`, `roleLabel`. Workspace entries still come only from the existing resolvers — the HOD Workspace remains hidden without an authoritative department assignment, and administration entries remain admin-only. No role-switching or privilege-level controls were added.
+- **Responsive drawer** below 1100px: menu button with `aria-expanded`/`aria-controls`, scrim, `role="dialog" aria-modal="true"`, focus trap, Escape to close, scroll lock, focus returned to the menu button, and a labelled close button.
+- **Redesigned sign-in screen** (`components/AuthScreen.js`): editorial context panel on the canvas with a "How Northstar reads a room" status legend (Scheduled / Reserved / Available), segmented sign-in / create-account control, labelled fields with hints, inline confirmation vs error alerts, and a responsive single-column layout below 980px.
+- **Accessible confirmation dialog**: `FocusedBookingModal` rebuilt on `Dialog` — labelled, `aria-modal`, Escape and backdrop close, focus trap, focus restore, loading button state preserved. All existing labels and button names are unchanged.
+- **Component stylesheet harmonisation**: the nine live component stylesheets (`AcademicManagement`, `AdminUserPanel`, `CampusAvailability`, `HodWorkspace`, `Monitor`, `PlanningWorkspace`, `Reservations`, `StudentWorkspace`, `TeacherWorkspace`) were converted to tokens — zero hex literals remain — and all sub-12px font sizes were raised to 12px.
+- **Dead code removed** from `App.js` (the seven unreachable legacy components and `CAMPUS_PERIODS`), reducing it from 433 to 361 lines with no change to behaviour.
+
+### 14.4 Exact files changed
+
+Created:
+
+- `NORTHSTAR_DESIGN_SYSTEM.md`
+- `frontend/src/styles/tokens.css`, `base.css`, `components.css`, `shell.css`, `pages.css`, `auth.css`, `focus.css`
+- `frontend/src/components/shell/AppShell.js`, `navigation.js`, `AppShell.test.js`, `navigation.test.js`
+- `frontend/src/components/AuthScreen.js`
+- `frontend/src/components/ui/Button.js`, `Badge.js`, `Field.js`, `SegmentedControl.js`, `PageHeader.js`, `Alert.js`, `Toast.js`, `Dialog.js`, `Dialog.test.js`, `useFocusTrap.js`, `index.js`
+
+Modified:
+
+- `frontend/package.json`, `frontend/package-lock.json` — add `lucide-react@^1.96.0`
+- `frontend/public/index.html` — font `<link>` with preconnect, `theme-color #f5f6f8`
+- `frontend/src/index.js` — stylesheet manifest in cascade order, `focus.css` last
+- `frontend/src/App.js` — `AppShell`, `AuthScreen`, `buildNavigation`, `Dialog`-based confirmation modal, dead legacy components removed
+- `frontend/src/components/ui/AppStates.js` — rebuilt loading / empty / error states
+- `frontend/src/components/AcademicManagement.css`, `AdminUserPanel.css`, `CampusAvailability.css`, `HodWorkspace.css`, `Monitor.css`, `PlanningWorkspace.css`, `Reservations.css`, `StudentWorkspace.css`, `TeacherWorkspace.css` — token harmonisation and 12px type floor
+
+Removed:
+
+- `frontend/src/App.css` (replaced by `frontend/src/styles/*`)
+- `frontend/src/index.css` (base rules moved to `styles/base.css`)
+
+### 14.5 Verification
+
+- **Automated tests:** `CI=true npx react-scripts test --watchAll=false` → **30 suites / 240 tests passing** (baseline 27 / 220). New suites: `components/shell/navigation.test.js` (5), `components/shell/AppShell.test.js` (10), `components/ui/Dialog.test.js` (5). No existing assertion was removed or weakened; all 220 baseline tests still pass unchanged.
+- **Production build:** `CI=true npm run build` (warnings treated as errors) → `Compiled successfully`, `main.js 185.33 kB gzip (+6.3 kB)`, `main.css 13.93 kB gzip`. `frontend/build` is gitignored; the two tracked legacy build metadata files were restored unchanged.
+- **`git diff --check`:** clean before committing.
+- **ESLint:** `App.js`, `AuthScreen.js`, `components/shell/*`, `components/ui/*` — 0 errors, 0 warnings.
+- **No database or MCP interaction** was performed (no Supabase MCP retry, no migration, no RLS change).
+
+### 14.6 Preserved functionality
+
+Unchanged: shared availability calculations, canonical academic periods, campus-local timezone handling, academic completeness rules, booking windows, all Supabase RPC calls and table reads, reservation ownership filters, authentication flow, role resolution, workspace access boundaries (`resolveFacultyIdentity`, `studentWorkspaceAccess`, `resolveHodIdentity`, `resolveDepartmentScope`, `hodWorkspaceAccess`), and every Student / Teacher / HOD / admin operation. Navigation entries are only ever added from those existing resolvers; nothing in this stage broadens access.
+
+### 14.7 Browser verification
+
+Rendered and inspected in a real browser (`agent-browser`, light scheme, dev server on `localhost:3000`):
+
+| Screen | Viewports | Result |
+| --- | --- | --- |
+| Sign-in screen (real session-less app) | 1440×900, 820×1180, 390×844 | Editorial panel, legend, segmented control, fields and actions render correctly; compact layouts stack with no horizontal overflow (`scrollWidth === clientWidth`). |
+| Application shell and a page composition (top bar, grouped sidebar, active state, badges, metric cards, reservation rows, toast) | 1440×900, 1280×800, 820×1180, 390×844 | Sidebar account block pinned and reachable; nav list scrolls inside the sidebar; below 1100px the sidebar collapses and the top-bar menu opens a drawer. |
+| Mobile navigation drawer | 390×844, keyboard-driven | Opens as `role="dialog" aria-modal="true"`, focus moves to the in-drawer close button, Tab stays inside, Escape closes and returns focus to the menu button, body scroll lock is released. |
+
+**Limitation:** authenticated workspaces could not be entered because no credentials exist in this environment and no session was fabricated. The shell was therefore verified with a temporary, unshipped preview harness that rendered `AppShell` with sample content and real stylesheet; the harness was deleted before commit (`frontend/src/__preview__` does not exist in this commit). Workspace screens (Monitor, Book, Search, Plan, Reservations, Student, Teacher, HOD, administration) inherit the new tokens and shared classes and were verified by source inspection, existing tests, and the production build only — not visually in a browser.
+
+Screenshots (VM-local, `/tmp/agent-browser/`): `auth-desktop.png`, `auth-tablet-final.png`, `auth-mobile-final.png`, `shell-desktop-final.png`, `shell-laptop.png`, `shell-tablet.png`, `shell-mobile.png`, `shell-mobile-drawer.png`. No "before" screenshots exist in the repository from earlier stages, so no before/after pair is claimed.
+
+### 14.8 Remaining screens for individual redesign
+
+Institution Dashboard / Monitor and Analytics, Book a room, Plan, Search resources (all resource views), My bookings / Reservations, Timetable, Academic management, Admin console, Room management, Users & permissions, Teacher Workspace, Student Workspace, HOD Workspace. These now inherit the foundation (tokens, type floor, sidebar, top bar, buttons, badges, alerts) but still carry their own layout and workspace-level mastheads/tabs; stage-by-stage redesigns should follow section 11 of `NORTHSTAR_DESIGN_SYSTEM.md`.
+
+### 14.9 Git persistence and recovery archive
+
+- **Local commit:** `3fe5692819396492a509937b1c10df1ba2566262` — `feat: establish Northstar design system, shell and auth foundation`; followed by this status-document commit. Working tree clean after committing.
+- **Remote synchronization:** refused again — `SyncGit` reports no access to `Rajeshwarantask/Campus-Space-Management-App`. Remote `origin/feature/northstar-product-evolution` remains at `a853847`; remote persistence is **not** claimed. Write access to that repository is required to push.
+- **Cumulative recovery archive** exported from the final local HEAD (covers Teacher, Student, HOD and Phase 3 Stage 1, not only this stage), stored under `/vercel/share/artifacts/northstar-recovery/`:
+  - `northstar-recovery.patch` — `git format-patch a853847..HEAD` mbox for `git am` on a checkout at `a853847`.
+  - `northstar-recovery.bundle` — full `feature/northstar-product-evolution` history bundle (`git bundle verify` passed).
+  - `northstar-source-snapshot.tar.gz` — working-tree source snapshot with the design foundation; excludes `.git`, `node_modules`, `frontend/build`, caches and every `.env*` file.
+  - `northstar-recovery-stage6.zip` — the three files above in one downloadable archive.
+  - `screenshots/` — the browser captures listed in 14.7.
+- Archive readability verified: bundle verify, format-patch subject listing, tar listing, secret-file exclusion check, and `unzip -t` on the zip.
