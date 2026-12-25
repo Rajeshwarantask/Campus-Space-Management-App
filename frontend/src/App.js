@@ -15,8 +15,10 @@ import AcademicManagement, { AcademicTimetableView, RoomClassificationPanel } fr
 import Reservations from './components/Reservations';
 import TeacherWorkspace from './components/TeacherWorkspace';
 import StudentWorkspace from './components/StudentWorkspace';
+import HodWorkspace from './components/HodWorkspace';
 import { resolveFacultyIdentity } from './domain/teacherWorkspace';
 import { studentWorkspaceAccess } from './domain/studentWorkspace';
+import { hodWorkspaceAccess, resolveDepartmentScope, resolveHodIdentity } from './domain/hodWorkspace';
 import { emptyAcademicData, fetchAllRows, loadAcademicData, loadRoomsWithCategory, loadTimetableEntries } from './services/academicService';
 const INVALID_DATE = 'Unavailable';
 const isValidDate = (value) => value instanceof Date && !Number.isNaN(value.getTime());
@@ -62,6 +64,7 @@ function App() {
   const [requestsError, setRequestsError] = useState('');
   const [teacherSection, setTeacherSection] = useState('overview');
   const [studentSection, setStudentSection] = useState('overview');
+  const [hodSection, setHodSection] = useState('overview');
   const [bookingRequests, setBookingRequests] = useState([]);
   const [closures, setClosures] = useState([]);
   const [allocations, setAllocations] = useState([]);
@@ -229,13 +232,20 @@ function App() {
   const isAdmin = role === 'admin';
   const facultyIdentity = resolveFacultyIdentity({ userId: session.user.id, academicData, academicSchema });
   const studentAccess = studentWorkspaceAccess({ role, roleVerified, facultyStatus: facultyIdentity.status });
+  // No authoritative HOD assignment source exists yet. These resolvers fail closed, so the HOD
+  // Workspace stays out of navigation until a department assignment can be verified.
+  const hodIdentity = resolveHodIdentity({ userId: session.user.id, role, roleVerified, academicData });
+  const hodScope = resolveDepartmentScope({ identity: hodIdentity });
+  const hodAccess = hodWorkspaceAccess({ role, roleVerified, identity: hodIdentity });
   const workspaceNav = [
     nav[0],
     ...(facultyIdentity.status === 'verified' ? [['teacher', 'Teacher Workspace', '◈']] : []),
     ...(studentAccess.allowed ? [['student', 'Student Workspace', '◐']] : []),
+    ...(hodAccess.allowed ? [['hod', 'HOD Workspace', '◭']] : []),
     ...nav.slice(1),
   ];
   const monitorNavigate = (nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); };
+  const hodOpenTimetable = (context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); };
   const openAvailabilityReservation = (room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setPreferredBookingDate(selection.date); setBookingMode('normal'); setPage('book'); };
   const visibleNav = isAdmin ? [...workspaceNav, ['academic', 'Academic management', '▦'], ['admin', 'Admin console', '⚙'], ['rooms-admin', 'Room management', '⌂'], ['users', 'Users & permissions', '◎']] : workspaceNav;
   return <div className="app-shell">
@@ -255,6 +265,7 @@ function App() {
       {page === 'bookings' && <Reservations bookings={bookings} requests={bookingRequests} rooms={rooms} userId={session.user.id} loading={bookingsLoading} error={bookingsError} requestsError={requestsError} timeZone={safeTimeZone(policy.timezone)} onRefresh={loadData} onCancel={cancelBooking} onCheckIn={checkIn} />}
       {page === 'teacher' && <TeacherWorkspace session={session} identity={facultyIdentity} role={role} roleVerified={roleVerified} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} bookingRequests={bookingRequests} closures={closures} closuresError={closuresError} requestsError={requestsError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} policy={policy} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} mode={bookingMode} setMode={setBookingMode} safeTimeZone={safeTimeZone} getBookingWindowStatus={getBookingWindowStatus} section={teacherSection} onSectionChange={setTeacherSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} onCancel={cancelBooking} onCheckIn={checkIn} onRefresh={loadData} onBookingsRefresh={loadData} onNavigatePage={(nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); setPage(nextPage); }} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} />}
       {page === 'student' && studentAccess.allowed && <StudentWorkspace session={session} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={studentSection} onSectionChange={setStudentSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} onRefresh={loadData} />}
+      {page === 'hod' && hodAccess.allowed && <HodWorkspace session={session} identity={hodIdentity} departmentScope={hodScope} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} closuresError={closuresError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={hodSection} onSectionChange={setHodSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onOpenTimetable={hodOpenTimetable} onNavigatePage={monitorNavigate} onRefresh={loadData} />}
       {page === 'timetable' && <AcademicTimetableView rooms={rooms} bookings={activeBookings} entries={timetableEntries} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} initialContext={timetableContext} onScheduleQuery={queryTimetable} />}
       {page === 'analytics' && <Monitor analytics rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
       {page === 'academic' && isAdmin && <AcademicManagement available={academicSchema.available} schemaMissing={academicSchema.schemaMissing} schemaError={academicSchema.error} academicData={academicData} rooms={rooms} entries={timetableEntries} onRefresh={loadData} onToast={setToast} />}
