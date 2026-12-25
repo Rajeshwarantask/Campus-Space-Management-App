@@ -98,8 +98,8 @@ export default function HodMonitor({
     <div className="hod-section-head">
       <div>
         <p className="eyebrow">LIVE DEPARTMENT MONITOR</p>
-        <h2>Department activity, explained.</h2>
-        <p>Current and selected-period monitoring of department faculty, academic sections and department resources. Department matching uses authoritative relationships only; institution-wide data is never substituted. Schedules are not attendance and reservations are not physical occupancy.</p>
+        <h2>Department activity</h2>
+        <p>Department faculty, sections and resources for the selected window. Schedules are not attendance; reservations are not physical occupancy.</p>
       </div>
       <div className="hod-actions">
         <button type="button" className="secondary-button" onClick={onOpenInstitution}>Institution overview (read-only) →</button>

@@ -4,6 +4,7 @@ import { resolvePeriodRange } from '../domain/roomAvailability';
 import { academicAvailability, personPeriodAvailability, resourceAvailability } from '../domain/availability';
 import { campusDate } from '../domain/bookingWindow';
 import { campusCurrentInterval, filterSearchRooms, resolveSearchInterval } from '../domain/resourceSearch';
+import { PageHead } from './ui';
 
 const EMPTY_COMPLETENESS = [];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -161,15 +162,14 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
     {academicSchema.timetableError && <div className="availability-empty" role="alert"><strong>Timetable assignments could not be loaded.</strong><p>{academicSchema.timetableError} Availability is not calculated from a failed query.</p></div>}
     {academicSchema.academicDataError && <div className="availability-empty" role="alert"><strong>Academic reference data could not be loaded.</strong><p>{academicSchema.academicDataError} Missing references are not interpreted as free.</p></div>}
     {academicSchema.roomDataError && <div className="availability-empty" role="alert"><strong>Room records could not be loaded.</strong><p>{academicSchema.roomDataError}</p></div>}
-    {!term ? <Empty title="No academic term is configured." text="An administrator must configure a year and term before availability can be derived." /> : <>
+      {!term ? <Empty title="No academic term is configured." text="An administrator must configure a term before availability can be shown." /> : <>
       <div className="availability-notice" role="status">{years.find((item) => item.id === term.academic_year_id)?.name} · {term.name} · {dateInTerm ? WEEKDAYS[weekday] : 'Selected day is outside this term'} · {scopeLabel(selectedScopeStatus)}</div>
-      {!dateInTerm ? <Empty title="No timetable applies to this date." text={`Choose a date inside ${term.starts_on}–${term.ends_on}. Dates outside this term are not shown as free.`} /> : !periods.length && timeMode === 'period' ? <Empty title="No canonical periods are configured." text="Configure actual period start and end times for this term, or use a selected time interval for rooms." /> : null}
+      {!dateInTerm ? <Empty title="No timetable applies to this date." text={`Choose a date inside ${term.starts_on}–${term.ends_on}.`} /> : !periods.length && timeMode === 'period' ? <Empty title="No periods are configured." text="Configure period times for this term, or use a custom interval." /> : null}
       {roomView && dateInTerm && (periods.length > 0 || timeMode !== 'period') && <>
-        <div className="availability-notice">Academic, operational and reservation availability are evaluated separately. A search result never guarantees a booking. The booking workspace currently supports classified classrooms and laboratories; choose a future interval to continue.</div>
-        {intervalValid && <div className="availability-notice" role="status">{timeMode === 'current' ? 'Current campus time (one-minute snapshot)' : 'Requested interval'}: {shortTime(interval.start)}–{shortTime(interval.end)} · {date} · {timeZone}</div>}
-        {!intervalValid && <Empty title="Choose a valid start and end time." text="Select an ordered period range or a same-day time interval. Current-time snapshots cannot cross midnight." />}
+        {intervalValid && <div className="availability-notice" role="status">{timeMode === 'current' ? 'Current campus time' : 'Requested interval'}: {shortTime(interval.start)}–{shortTime(interval.end)} · {date} · {timeZone}</div>}
+        {!intervalValid && <Empty title="Choose a valid start and end time." text="Select an ordered period range or a same-day interval." />}
         {scheduleUnavailable ? <Empty title="Timetable is not ready for this selection." text="Results from another term or date are not used." /> : intervalValid && roomRows.length > 0 && (!reservationFresh || reservationLoading) ? <div className="availability-empty" role="status"><strong>Checking reservation availability…</strong><p>Previous results are cleared while the selected interval and filters are checked.</p></div> : reservationFresh && reservationError ? <div className="availability-empty" role="alert"><strong>Reservation availability could not be loaded.</strong><p>{reservationError} Academic and operational evidence is shown separately; reservation status remains unknown unless a visible conflict exists.</p></div> : null}
-        {intervalValid && !scheduleUnavailable && (!roomRows.length || (reservationFresh && !reservationLoading && !roomResults.length)) ? <Empty title="No rooms match these filters." text="Try a partial room code, another status, or clear a filter. Unclassified rooms can be included explicitly." /> : intervalValid && !scheduleUnavailable && reservationFresh && !reservationLoading && <div className="availability-list">{roomResults.map(({ room, status, assignments, result }) => {
+        {intervalValid && !scheduleUnavailable && (!roomRows.length || (reservationFresh && !reservationLoading && !roomResults.length)) ? <Empty title="No rooms match these filters." text="Try another room code, status or clear a filter." /> : intervalValid && !scheduleUnavailable && reservationFresh && !reservationLoading && <div className="availability-list">{roomResults.map(({ room, status, assignments, result }) => {
           const operational = result.operational.status === 'available';
           const reservationAvailable = result.reservation.status === 'free';
           const assignmentInfo = assignments.map((entry) => `${entry.subject || 'Subject not recorded'} · ${termSections.find((section) => section.id === entry.section_id)?.code || 'Section not recorded'} · ${facultyProfiles.find((person) => person.id === entry.faculty_id)?.display_name || 'Faculty not available'} · Period ${entry.period ?? '—'} · ${shortTime(entry.starts_at)}–${shortTime(entry.ends_at)}`).join(' / ');
@@ -202,34 +202,25 @@ function PersonResults({ kind, people, periods, interval, entries, completeness,
   if (!rows.length) return <Empty title="No matching schedules found." text={people.length ? 'Try another period or status. Unknown schedules are not counted as free.' : kind === 'faculty' ? 'The accessible faculty directory has no matching records; timetable assignments alone cannot enumerate all faculty.' : 'No active sections are recorded for this term.'} />;
   return <><div className="availability-notice">Scheduled availability does not establish physical presence. Free periods require {kind === 'section' ? 'the section’s own' : 'institutional'} completeness.</div><div className="availability-list">{rows.map(({ person, periods: personPeriods }) => <article className="availability-room search-person" key={person.id}><div className="search-person-heading"><strong>{kind === 'faculty' ? person.display_name : `${person.code} · ${person.name}`}</strong><button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { termId, dayOfWeek, [kind === 'faculty' ? 'facultyId' : 'sectionId']: person.id })}>Open timetable</button></div>{personPeriods.map(({ period, assignments, status }) => <ScheduleRow key={period.id} period={period} status={status} detail={(assignments || []).map((entry) => `${entry.subject || 'Subject not recorded'} · ${kind === 'faculty' ? sections.find((item) => item.id === entry.section_id)?.code || 'Section not recorded' : faculty.find((item) => item.id === entry.faculty_id)?.display_name || 'Faculty not available'} · ${rooms.find((room) => room.id === entry.room_id)?.code || 'Room not recorded'} · Period ${entry.period ?? '—'} · ${shortTime(entry.starts_at)}–${shortTime(entry.ends_at)}`).join(' / ')} emptyText="No assignment in the complete timetable scope" />)}</article>)}</div></>;
 }
-const SEARCH_VIEW_COPY = {
-  rooms: { eyebrow: 'Explore', heading: 'Find the right', accent: 'campus resource.', lead: 'Search by code, name, building or floor, or open discovery to see every option with its schedule and reservation evidence.' },
-  classrooms: { eyebrow: 'Classrooms', heading: 'Teaching rooms,', accent: 'read clearly.', lead: 'Every classroom carries its own evidence: scheduled classes, confirmed reservations and recorded closures.' },
-  labs: { eyebrow: 'Laboratories', heading: 'Laboratories with', accent: 'real evidence.', lead: 'Check equipment, capacity and the timetable before a laboratory session is committed.' },
-  faculty: { eyebrow: 'Faculty', heading: 'Where a teacher is', accent: 'scheduled.', lead: 'Scheduled location only — a timetable entry is never proof of physical presence.' },
-  students: { eyebrow: 'Sections', heading: 'Section', accent: 'timetables.', lead: 'A section is free only where its own timetable scope is complete.' },
+const SEARCH_VIEW_TITLES = {
+  rooms: 'Explore',
+  classrooms: 'Classrooms',
+  labs: 'Laboratories',
+  faculty: 'Faculty',
+  students: 'Sections',
 };
 
 function AvailabilityHeader({ view, onViewChange, searchMode, onModeChange }) {
   const roomView = ['rooms', 'classrooms', 'labs'].includes(view);
-  const copy = SEARCH_VIEW_COPY[view] || SEARCH_VIEW_COPY.rooms;
   return (
-    <>
-      <div className="discovery-band">
-        <div className="discovery-band-copy">
-          <p className="eyebrow">Search · {copy.eyebrow}</p>
-          <h2>{copy.heading} <em>{copy.accent}</em></h2>
-          <p>{copy.lead}</p>
-          <div className="availability-tabs" aria-label="Search modes">
-            <button type="button" className={roomView && searchMode === 'lookup' ? 'active' : ''} aria-pressed={roomView && searchMode === 'lookup'} onClick={() => { if (!roomView) onViewChange('rooms'); onModeChange('lookup'); }}>Specific lookup</button>
-            <button type="button" className={searchMode === 'discover' ? 'active' : ''} aria-pressed={searchMode === 'discover'} onClick={() => onModeChange('discover')}>Open discovery</button>
-          </div>
+    <PageHead
+      title={SEARCH_VIEW_TITLES[view] || 'Explore'}
+      actions={
+        <div className="availability-tabs" aria-label="Search modes">
+          <button type="button" className={roomView && searchMode === 'lookup' ? 'active' : ''} aria-pressed={roomView && searchMode === 'lookup'} onClick={() => { if (!roomView) onViewChange('rooms'); onModeChange('lookup'); }}>Specific lookup</button>
+          <button type="button" className={searchMode === 'discover' ? 'active' : ''} aria-pressed={searchMode === 'discover'} onClick={() => onModeChange('discover')}>Open discovery</button>
         </div>
-        <figure className="discovery-band-visual">
-          <img src="/images/library.webp" alt="Illustration of a sunlit academic reading room with tall arched windows" width="1200" height="675" decoding="async" />
-        </figure>
-      </div>
-      <p className="search-hint">{searchMode === 'lookup' && roomView ? 'Know the room? Search by its code, name, building or floor. Partial identifiers can return more than one match.' : 'Choose a resource type and combine the filters below. Free means supported by the available evidence, not a confirmed booking.'}</p>
-    </>
+      }
+    />
   );
 }

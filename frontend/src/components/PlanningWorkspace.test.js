@@ -13,7 +13,7 @@ test('evaluates then hands off exact room and interval without booking', async (
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   const input = props(); render(<PlanningWorkspace {...input} />); choosePeriod();
   const date = screen.getByLabelText('Date').value;
-  fireEvent.click(screen.getByRole('button', { name: /Evaluate options/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Find options/i }));
   fireEvent.click(await screen.findByRole('button', { name: /Continue to booking/i }));
   expect(input.onReserve).toHaveBeenCalledWith(room, expect.objectContaining({ date, start: '09:00:00', end: '10:00:00', startPeriodNumber: 1, endPeriodNumber: 1 }));
   expect(screen.getByText(/No room is held or booked here/i)).toBeInTheDocument();
@@ -21,7 +21,7 @@ test('evaluates then hands off exact room and interval without booking', async (
 test('invalidates earlier asynchronous results when input changes', async () => {
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   let resolve; const input = props(); input.onReservationSearch.mockReturnValue(new Promise((done) => { resolve = done; }));
-  render(<PlanningWorkspace {...input} />); choosePeriod(); fireEvent.click(screen.getByRole('button', { name: /Evaluate options/i }));
+  render(<PlanningWorkspace {...input} />); choosePeriod(); fireEvent.click(screen.getByRole('button', { name: /Find options/i }));
   await waitFor(() => expect(input.onReservationSearch).toHaveBeenCalled());
   fireEvent.change(screen.getByLabelText('Number of rooms'), { target: { value: '2' } });
   resolve({ data: [{ room_id: 'r', availability_status: 'available' }] });
@@ -30,7 +30,7 @@ test('invalidates earlier asynchronous results when input changes', async () => 
 });
 test('failed schedule does not offer rooms', async () => {
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ error: { message: 'denied' } });
-  render(<PlanningWorkspace {...props()} />); choosePeriod(); fireEvent.click(screen.getByRole('button', { name: /Evaluate options/i }));
+  render(<PlanningWorkspace {...props()} />); choosePeriod(); fireEvent.click(screen.getByRole('button', { name: /Find options/i }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/timetable could not be loaded/i);
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
 });

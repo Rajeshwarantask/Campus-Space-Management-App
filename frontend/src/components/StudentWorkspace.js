@@ -206,13 +206,7 @@ export default function StudentWorkspace({
         onOpenSections={() => changeArea('sections')}
       />}
       {area === 'find' && <div className="student-find">
-        <div className="student-section-head">
-          <div>
-            <p className="eyebrow">FIND RESOURCES</p>
-            <h2>Resource discovery.</h2>
-            <p>Search reuses the shared campus evidence engine: academic timetable, operational status and reservation availability stay separate. Discovery here is read-only and never submits a reservation.</p>
-          </div>
-        </div>
+        <p className="availability-notice">Read-only discovery. This view never submits a reservation.</p>
         <CampusAvailability
           key={`student-find-${findState.nonce}`}
           initialContext={findState.context || undefined}

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { campusDate } from '../domain/bookingWindow';
 import { reservationLifecycle } from '../domain/teacherWorkspace';
+import { PageHead } from './ui';
 import './Reservations.css';
 
 const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
@@ -71,14 +72,11 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
   const rangeLabel = (record) => `${formatInstant(record.starts_at, timeZone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${formatInstant(record.starts_at, timeZone, { hour: 'numeric', minute: '2-digit' })}–${formatInstant(record.ends_at, timeZone, { hour: 'numeric', minute: '2-digit' })}`;
 
   return <section className={embedded ? 'reservation-workspace embedded' : 'page-content reservation-workspace'}>
-    <div className="page-intro reservation-intro">
-      <div>
-        <p className="eyebrow">RESERVATION LOG</p>
-        <h2>Your reservations.</h2>
-        <p>Only reservations and requests owned by your signed-in account are listed here.</p>
-      </div>
-      {onRefresh && <button className="secondary-button" type="button" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh reservations'}</button>}
-    </div>
+    <PageHead
+      title="Reservations"
+      lead="Only reservations and requests owned by your signed-in account."
+      actions={onRefresh ? <button className="secondary-button" type="button" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button> : null}
+    />
     <div className="reservation-controls" aria-label="Filter reservations">
       <div className="reservation-filters" role="group" aria-label="Reservation status">
         {FILTERS.map(([value, label]) => <button type="button" key={value} className={filter === value ? 'filter active' : 'filter'} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}{value !== 'all' ? ` · ${countFor(value)}` : ` · ${items.length}`}</button>)}
