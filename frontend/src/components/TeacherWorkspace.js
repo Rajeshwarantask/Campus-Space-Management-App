@@ -14,7 +14,8 @@ import {
   termForDate,
   weekdayForDate,
 } from '../domain/teacherWorkspace';
-import { loadOwnFacultyProfile, loadTermTimetableEntries } from '../services/academicService';
+import { loadOwnFacultyProfile } from '../services/academicService';
+import useTermTimetable from '../hooks/useTermTimetable';
 import { clockLabel, dateOnlyLabel, DEFAULT_TIME_ZONE } from './teacher/format';
 import './TeacherWorkspace.css';
 
@@ -86,29 +87,15 @@ export default function TeacherWorkspace({
     else setTermChoice('');
   }, [terms, changeTerm]);
 
-  const [timetableState, setTimetableState] = useState({ termId: '', status: 'idle', entries: [], error: '' });
-  const [timetableReload, setTimetableReload] = useState(0);
-  useEffect(() => {
-    if (!facultyId || !termId) {
-      setTimetableState({ termId: termId || '', status: termId ? 'unavailable' : 'idle', entries: [], error: '' });
-      return undefined;
-    }
-    let cancelled = false;
-    setTimetableState({ termId, status: 'loading', entries: [], error: '' });
-    loadTermTimetableEntries(termId).then((result) => {
-      if (cancelled) return;
-      if (result?.error) setTimetableState({ termId, status: 'error', entries: [], error: 'Your term timetable could not be loaded. Classes, free periods and sections remain unknown.' });
-      else setTimetableState({ termId, status: 'ready', entries: result?.data || [], error: '' });
-    }).catch(() => {
-      if (!cancelled) setTimetableState({ termId, status: 'error', entries: [], error: 'Your term timetable could not be loaded. Classes, free periods and sections remain unknown.' });
-    });
-    return () => { cancelled = true; };
-  }, [facultyId, termId, timetableReload]);
-  const stateMatchesTerm = timetableState.termId === termId;
-  const entries = stateMatchesTerm ? timetableState.entries : [];
-  const entriesStatus = stateMatchesTerm ? timetableState.status : (facultyId && termId ? 'loading' : 'idle');
-  const entriesError = stateMatchesTerm && timetableState.status === 'error' ? timetableState.error : '';
-  const retryTimetable = () => setTimetableReload((value) => value + 1);
+  const {
+    entries,
+    status: entriesStatus,
+    error: entriesError,
+    retry: retryTimetable,
+  } = useTermTimetable(termId, {
+    disabled: !facultyId,
+    errorMessage: 'Your term timetable could not be loaded. Classes, free periods and sections remain unknown.',
+  });
 
   const [profileState, setProfileState] = useState({ status: 'idle', record: null });
   useEffect(() => {

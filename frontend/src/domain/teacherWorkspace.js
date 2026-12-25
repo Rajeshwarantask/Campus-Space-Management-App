@@ -46,13 +46,15 @@ export function termForDate(terms = [], date) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-export function defaultTeacherTerm(academicData = {}, date) {
+export function defaultAcademicTerm(academicData = {}, date) {
   const years = academicData.years || [];
   const terms = academicData.terms || [];
   const year = years.find((item) => item.status === 'active') || years[0];
   const yearTerms = year ? terms.filter((term) => term.academic_year_id === year.id) : terms;
   return termForDate(yearTerms, date) || yearTerms.find((term) => term.status === 'active') || yearTerms[0] || termForDate(terms, date) || terms[0] || null;
 }
+
+export const defaultTeacherTerm = defaultAcademicTerm;
 
 // Faculty identity requires an authoritative faculty_profiles row whose id is the
 // signed-in auth user id (enforced by faculty_profiles.id REFERENCES auth.users(id)).
@@ -117,18 +119,21 @@ export function currentPeriodState({ periods = [], now = new Date(), timeZone } 
   return { status: 'between', period: null, date, minutes, nextPeriod: next };
 }
 
-export function facultyDayTimetable({ facultyId, term, periods = [], entries = [], completeness = [], date, dataReady = true } = {}) {
+// Day and week views are shared by every person-scoped timetable. `kind: 'faculty'`
+// uses the institutional timetable scope; `kind: 'section'` uses that section's own scope.
+export function personDayTimetable({ kind = 'faculty', identity, term, periods = [], entries = [], completeness = [], date, dataReady = true } = {}) {
   const dayOfWeek = date ? weekdayForDate(date) : null;
-  const scopeStatus = timetableScopeStatus(completeness, term?.id, 'institution');
+  const scopeType = kind === 'section' ? 'section' : 'institution';
+  const scopeStatus = timetableScopeStatus(completeness, term?.id, scopeType, kind === 'section' ? identity : null);
   const termPeriods = term ? activePeriodsFor(periods, term.id) : [];
   const base = { date: date || '', dayOfWeek, scopeStatus, rows: [], dateInTerm: false };
-  if (!facultyId || !term || !date) return { ...base, status: 'unavailable', reason: 'Timetable context is unavailable.' };
+  if (!identity || !term || !date) return { ...base, status: 'unavailable', reason: 'Timetable context is unavailable.' };
   if (!dataReady) return { ...base, status: 'unavailable', reason: 'Timetable entries could not be loaded.' };
   const dateInTerm = date >= term.starts_on && date <= term.ends_on;
   if (!dateInTerm) return { ...base, status: 'outside-term', reason: 'The selected date is outside this academic term.' };
   if (!termPeriods.length) return { ...base, dateInTerm: true, status: 'not-configured', reason: 'No canonical periods are configured for this term.' };
   const dayEntries = (entries || []).filter((entry) => entry && entry.is_active !== false && entry.term_id === term.id && Number(entry.day_of_week) === dayOfWeek);
-  const availability = personPeriodAvailability({ kind: 'faculty', identity: facultyId, periods: termPeriods, entries: dayEntries, completeness, termId: term.id, dataReady: true, dateInTerm: true });
+  const availability = personPeriodAvailability({ kind, identity, periods: termPeriods, entries: dayEntries, completeness, termId: term.id, dataReady: true, dateInTerm: true });
   const rows = availability.map((item) => ({
     period: item.period,
     entry: item.entry || null,
@@ -147,17 +152,18 @@ export function facultyDayTimetable({ facultyId, term, periods = [], entries = [
   };
 }
 
-export function facultyWeekTimetable({ facultyId, term, periods = [], entries = [], completeness = [], dataReady = true } = {}) {
-  const scopeStatus = timetableScopeStatus(completeness, term?.id, 'institution');
+export function personWeekTimetable({ kind = 'faculty', identity, term, periods = [], entries = [], completeness = [], dataReady = true } = {}) {
+  const scopeType = kind === 'section' ? 'section' : 'institution';
+  const scopeStatus = timetableScopeStatus(completeness, term?.id, scopeType, kind === 'section' ? identity : null);
   const termPeriods = term ? activePeriodsFor(periods, term.id) : [];
   const base = { scopeStatus, days: [], periods: termPeriods };
-  if (!facultyId || !term) return { ...base, status: 'unavailable', reason: 'Timetable context is unavailable.' };
+  if (!identity || !term) return { ...base, status: 'unavailable', reason: 'Timetable context is unavailable.' };
   if (!dataReady) return { ...base, status: 'unavailable', reason: 'Timetable entries could not be loaded.' };
   if (!termPeriods.length) return { ...base, status: 'not-configured', reason: 'No canonical periods are configured for this term.' };
   const termEntries = (entries || []).filter((entry) => entry && entry.is_active !== false && entry.term_id === term.id);
   const days = WEEKDAYS.map(([dayOfWeek, label, short]) => {
     const dayEntries = termEntries.filter((entry) => Number(entry.day_of_week) === dayOfWeek);
-    const availability = personPeriodAvailability({ kind: 'faculty', identity: facultyId, periods: termPeriods, entries: dayEntries, completeness, termId: term.id, dataReady: true, dateInTerm: true });
+    const availability = personPeriodAvailability({ kind, identity, periods: termPeriods, entries: dayEntries, completeness, termId: term.id, dataReady: true, dateInTerm: true });
     const cells = availability.map((item) => ({
       period: item.period,
       entry: item.entry || null,
@@ -170,15 +176,24 @@ export function facultyWeekTimetable({ facultyId, term, periods = [], entries = 
   return { ...base, status: 'ready', days };
 }
 
+export function facultyDayTimetable({ facultyId, ...options } = {}) {
+  return personDayTimetable({ kind: 'faculty', identity: facultyId, ...options });
+}
+
+export function facultyWeekTimetable({ facultyId, ...options } = {}) {
+  return personWeekTimetable({ kind: 'faculty', identity: facultyId, ...options });
+}
+
 function periodForEntry(entry, periodById, periodByNumber) {
   return periodById.get(entry.academic_period_id) || periodByNumber.get(Number(entry.period)) || null;
 }
 
-export function facultyScheduleSummary({ facultyId, term, periods = [], entries = [], now = new Date(), timeZone, horizonDays = 60 } = {}) {
+export function personScheduleSummary({ kind = 'faculty', identity, term, periods = [], entries = [], now = new Date(), timeZone, horizonDays = 60 } = {}) {
   const today = campusDate(now, timeZone);
   const base = { today, todayInTerm: false, todayClasses: [], upcomingClasses: [], nextClass: null, currentClass: null, termEntryCount: 0 };
-  if (!facultyId || !term) return base;
-  const termEntries = (entries || []).filter((entry) => entry && entry.is_active !== false && entry.term_id === term.id && entry.faculty_id === facultyId);
+  if (!identity || !term) return base;
+  const field = kind === 'section' ? 'section_id' : 'faculty_id';
+  const termEntries = (entries || []).filter((entry) => entry && entry.is_active !== false && entry.term_id === term.id && entry[field] === identity);
   const result = { ...base, termEntryCount: termEntries.length };
   if (today < term.starts_on || today > term.ends_on) return result;
   const termPeriods = activePeriodsFor(periods, term.id);
@@ -213,6 +228,10 @@ export function facultyScheduleSummary({ facultyId, term, periods = [], entries 
   upcomingClasses.sort(byStart);
   const currentClass = todayClasses.find((item) => item.startsAt.getTime() <= now.getTime() && item.endsAt.getTime() > now.getTime()) || null;
   return { ...result, todayInTerm: true, todayClasses, upcomingClasses, nextClass: upcomingClasses[0] || null, currentClass };
+}
+
+export function facultyScheduleSummary({ facultyId, ...options } = {}) {
+  return personScheduleSummary({ kind: 'faculty', identity: facultyId, ...options });
 }
 
 export function reservationLifecycle(booking, now = new Date()) {
