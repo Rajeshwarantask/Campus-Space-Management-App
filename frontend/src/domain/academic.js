@@ -14,10 +14,16 @@ export function validateDateRange(name, startsOn, endsOn) {
   return '';
 }
 
-export function validateSection({ code, name, yearOfStudy }) {
+// Year of study is not capped at a fixed number; an optional programme duration supplies the only bound.
+export function validateSection({ code, name, yearOfStudy, programmeDurationYears }) {
   if (!code?.trim() || !name?.trim()) return 'Enter both a section code and display name.';
-  if (yearOfStudy !== '' && (!Number.isInteger(Number(yearOfStudy)) || Number(yearOfStudy) < 1 || Number(yearOfStudy) > 10)) {
-    return 'Year of study must be a whole number from 1 to 10.';
+  if (yearOfStudy !== '' && yearOfStudy !== null && yearOfStudy !== undefined
+    && (!Number.isInteger(Number(yearOfStudy)) || Number(yearOfStudy) < 1)) {
+    return 'Year of study must be a whole number of 1 or more.';
+  }
+  if (programmeDurationYears && yearOfStudy !== '' && yearOfStudy !== null && yearOfStudy !== undefined
+    && Number(yearOfStudy) > Number(programmeDurationYears)) {
+    return `Year of study cannot exceed the programme duration of ${programmeDurationYears} year${Number(programmeDurationYears) === 1 ? '' : 's'}.`;
   }
   return '';
 }
@@ -66,6 +72,16 @@ export function explainAcademicError(error) {
   if (message.includes('timetable_period_not_available')) return 'That period is inactive or does not belong to the selected term.';
   if (message.includes('timetable_academic_links_required')) return 'Choose all academic relationships before saving the class.';
   if (message.includes('academic_period_in_use')) return 'This period is already used by scheduled classes; create a replacement period instead of changing its times.';
+  if (message.includes('academic_section_programme_outside_department')) return 'The selected programme belongs to a different department.';
+  if (message.includes('academic_section_cohort_outside_programme')) return 'The selected admission cohort belongs to a different programme.';
+  if (message.includes('section_year_exceeds_programme_duration')) return 'Year of study cannot exceed the programme duration.';
+  if (message.includes('programme_duration_excludes_existing_sections')) return 'The programme cannot be shortened below a year that already has sections.';
+  if (message.includes('academic_sections_year_positive')) return 'Year of study must be a whole number of 1 or more.';
+  if (message.includes('institutions_normalized_code_uidx') || message.includes('institutions_normalized_name_uidx')) return 'An institution with this code or name already exists.';
+  if (message.includes('departments_normalized_code_uidx') || message.includes('departments_normalized_name_uidx')) return 'A department with this code or name already exists in the institution.';
+  if (message.includes('academic_programmes_normalized_code_uidx') || message.includes('academic_programmes_normalized_name_uidx')) return 'A programme with this code or name already exists in the department.';
+  if (message.includes('admission_cohorts_normalized_label_uidx')) return 'An admission cohort with this label already exists in the programme.';
+  if (message.includes('department_hod_assignments')) return 'That department already has an active Head of Department assignment or the account is already assigned.';
   if (message.includes('faculty_profile_fkey')) return 'The selected faculty profile is not linked to an existing authentication user.';
   if (message.includes('room') && message.includes('foreign key')) return 'The selected room no longer exists. Refresh and choose another room.';
   return 'The database rejected this change. Review the selected records and try again.';

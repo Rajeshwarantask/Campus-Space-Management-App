@@ -149,7 +149,7 @@ export default function HodResources({
           <label>Start time<input type="time" step="1" value={customStart} onChange={(event) => setCustomStart(event.target.value)} /></label>
           <label>End time<input type="time" step="1" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} /></label>
         </>}
-        <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option><option value="unclassified">Unclassified</option></select></label>
+        <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option><option value="seminar_hall">Seminar halls</option><option value="unclassified">Unclassified</option></select></label>
         <label>Building<select value={building} onChange={(event) => { setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
         <label>Floor<select value={floor} onChange={(event) => setFloor(event.target.value)}><option value="">All floors</option>{floors.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
         <label>Room<select value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">All rooms</option>{roomOptions.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label>

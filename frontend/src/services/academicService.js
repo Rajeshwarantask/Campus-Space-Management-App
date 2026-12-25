@@ -30,6 +30,52 @@ export function academicSchemaMessage(error) {
   return 'Academic data could not be loaded. Check the migration deployment and administrator permissions, then retry.';
 }
 
+// New organisation columns are additive, so a database with only the earlier academic migration
+// must still load its records. Retry with the base column list when a column is not yet deployed.
+async function optionalColumnRows(table, extendedColumns, baseColumns, order) {
+  const extended = await fetchAllRows(order(supabase.from(table).select(extendedColumns)));
+  if (!extended.error || !isAcademicSchemaMissing(extended.error)) return extended;
+  return fetchAllRows(order(supabase.from(table).select(baseColumns)));
+}
+
+async function loadAcademicStructure() {
+  const empty = { institutions: [], departments: [], programmes: [], cohorts: [], departmentAssignments: [] };
+  const probe = await supabase.from('institutions').select('id').limit(1);
+  if (probe.error) {
+    return {
+      available: false,
+      schemaMissing: isAcademicSchemaMissing(probe.error),
+      error: isAcademicSchemaMissing(probe.error)
+        ? 'Institutional structure is waiting for its database migration. No academic data was changed.'
+        : 'Institutional structure could not be loaded. Check permissions and retry.',
+      failed: [{ key: 'institutions', error: probe.error }],
+      data: empty,
+    };
+  }
+  const queries = [
+    ['institutions', supabase.from('institutions').select('id,code,name,is_active,created_at').order('name').order('id')],
+    ['departments', supabase.from('departments').select('id,institution_id,code,name,is_active,created_at').order('name').order('id')],
+    ['programmes', supabase.from('academic_programmes').select('id,department_id,code,name,duration_years,is_active,created_at').order('name').order('id')],
+    ['cohorts', supabase.from('admission_cohorts').select('id,programme_id,label,admission_academic_year_id,is_active,created_at').order('label').order('id')],
+    ['departmentAssignments', supabase.from('department_hod_assignments').select('id,department_id,hod_user_id,is_active,assigned_by,assigned_at').eq('is_active', true).order('id')],
+  ];
+  const results = await Promise.all(queries.map(([, query]) => fetchAllRows(query)));
+  const data = { ...empty };
+  const failed = [];
+  results.forEach((result, index) => {
+    const [key] = queries[index];
+    if (result.error) failed.push({ key, error: result.error });
+    else data[key] = result.data || [];
+  });
+  return {
+    available: true,
+    schemaMissing: false,
+    error: failed.length ? 'Institutional structure could not be fully loaded. Some relationships may be missing.' : '',
+    failed,
+    data,
+  };
+}
+
 export async function loadAcademicData(includeFacultyProfiles) {
   const probe = await supabase.from('academic_years').select('id').limit(1);
   if (probe.error) {
@@ -37,18 +83,38 @@ export async function loadAcademicData(includeFacultyProfiles) {
   }
 
   const queries = [
-    ['years', supabase.from('academic_years').select('id,name,starts_on,ends_on,status,created_at').order('starts_on', { ascending: false }).order('id')],
-    ['terms', supabase.from('academic_terms').select('id,academic_year_id,name,starts_on,ends_on,status,created_at').order('starts_on').order('id')],
-    ['sections', supabase.from('academic_sections').select('id,academic_year_id,term_id,code,name,year_of_study,is_active,created_at').order('name').order('id')],
-    ['subjects', supabase.from('academic_subjects').select('id,code,name,department,is_active,created_at').order('name').order('id')],
-    ['periods', supabase.from('academic_periods').select('id,term_id,period_number,display_name,starts_at,ends_at,is_active,created_at').order('period_number').order('id')],
-    ['completeness', supabase.from('timetable_completeness').select('id,term_id,scope_type,section_id,status,updated_by,updated_at,published_at').order('id')],
+    ['years', () => supabase.from('academic_years').select('id,name,starts_on,ends_on,status,created_at').order('starts_on', { ascending: false }).order('id')],
+    ['terms', () => supabase.from('academic_terms').select('id,academic_year_id,name,starts_on,ends_on,status,created_at').order('starts_on').order('id')],
+    ['sections', () => optionalColumnRows(
+      'academic_sections',
+      'id,academic_year_id,term_id,code,name,year_of_study,is_active,created_at,department_id,programme_id,cohort_id',
+      'id,academic_year_id,term_id,code,name,year_of_study,is_active,created_at',
+      (query) => query.order('name').order('id')
+    )],
+    ['subjects', () => optionalColumnRows(
+      'academic_subjects',
+      'id,code,name,department,department_id,is_active,created_at',
+      'id,code,name,department,is_active,created_at',
+      (query) => query.order('name').order('id')
+    )],
+    ['periods', () => supabase.from('academic_periods').select('id,term_id,period_number,display_name,starts_at,ends_at,is_active,created_at').order('period_number').order('id')],
+    ['completeness', () => supabase.from('timetable_completeness').select('id,term_id,scope_type,section_id,status,updated_by,updated_at,published_at').order('id')],
+    ['facultyProfiles', () => (includeFacultyProfiles
+      ? optionalColumnRows(
+        'faculty_profiles',
+        'id,display_name,staff_identifier,department,department_id',
+        'id,display_name,staff_identifier,department',
+        (query) => query.order('display_name').order('id')
+      )
+      : optionalColumnRows(
+        'faculty_directory',
+        'id,display_name,department_id',
+        'id,display_name',
+        (query) => query.order('display_name').order('id')
+      ))],
   ];
-  queries.push(['facultyProfiles', includeFacultyProfiles
-    ? supabase.from('faculty_profiles').select('id,display_name,staff_identifier,department').order('display_name').order('id')
-    : supabase.from('faculty_directory').select('id,display_name').order('display_name').order('id')]);
 
-  const results = await Promise.all(queries.map(([, query]) => fetchAllRows(query)));
+  const results = await Promise.all(queries.map(([, build]) => build()));
   const data = emptyAcademicData();
   const failed = [];
   results.forEach((result, index) => {
@@ -56,6 +122,10 @@ export async function loadAcademicData(includeFacultyProfiles) {
     if (result.error) failed.push({ key, error: result.error });
     else data[key] = result.data || [];
   });
+
+  const structure = await loadAcademicStructure();
+  Object.assign(data, structure.data);
+  data.structure = { available: structure.available, schemaMissing: structure.schemaMissing, error: structure.error };
 
   return {
     available: true,
@@ -67,7 +137,21 @@ export async function loadAcademicData(includeFacultyProfiles) {
 }
 
 export function emptyAcademicData() {
-  return { years: [], terms: [], sections: [], subjects: [], facultyProfiles: [], periods: [], completeness: [] };
+  return {
+    years: [],
+    terms: [],
+    sections: [],
+    subjects: [],
+    facultyProfiles: [],
+    periods: [],
+    completeness: [],
+    institutions: [],
+    departments: [],
+    programmes: [],
+    cohorts: [],
+    departmentAssignments: [],
+    structure: { available: false, schemaMissing: true, error: '' },
+  };
 }
 
 export async function loadRoomsWithCategory() {

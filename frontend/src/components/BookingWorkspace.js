@@ -5,18 +5,21 @@ import { campusLocalToUtc } from '../domain/roomAvailability';
 import { resourceAvailability } from '../domain/availability';
 import { loadTimetableEntries } from '../services/academicService';
 import { PageHead } from './ui';
+import { RESOURCE_CATEGORIES, isBookableResourceCategory, roomCategoryPlural } from '../domain/resourceCategories';
 
 const shortTime = (value) => String(value || '').slice(0, 5);
 
-export default function BookingWorkspace({ rooms, academicData, academicSchema, bookings = [], closures = [], role, policy, mode, setMode, preferredRoom, initialDate, initialSelection, onReserve, safeTimeZone, getBookingWindowStatus, searchAvailability, loadSchedule }) {
+export default function BookingWorkspace({ rooms, academicData, academicSchema, bookings = [], closures = [], role, policy, mode, setMode, preferredRoom, initialCategory, initialDate, initialSelection, onReserve, safeTimeZone, getBookingWindowStatus, searchAvailability, loadSchedule }) {
   const timeZone = safeTimeZone(policy.timezone);
   const [now, setNow] = useState(() => new Date());
   const window = bookingWindow(now, timeZone, mode, policy);
   const [date, setDate] = useState(initialDate || window.first);
   const [category, setCategory] = useState(() => {
-    if (preferredRoom?.category === 'laboratory' || preferredRoom?.category === 'classroom') return preferredRoom.category;
-    const categories = new Set((rooms || []).map((room) => room.category).filter(Boolean));
-    return categories.size === 1 && categories.has('laboratory') ? 'laboratory' : 'classroom';
+    if (isBookableResourceCategory(preferredRoom?.category)) return preferredRoom.category;
+    if (isBookableResourceCategory(initialCategory)) return initialCategory;
+    const categories = new Set((rooms || []).map((room) => room.category).filter(isBookableResourceCategory));
+    if (categories.size === 1) return [...categories][0];
+    return 'classroom';
   });
   const [startIndex, setStartIndex] = useState(0);
   const [endIndex, setEndIndex] = useState(0);
@@ -60,6 +63,9 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
   }, [timeZone]);
   useEffect(() => { if (date < window.first && date !== initialDate) { setDate(window.first); setStartIndex(0); setEndIndex(0); } }, [date, window.first, initialDate]);
   useEffect(() => {
+    if (isBookableResourceCategory(initialCategory)) setCategory(initialCategory);
+  }, [initialCategory]);
+  useEffect(() => {
     if (!initialSelection?.startPeriodNumber || !periods.length) return;
     const first = periods.findIndex((item) => Number(item.period_number) === Number(initialSelection.startPeriodNumber));
     const last = periods.findIndex((item) => Number(item.period_number) === Number(initialSelection.endPeriodNumber || initialSelection.startPeriodNumber));
@@ -99,7 +105,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
   const selection = { date, start, end, startPeriod: custom ? null : startIndex, startPeriodNumber: custom ? null : periods[startIndex]?.period_number, endPeriodNumber: custom ? null : periods[endIndex]?.period_number, duration: custom ? null : endIndex - startIndex + 1, mode };
   return <section className="page-content">
     <PageHead
-      title={category === 'laboratory' ? 'Laboratories' : 'Classrooms'}
+      title={roomCategoryPlural(category)}
       meta={`${date}${start && end ? ` · ${shortTime(start)}–${shortTime(end)}` : ''}`}
       actions={<>
         <div className="booking-window-badge" role="status"><strong>{windowState.status}</strong><span> · {windowState.message}</span></div>
@@ -115,7 +121,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
       <details className="booking-more">
         <summary>Filters</summary>
         <div className="booking-more-body">
-          <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option></select></label>
+          <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}>{RESOURCE_CATEGORIES.map((option) => <option key={option.id} value={option.id}>{option.plural}</option>)}</select></label>
           <label>Building<select value={building} onChange={(event) => setBuilding(event.target.value)}><option value="all">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label>Equipment<select value={equipment} onChange={(event) => setEquipment(event.target.value)}><option value="all">Any equipment</option>{equipmentOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
         </div>

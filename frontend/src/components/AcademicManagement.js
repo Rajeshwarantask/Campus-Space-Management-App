@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import TimetableImport from './TimetableImport';
+import AcademicStructurePanel from './AcademicStructurePanel';
 import { explainAcademicError, validateDateRange, validatePeriod, validateSection, validateSubject, validateTimetableEntry } from '../domain/academic';
 import { PageHead } from './ui';
 import './AcademicManagement.css';
 
 const tabs = [
   ['years', 'Years & terms'],
+  ['structure', 'Structure'],
   ['sections', 'Sections'],
   ['subjects', 'Subjects'],
   ['faculty', 'Faculty'],
@@ -254,6 +256,8 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
       <div className="academic-card"><CardHeading eyebrow="TERM RECORDS" title="Terms & semesters" />{terms.length ? <div className="academic-record-list">{terms.map((term) => <article className="academic-record" key={term.id}><div><strong>{term.name}</strong><p>{years.find((year) => year.id === term.academic_year_id)?.name || 'Year unavailable'} · {term.starts_on} → {term.ends_on}</p><StatusBadge status={term.status} /></div><button type="button" className="text-button" onClick={() => editTerm(term)}>Edit</button></article>)}</div> : <EmptyRecords text="No terms configured yet." />}</div>
     </div>}
 
+    {tab === 'structure' && <AcademicStructurePanel academicData={academicData} onRefresh={onRefresh} onToast={onToast} />}
+
     {tab === 'sections' && <div className="academic-layout">
       <form className="academic-card" onSubmit={(event) => { event.preventDefault(); const validation = validateSection(sectionForm); if (validation) return setError(validation); const effectiveYearId = sectionForm.academic_year_id || yearId; const effectiveTermId = sectionForm.term_id || termId; if (!effectiveTermId || !effectiveYearId) return setError('Choose an academic year and its term.'); saveRecord('academic_sections', sectionEdit, { ...sectionForm, academic_year_id: effectiveYearId, term_id: effectiveTermId, code: sectionForm.code.trim(), name: sectionForm.name.trim(), year_of_study: sectionForm.year_of_study === '' ? null : Number(sectionForm.year_of_study) }, sectionEdit ? 'Section updated.' : 'Section created.', resetSection); }}>
         <CardHeading eyebrow="STUDENT COHORTS" title={sectionEdit ? 'Edit section' : 'Create section'} />
@@ -307,7 +311,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     {tab === 'timetable' && <div className="academic-timetable-layout">
       <div className="academic-card">
         <div className="academic-heading-row"><CardHeading eyebrow="SCHEDULED CLASSES" title={currentTerm?.name || 'Select an academic term'} /><label className="compact-select">Term<select value={termId} onChange={(event) => { setSelectedTermId(event.target.value); setEntryForm({ ...entryForm, term_id: event.target.value, section_id: '', academic_period_id: '' }); }}><option value="">Choose term</option>{terms.map((term) => <option key={term.id} value={term.id}>{years.find((year) => year.id === term.academic_year_id)?.name} · {term.name}</option>)}</select></label></div>
-        {!currentTerm ? <EmptyRecords text="Create an academic term before adding classes." /> : !activePeriods.length ? <EmptyRecords text="Configure at least one active canonical period for this term." /> : !termSections.filter((section) => section.is_active).length ? <EmptyRecords text="Create an active student section for this term." /> : !activeFaculty.length ? <EmptyRecords text="Link existing Auth users to faculty profiles before scheduling classes." /> : !activeSubjects.length ? <EmptyRecords text="Create active subjects before scheduling classes." /> : !activeRooms.length ? <EmptyRecords text="Classify active rooms as classroom or laboratory before scheduling classes." /> : <form className="academic-entry-form" onSubmit={saveTimetableEntry}>
+        {!currentTerm ? <EmptyRecords text="Create an academic term before adding classes." /> : !activePeriods.length ? <EmptyRecords text="Configure at least one active canonical period for this term." /> : !termSections.filter((section) => section.is_active).length ? <EmptyRecords text="Create an active student section for this term." /> : !activeFaculty.length ? <EmptyRecords text="Link existing Auth users to faculty profiles before scheduling classes." /> : !activeSubjects.length ? <EmptyRecords text="Create active subjects before scheduling classes." /> : !activeRooms.length ? <EmptyRecords text="Classify active rooms as a classroom, laboratory or seminar hall before scheduling classes." /> : <form className="academic-entry-form" onSubmit={saveTimetableEntry}>
           <div className="academic-form-grid">
             <label>Section<select required value={entryForm.section_id} onChange={(event) => setEntryForm({ ...entryForm, section_id: event.target.value })}><option value="">Choose section</option>{termSections.filter((section) => section.is_active).map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label>
             <label>Day<select required value={entryForm.day_of_week} onChange={(event) => setEntryForm({ ...entryForm, day_of_week: event.target.value })}>{weekdays.map(([day, label]) => <option key={day} value={day}>{label}</option>)}</select></label>
@@ -365,9 +369,9 @@ function RoomClassificationPanel({ rooms, available, schemaError, onRefresh }) {
   }
   return <section className="academic-card room-classification-panel">
     <CardHeading eyebrow="ACADEMIC SPACE TYPES" title="Room classification" />
-    {!available ? <div className="academic-schema-state compact" role="status"><div><strong>Room classification is unavailable.</strong><p>{schemaError || 'Existing rooms are unchanged. Room names are never used to guess classroom or laboratory type.'}</p></div></div> : <>
+    {!available ? <div className="academic-schema-state compact" role="status"><div><strong>Room classification is unavailable.</strong><p>{schemaError || 'Existing rooms are unchanged. Room names are never used to guess a classroom, laboratory or seminar hall type.'}</p></div></div> : <>
       {error && <div className="academic-inline-error" role="alert">{error}</div>}
-      <div className="academic-record-list">{rooms.map((room) => <article className="academic-record" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building} · {room.capacity} seats · {room.operational_status || (room.is_active === false ? 'Inactive' : 'Operational')}</p>{!room.category && <StatusBadge status="unclassified" />}</div><label className="room-category-select"><span className="sr-only">Classify {room.code}</span><select value={room.category || ''} disabled={savingRoom === room.id} onChange={(event) => setCategory(room, event.target.value)}><option value="">Unclassified</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option></select></label></article>)}</div>
+      <div className="academic-record-list">{rooms.map((room) => <article className="academic-record" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building} · {room.capacity} seats · {room.operational_status || (room.is_active === false ? 'Inactive' : 'Operational')}</p>{!room.category && <StatusBadge status="unclassified" />}</div><label className="room-category-select"><span className="sr-only">Classify {room.code}</span><select value={room.category || ''} disabled={savingRoom === room.id} onChange={(event) => setCategory(room, event.target.value)}><option value="">Unclassified</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option></select></label></article>)}</div>
     </>}
   </section>;
 }

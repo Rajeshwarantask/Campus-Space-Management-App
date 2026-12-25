@@ -1,0 +1,12 @@
+{
+  "name": "northstar-supabase-tests",
+  "private": true,
+  "type": "module",
+  "description": "Local PostgreSQL (PGlite) tests for additive Northstar migrations. Never connects to a deployed database.",
+  "scripts": {
+    "test": "node academic-structure.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}

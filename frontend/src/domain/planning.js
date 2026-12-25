@@ -1,12 +1,13 @@
 import { academicAvailability, resourceAvailability } from './availability';
 import { filterSearchRooms, resolveSearchInterval } from './resourceSearch';
 import { resolvePeriodRange } from './roomAvailability';
+import { isBookableResourceCategory } from './resourceCategories';
 
 export function validatePlan(request, terms, periods, timeZone) {
   const errors = [];
   const matchingTerms = terms.filter((term) => request.date >= term.starts_on && request.date <= term.ends_on);
   if (matchingTerms.length !== 1) errors.push('Choose a date within exactly one academic term.');
-  if (!['classroom', 'laboratory'].includes(request.category)) errors.push('Choose a resource category.');
+  if (!isBookableResourceCategory(request.category)) errors.push('Choose a resource category.');
   const count = Number(request.count);
   if (!Number.isInteger(count) || count < 1 || count > 50) errors.push('Number of rooms must be a whole number from 1 to 50.');
   if (request.capacity !== '' && (!Number.isInteger(Number(request.capacity)) || Number(request.capacity) < 0)) errors.push('Capacity must be a non-negative whole number.');
