@@ -11,10 +11,11 @@ component.
 ## 1. The idea
 
 **A sunlit paper atlas for campus operations.** Northstar is a warm sheet of paper resting on a
-softly tinted canvas. The application frame floats inside the viewport instead of filling it, the
-sidebar is a translucent panel of warm glass, and each workspace opens with an editorial band that
-uses an original campus illustration. Information stays quiet and legible underneath: the imagery
-and colour are concentrated in one band per workspace, never spread across the data.
+softly tinted canvas. The application frame floats inside the viewport instead of filling it and the
+sidebar is a translucent panel of warm glass. Each operational workspace opens with a compact page
+header — a functional title, a metadata chip and its few global controls — and the data begins
+immediately below. The atmosphere and colour carry the personality; operational screens do not use
+decorative illustrations.
 
 It is deliberately **not**: a flat grey dashboard, a grid of identical white cards, a pastel card
 soup, a dark admin sidebar, a marketing landing page, or a set of unrelated gradients.
@@ -25,8 +26,8 @@ What makes the identity recognisable:
   accent, warmed by a paper canvas instead of cool grey.
 - **Bricolage Grotesque headlines.** Tight, distinctive display type for workspace headlines and
   numerals, paired with Manrope for every line of UI text. Two families only.
-- **One editorial band per workspace**, built from an original risograph-style illustration
-  (courtyard, reading room, studio, coordination arcs, clocktower) rather than stock photography.
+- **One compact page header per workspace** — a functional view title, a metadata chip and the
+  controls that belong to the whole screen — rather than a promotional band.
 - **An inset shell** — rounded paper workspace inside a tinted frame, with a floating plum active
   destination and in-bar view tabs.
 - **Controlled depth.** Soft ambient shadows and tinted stat tiles carry hierarchy; operational
@@ -129,8 +130,8 @@ Google Fonts in `public/index.html` with `display=swap` and preconnect. The DM M
 the legacy Georgia stack have been removed; `--font-mono` now resolves to Manrope so time metadata
 uses tabular numerals instead of a third family.
 
-Italic accents (`<em>`) inside hero titles are set in violet-deep at weight 500 — used once per
-headline, never in body copy.
+Italic accents (`<em>`) in the sign-in headline are set in violet-deep at weight 500 — used once
+per headline, never in body copy.
 
 ---
 
@@ -139,7 +140,7 @@ headline, never in body copy.
 - **Spacing:** 4–64px scale (`--space-1` … `--space-16`). Page gutter `clamp(1.125rem, 2.8vw, 2.75rem)`;
   content max `84rem`; sidebar `16.25rem`; shell gap `clamp(.5rem, 1.1vw, .875rem)`.
 - **Radius:** `8 / 12 / 16 / 20 / 26 / 34 / 44px` and pill. Buttons, chips, tabs and badges are pills;
-  inputs 12px; cards 20px; hero bands and the auth frame 34px; shell and auth 26–44px.
+  inputs 12px; cards 20px; the auth frame 34px; shell and auth 26–44px.
 - **Elevation:** `--shadow-sm` for panels, `--shadow-float` for the active nav pill and dark actions,
   `--shadow-frame` for the workspace sheet and auth frame, `--shadow-lg` for dialogs and drawers.
   Operational rows use borders, not shadow, until hovered.
@@ -190,21 +191,17 @@ built for non-administrators; HOD still requires an authoritative assignment.
 
 ## 7. Imagery
 
-Original risograph-style architectural illustrations created for Northstar, stored as ~150 KB WebP in
-`frontend/public/images/`:
+Imagery is now restricted to authentication; operational screens carry none. One original
+risograph-style illustration remains in `frontend/public/images/`:
 
 | File | Placement | Alt text intent |
 | --- | --- | --- |
-| `courtyard.webp` | Overview / Analytics hero band | Illustrated campus courtyard, arcades, stairs, shade trees |
-| `library.webp` | Search discovery band | Illustrated sunlit reading room with arched windows |
-| `studio.webp` | Book hero band | Illustrated flexible learning studio |
-| `plan-arcs.webp` | Plan hero band (blend mode, masked edge) | Abstract arcs and time blocks symbolising coordination |
 | `auth-tower.webp` | Sign-in editorial panel | Illustrated clocktower framed by an arch at dusk |
 
-Rules: imagery is integrated into a band or panel edge, never dropped into a generic image card;
-each carries a descriptive `alt` and an on-image "illustration" caption where it could be mistaken
-for a photograph; imagery is never used in tables, timetables or filter panels; no stock photography
-and no generated portraits are used. Loading is lazy except on the sign-in screen.
+The former workspace illustrations (`courtyard`, `library`, `studio`, `plan-arcs`) and their
+hero/discovery bands were retired in the UX simplification stage. Rules: no decorative imagery on
+data screens, no stock photography and no generated portraits; the sign-in illustration keeps its
+descriptive `alt` text.
 
 ---
 
@@ -223,10 +220,10 @@ and no generated portraits are used. Loading is lazy except on the sign-in scree
 | `Dialog` | 26px radius, frame shadow, focus-trapped. |
 | `ToastRegion` | Plum pill, inverse text, floating. |
 | `EmptyState` / `ErrorState` | Dashed border on a warm gradient inset. |
-| Hero band (page-level) | `.hero-band` (+ `--dawn`, `--dusk`, `--butter`) with `.hero-band-copy`, `.hero-band-title`, `.hero-band-lead`, `.hero-band-actions`, `.hero-band-link`, `.hero-band-visual`, `.hero-band-caption`. |
-| Stat strip | `.stat-strip` > `.stat-tile` with `--lavender / --powder / --sage / --butter` tints, `.stat-icon`, `.stat-kicker`, `.stat-value`, `.stat-label`, `.stat-note`. |
-| Discovery band | `.discovery-band` used by Search's opening with its illustration right. |
-| Filter disclosure | `.filter-disclosure` (`<details>`) for the dense Overview filter set. |
+| Compact page header | `PageHead` (`components/ui/PageHeader.js`): `.page-head` > `.page-head-title` (functional view title), `.page-head-meta` chip, optional `.page-head-lead`, `.page-head-actions`. Replaces the retired hero and discovery bands. |
+| Stat strip | `.stat-strip` > `.stat-tile` with `--lavender / --powder / --sage / --butter` tints, `.stat-icon`, `.stat-value`, `.stat-label`. Kickers and explanatory notes were removed; a tile carries a metric name, its value and at most one secondary line. |
+| Filter disclosure | `.filter-disclosure` (`<details>`) for the Overview filter set and `.booking-more` for secondary Book filters. |
+| Info disclosure | `.info-disclosure` (`<details>`) for data coverage, metric definitions and other methodology notes that must stay available but out of the way. |
 
 The workhorse rule: **operational areas do not animate on load**; only page entry and hover.
 
@@ -234,24 +231,26 @@ The workhorse rule: **operational areas do not animate on load**; only page entr
 
 ## 9. Workspace compositions
 
-- **Overview / Analytics** — hero band with courtyard illustration, four tinted stat tiles drawn from
-  `monitorSnapshot` (values fall back to `—` when a source fails), the date/term/room filters folded
-  into a disclosure, then the four-panel bento, coverage notes and room drill-down. The hero carries a
-  quiet "Explore analytics →" link for embedded contexts (HOD institution view) where the shell tabs
-  are absent.
-- **Book** — butter hero band with studio illustration, booking-window pill and Normal/Priority
-  segmented control, then the filter panel with pill date shortcuts, then eligibility results.
-- **Search** — discovery band per view (Explore, Classrooms, Laboratories, Faculty, Sections) with
-  library illustration, lookup/discovery mode pills, then the filter panel and evidence-based
-  results.
-- **Plan** — dusk hero band with the masked coordination illustration and an advisory card, then the
-  requirement form and evaluation results.
-- **Timetable** — typographic intro, no imagery. The grid, period column and occupied cells are the
-  composition.
-- **Manage** — administrative density: page intro, count chips, internal tab strip and tables/forms.
-- **My reservations** — reservation log list with tinted date blocks, status pills and row hover.
+- **Overview / Analytics** — compact `PageHead` ("Campus overview" / "Analytics", interval chip,
+  schedule-status lead, primary actions), four tinted stat tiles drawn from `monitorSnapshot` (values
+  fall back to `—` when a source fails), Filters disclosure, the four-panel bento, and a collapsible
+  Data coverage / Metric definitions disclosure. Embedded HOD contexts keep a quiet mode switch in
+  the header instead of the shell tabs.
+- **Book** — compact `PageHead` (Classrooms / Laboratories, date-interval chip, booking-window pill,
+  Normal/Priority control), then the filter panel: date, interval and capacity first, with category,
+  building and equipment inside Filters. Results appear directly below.
+- **Search** — compact `PageHead` per view (Explore, Classrooms, Laboratories, Faculty, Sections)
+  with lookup/discovery pills, then the filter panel and evidence-based results.
+- **Plan** — compact `PageHead` ("Find options", date chip, advisory note), then Requirements,
+  Preferences, Faculty, Section sections and the results.
+- **Timetable** — compact `PageHead` ("Weekly timetable", term chip, completeness badge); the grid,
+  period column and occupied cells are the composition.
+- **Manage** — compact `PageHead` per tab ("Academics", "Resources", "People", "Permissions"),
+  count chips, internal tab strip and tables/forms.
+- **My reservations** — compact `PageHead` ("Reservations", ownership note, Refresh) above the
+  reservation list with tinted date blocks, status pills and row hover.
 - **Teacher / Student / HOD workspaces** — inherit tokens, shell, typography and pill controls;
-  their internal layouts are unchanged in this stage.
+  wrappers use direct headings and concise notes.
 - **Sign-in** — framed split composition: editorial panel (brand, Bricolage headline, three-signal
   legend, clocktower illustration bleeding to the frame edge) beside a quiet access card.
 
@@ -278,11 +277,11 @@ The workhorse rule: **operational areas do not animate on load**; only page entr
 
 | Width | Behaviour |
 | --- | --- |
-| ≥ 1180px | Inset shell, 260px sidebar panel, tabs inline in the top bar, hero bands two-column |
+| ≥ 1180px | Inset shell, 260px sidebar panel, tabs inline in the top bar, page header single row |
 | ≤ 1180px | View tabs move to a full-width scrollable row in the top bar |
 | ≤ 1100px | Sidebar becomes a focus-trapped drawer; workspace sheet fills the viewport without frame margins |
-| ≤ 900px | Hero/discovery bands stack with the illustration first; bento becomes one column; stat strip reflows |
-| ≤ 640px | Auth frame goes edge-to-edge, date chip hides, stat strip uses two columns, hero padding compresses |
+| ≤ 900px | Page header wraps; bento becomes one column; stat strip reflows |
+| ≤ 640px | Auth frame goes edge-to-edge, date chip hides, stat strip uses two columns, page header actions stack |
 
 Verified with `documentElement.scrollWidth - clientWidth === 0` at 1440, 1180, 820 and 390px.
 
@@ -298,16 +297,16 @@ Verified with `documentElement.scrollWidth - clientWidth === 0` at 1440, 1180, 8
 | `frontend/src/styles/components.css` | Primitives: buttons, fields, badges, segmented, alerts, dialog, toast, states |
 | `frontend/src/styles/pages.css` | Shared operational patterns (booking rows, schedules, tables…) |
 | `frontend/src/styles/auth.css` | Sign-in composition and legend |
-| `frontend/src/styles/art-direction.css` | Expressive layer: hero/discovery bands, stat strip, pills, refinements |
+| `frontend/src/styles/art-direction.css` | Expressive layer: compact page header, info/filter disclosures, stat strip, pills, refinements |
 | `frontend/src/styles/focus.css` | Keyboard focus contract, loaded last |
 | `frontend/src/components/shell/AppShell.js` | Frame, navigation, view tabs, drawer, alerts, toast |
 | `frontend/src/components/shell/navigation.js` | Destinations, view tabs, page metadata, role labels |
 | `frontend/src/components/AuthScreen.js` | Sign-in / account creation |
-| `frontend/src/components/Monitor.js` | Overview hero, stat strip, disclosure, bento |
+| `frontend/src/components/Monitor.js` | Overview/Analytics compact header, stat strip, disclosures, bento |
 | `frontend/src/components/CampusAvailability.js` | Search discovery header and evidence views |
-| `frontend/src/components/BookingWorkspace.js` | Book hero band, window badge, injectable search |
-| `frontend/src/components/PlanningWorkspace.js` | Plan hero band and advisory |
+| `frontend/src/components/BookingWorkspace.js` | Book compact header, window badge, filter disclosure, injectable search |
+| `frontend/src/components/PlanningWorkspace.js` | Plan compact header, sectioned requirements form and advisory |
 | `frontend/src/components/ui/*` | Shared primitives and focus-trap hook |
-| `frontend/public/images/*.webp` | Original editorial illustrations |
+| `frontend/public/images/auth-tower.webp` | The single remaining illustration (sign-in panel) |
 | `frontend/src/preview/*` | Development-only visual review harness (fixtures + shell), excluded from production builds |
 | `frontend/public/index.html` | Font loading, theme colour, metadata |

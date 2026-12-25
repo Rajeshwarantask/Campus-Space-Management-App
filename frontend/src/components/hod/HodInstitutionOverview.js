@@ -13,10 +13,11 @@ export default function HodInstitutionOverview({
       <div>
         <p className="eyebrow">INSTITUTION OVERVIEW · READ-ONLY</p>
         <h2>Institution-wide campus operations.</h2>
-        <p>This is the existing institution-level Monitor and Analytics for the whole campus. It is not department-filtered, offers no administrator controls, and only reflects records visible to your account under the current server-side access rules. Coverage is never claimed beyond those records.</p>
+        <p>Institution-wide, not department-filtered. No administrator controls.</p>
       </div>
     </div>
     <Monitor
+      embedded
       analytics={mode === 'analytics'}
       rooms={rooms}
       bookings={bookings}

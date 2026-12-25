@@ -4,13 +4,20 @@ import { bookingInterval, bookingWindow, campusDate, dateInBookingWindow, shiftC
 import { campusLocalToUtc } from '../domain/roomAvailability';
 import { resourceAvailability } from '../domain/availability';
 import { loadTimetableEntries } from '../services/academicService';
+import { PageHead } from './ui';
+
+const shortTime = (value) => String(value || '').slice(0, 5);
 
 export default function BookingWorkspace({ rooms, academicData, academicSchema, bookings = [], closures = [], role, policy, mode, setMode, preferredRoom, initialDate, initialSelection, onReserve, safeTimeZone, getBookingWindowStatus, searchAvailability, loadSchedule }) {
   const timeZone = safeTimeZone(policy.timezone);
   const [now, setNow] = useState(() => new Date());
   const window = bookingWindow(now, timeZone, mode, policy);
   const [date, setDate] = useState(initialDate || window.first);
-  const [category, setCategory] = useState(preferredRoom?.category === 'laboratory' ? 'laboratory' : 'classroom');
+  const [category, setCategory] = useState(() => {
+    if (preferredRoom?.category === 'laboratory' || preferredRoom?.category === 'classroom') return preferredRoom.category;
+    const categories = new Set((rooms || []).map((room) => room.category).filter(Boolean));
+    return categories.size === 1 && categories.has('laboratory') ? 'laboratory' : 'classroom';
+  });
   const [startIndex, setStartIndex] = useState(0);
   const [endIndex, setEndIndex] = useState(0);
   const [custom, setCustom] = useState(Boolean(initialSelection?.start && !initialSelection?.startPeriodNumber));
@@ -91,36 +98,34 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
   const selectMode = (value) => { setMode(value); changeDate(bookingWindow(now, timeZone, value, policy).first); };
   const selection = { date, start, end, startPeriod: custom ? null : startIndex, startPeriodNumber: custom ? null : periods[startIndex]?.period_number, endPeriodNumber: custom ? null : periods[endIndex]?.period_number, duration: custom ? null : endIndex - startIndex + 1, mode };
   return <section className="page-content">
-    <div className="hero-band hero-band--butter booking-hero">
-      <div className="hero-band-copy">
-        <p className="hero-band-eyebrow">Book · {category === 'laboratory' ? 'Laboratories' : 'Classrooms'}</p>
-        <h2 className="hero-band-title">Book a <em>resource</em></h2>
-        <p className="hero-band-lead">Choose a classroom or laboratory, then check the exact interval before reserving.</p>
-        <div className="booking-hero-actions">
-          <div className="booking-window-badge" role="status"><strong>{windowState.status}</strong><span> · {windowState.message}</span></div>
-          <div className="booking-tabs" role="tablist" aria-label="Booking type"><button type="button" role="tab" aria-selected={mode === 'normal'} className={mode === 'normal' ? 'active' : ''} onClick={() => selectMode('normal')}>Normal</button><button type="button" role="tab" aria-selected={mode === 'priority'} className={mode === 'priority' ? 'active' : ''} onClick={() => selectMode('priority')}>Priority</button></div>
-        </div>
-      </div>
-      <figure className="hero-band-visual">
-        <img src="/images/studio.webp" alt="Illustration of a flexible learning studio with movable tables and tall windows" width="1200" height="675" decoding="async" />
-      </figure>
-    </div>
-    <p className="booking-notice">Dates follow campus time ({timeZone}). The displayed target-day limit preserves the existing interface; the database makes the final policy decision.</p>
+    <PageHead
+      title={category === 'laboratory' ? 'Laboratories' : 'Classrooms'}
+      meta={`${date}${start && end ? ` · ${shortTime(start)}–${shortTime(end)}` : ''}`}
+      actions={<>
+        <div className="booking-window-badge" role="status"><strong>{windowState.status}</strong><span> · {windowState.message}</span></div>
+        <div className="booking-tabs" role="tablist" aria-label="Booking type"><button type="button" role="tab" aria-selected={mode === 'normal'} className={mode === 'normal' ? 'active' : ''} onClick={() => selectMode('normal')}>Normal</button><button type="button" role="tab" aria-selected={mode === 'priority'} className={mode === 'priority' ? 'active' : ''} onClick={() => selectMode('priority')}>Priority</button></div>
+      </>}
+    />
     <div className="booking-search">
-      <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option></select></label>
       <label>Booking day<input type="date" value={date} min={window.first} max={window.last} onChange={(event) => changeDate(event.target.value)} /></label>
       <div className="date-shortcuts"><button type="button" disabled={!dateInBookingWindow(window.today, window)} onClick={() => changeDate(window.today)}>Today</button><button type="button" disabled={!dateInBookingWindow(shiftCampusDate(window.today, 1), window)} onClick={() => changeDate(shiftCampusDate(window.today, 1))}>Tomorrow</button></div>
       <label>Interval type<select value={custom ? 'custom' : 'period'} onChange={(event) => setCustom(event.target.value === 'custom')}><option value="period">Academic periods</option><option value="custom">Custom time</option></select></label>
-      {custom ? <><label>Start time<input type="time" step="1" value={customStart} onChange={(event) => setCustomStart(event.target.value)} /></label><label>End time<input type="time" step="1" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} /></label></> : <><label>Start period<select value={startIndex} onChange={(event) => { const next = Number(event.target.value); setStartIndex(next); if (next > endIndex) setEndIndex(next); }} disabled={!periods.length}>{periods.map((period, index) => <option value={index} key={period.id}>{period.display_name || `Period ${period.period_number}`} · {period.starts_at}–{period.ends_at}</option>)}</select></label><label>End period<select value={endIndex} onChange={(event) => setEndIndex(Number(event.target.value))} disabled={!periods.length}>{periods.map((period, index) => <option value={index} key={period.id}>{period.display_name || `Period ${period.period_number}`} · {period.starts_at}–{period.ends_at}</option>)}</select></label></>}
-      <label>Building<select value={building} onChange={(event) => setBuilding(event.target.value)}><option value="all">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label><label>Minimum capacity<input type="number" min="0" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label><label>Equipment<select value={equipment} onChange={(event) => setEquipment(event.target.value)}><option value="all">Any equipment</option>{equipmentOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+      {custom ? <><label>Start time<input type="time" step="1" value={customStart} onChange={(event) => setCustomStart(event.target.value)} /></label><label>End time<input type="time" step="1" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} /></label></> : <><label>Start period<select value={startIndex} onChange={(event) => { const next = Number(event.target.value); setStartIndex(next); if (next > endIndex) setEndIndex(next); }} disabled={!periods.length}>{periods.map((period, index) => <option value={index} key={period.id}>{period.display_name || `Period ${period.period_number}`} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}</option>)}</select></label><label>End period<select value={endIndex} onChange={(event) => setEndIndex(Number(event.target.value))} disabled={!periods.length}>{periods.map((period, index) => <option value={index} key={period.id}>{period.display_name || `Period ${period.period_number}`} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}</option>)}</select></label></>}
+      <label>Minimum capacity<input type="number" min="0" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label>
+      <details className="booking-more">
+        <summary>Filters</summary>
+        <div className="booking-more-body">
+          <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option></select></label>
+          <label>Building<select value={building} onChange={(event) => setBuilding(event.target.value)}><option value="all">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label>Equipment<select value={equipment} onChange={(event) => setEquipment(event.target.value)}><option value="all">Any equipment</option>{equipmentOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+        </div>
+      </details>
     </div>
-    <p className="booking-notice">Selected: {date} · {start || 'start'}–{end || 'end'} ({timeZone}). Period ranges include any gaps between periods. Duration and opening-hour rules are checked by the database.</p>
-    {preferredRoom && <p className="booking-notice">Room selected in search: {preferredRoom.code} · {preferredRoom.name}. Check the selected interval and reserve this room from the results below.</p>}
+    {preferredRoom && <p className="booking-notice">Room selected in search: {preferredRoom.code} · {preferredRoom.name}.</p>}
     {initialDate && date === initialDate && !eligibleDate && <p role="alert">The selected date {initialDate} is outside the current booking window. It has been preserved; choose an eligible date to continue.</p>}
     {initialDate && date !== initialDate && <p role="alert">The selected date has changed from {initialDate}; review the interval before reserving.</p>}
     {!eligibleDate && <p role="alert">This date is outside the currently supported booking window.</p>}
     {eligibleDate && !authorized && <p role="alert">Your account cannot use this booking mode.</p>}
-    {eligibleDate && authorized && windowState.status !== 'OPEN' && <p className="window-closed">{windowState.message}</p>}
     {eligibleDate && authorized && windowState.status === 'OPEN' && (!validRange || interval.error) && <p role="alert">{!validRange ? 'Choose a valid period range.' : interval.error}</p>}
     {eligibleDate && authorized && windowState.status === 'OPEN' && !term && <p role="alert">An applicable academic term is required to establish availability.</p>}
     {eligibleDate && authorized && windowState.status === 'OPEN' && term && (!academicSchema.available || academicSchema.academicDataError) && <p role="alert">Academic data could not be loaded; availability is unknown.</p>}

@@ -122,7 +122,7 @@ test('renders the HOD Workspace shell with department identity, clock and all ei
   fireEvent.click(screen.getByRole('tab', { name: 'Reservations' }));
   expect(await screen.findByRole('heading', { name: 'Department reservation monitoring.' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Institution Overview' }));
-  expect(await screen.findByRole('heading', { name: 'A clearer campus picture.' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
 });
 
@@ -201,7 +201,7 @@ test('live department monitor shows department-only panels and refuses instituti
   await screen.findByRole('heading', { name: 'Computer Science at a glance.' });
   fireEvent.click(screen.getByRole('tab', { name: 'Live Department Monitor' }));
 
-  expect(await screen.findByRole('heading', { name: 'Department activity, explained.' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Department activity' })).toBeInTheDocument();
   const facultyPanel = screen.getByRole('heading', { name: 'Teaching and academically free periods' }).closest('section');
   expect(within(facultyPanel).getByText('Dr. John Peter')).toBeInTheDocument();
   expect(within(facultyPanel).getByText('Dr. Ada Lovelace')).toBeInTheDocument();
@@ -326,13 +326,13 @@ test('academic planning reuses the shared planning engine as advisory-only with 
   fireEvent.click(screen.getByRole('tab', { name: 'Academic Planning' }));
 
   expect(await screen.findByRole('heading', { name: 'Plan department activities.' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Make room for your plans.' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Find options' })).toBeInTheDocument();
   expect(screen.getByText('Planning is advisory')).toBeInTheDocument();
   expect(screen.getByText(/never reserves a room, changes a timetable or grants booking privileges/i)).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Start period'), { target: { value: '1' } });
   fireEvent.change(screen.getByLabelText('End period'), { target: { value: '1' } });
-  fireEvent.click(screen.getByRole('button', { name: /Evaluate options/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Find options/i }));
 
   expect(await screen.findByRole('heading', { name: 'Suitable options' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
@@ -345,12 +345,12 @@ test('institution overview reuses the existing Monitor in a read-only context', 
   fireEvent.click(screen.getByRole('tab', { name: 'Institution Overview' }));
 
   expect(await screen.findByRole('heading', { name: 'Institution-wide campus operations.' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'A clearer campus picture.' })).toBeInTheDocument();
-  expect(screen.getByText(/It is not department-filtered, offers no administrator controls/i)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
+  expect(screen.getByText(/not department-filtered/i)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Explore analytics/i }));
-  expect(await screen.findByRole('heading', { name: 'Campus activity, explained.' })).toBeInTheDocument();
-  expect(screen.getByText('METRIC DEFINITIONS')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
+  expect(await screen.findByRole('heading', { name: 'Analytics' })).toBeInTheDocument();
+  expect(screen.getByText('Metric definitions')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Open timetable →' }));
   expect(input.onNavigatePage).toHaveBeenCalledWith('timetable', expect.objectContaining({ termId: 't1' }));
@@ -369,7 +369,7 @@ test('surfaces timetable load failures with retry and keeps unknown periods unkn
   await waitFor(() => expect(academicService.loadTermTimetableEntries).toHaveBeenCalledTimes(2));
 
   fireEvent.click(screen.getByRole('tab', { name: 'Live Department Monitor' }));
-  expect(await screen.findByRole('heading', { name: 'Department activity, explained.' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Department activity' })).toBeInTheDocument();
   expect(screen.getAllByText(/could not be loaded/i).length).toBeGreaterThan(0);
 });
 
