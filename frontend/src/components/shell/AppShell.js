@@ -1,0 +1,160 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { CircleHelp, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
+import { useFocusTrap } from '../ui/useFocusTrap';
+import { navItemForPage, pageMeta, roleLabel } from './navigation';
+
+/*
+ * The global application frame: light sidebar with grouped navigation, a compact top bar
+ * carrying the page title, and an off-canvas drawer below 1100px. Navigation destinations
+ * are passed in already filtered by the caller's authorisation checks.
+ */
+export function AppShell({
+  navigation,
+  page,
+  counts = {},
+  onNavigate,
+  account,
+  onSignOut,
+  alert = '',
+  onRetry,
+  toast = '',
+  children,
+}) {
+  const [navOpen, setNavOpen] = useState(false);
+  const sidebarRef = useRef(null);
+  const meta = pageMeta(page);
+  const activeId = navItemForPage(page);
+
+  const closeNav = useCallback(() => setNavOpen(false), []);
+  const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });
+
+  const dateLabel = useMemo(
+    () => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()),
+    []
+  );
+
+  const navigate = (id) => {
+    setNavOpen(false);
+    onNavigate(id);
+  };
+
+  const drawerProps = navOpen
+    ? { role: 'dialog', 'aria-modal': 'true', onKeyDown: trapKeyDown }
+    : {};
+
+  return (
+    <div className={navOpen ? 'app-shell nav-open' : 'app-shell'}>
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+
+      {navOpen ? <div className="nav-scrim" aria-hidden="true" onClick={closeNav} /> : null}
+
+      <aside id="app-navigation" ref={sidebarRef} className="shell-sidebar" aria-label="Primary navigation" {...drawerProps}>
+        <div className="shell-brand">
+          <span className="brand-mark" aria-hidden="true">
+            <Sparkle size={18} strokeWidth={1.75} />
+          </span>
+          <span className="brand-word">northstar</span>
+          <IconButton className="shell-brand-close" label="Close navigation" icon={<X />} onClick={closeNav} />
+        </div>
+
+        <div className="shell-context">
+          <span className="shell-context-dot" aria-hidden="true" />
+          <div className="shell-context-id">
+            <strong>Campus operations</strong>
+            <span>{roleLabel(account.role)}</span>
+          </div>
+        </div>
+
+        <nav className="shell-nav" aria-label="Workspace">
+          {navigation.map((group) => (
+            <div className="shell-group" key={group.id} role="group" aria-labelledby={`nav-group-${group.id}`}>
+              <p className="shell-group-label" id={`nav-group-${group.id}`}>
+                {group.label}
+              </p>
+              <ul className="shell-list">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.id === activeId;
+                  const count = item.count ? counts[item.count] : 0;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="shell-link"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => navigate(item.id)}
+                      >
+                        <Icon className="icon shell-link-icon" size={18} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+                        <span className="shell-link-label">{item.label}</span>
+                        {count > 0 ? (
+                          <span className="shell-link-count" aria-label={`${count} active`}>
+                            {count}
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="shell-footer">
+          <a className="shell-help" href="mailto:campus-admin@example.edu?subject=Northstar%20help">
+            <CircleHelp size={16} aria-hidden="true" />
+            <span className="shell-help-text">Contact campus admin</span>
+          </a>
+          <div className="shell-account">
+            <Avatar name={account.name} />
+            <div className="shell-account-id">
+              <strong>{account.name}</strong>
+              <span>{account.email}</span>
+            </div>
+            <IconButton className="shell-signout" label="Sign out" icon={<LogOut />} onClick={onSignOut} />
+          </div>
+        </div>
+      </aside>
+
+      <div className="shell-body">
+        <header className="topbar">
+          <IconButton
+            className="topbar-menu"
+            label="Open navigation"
+            icon={<Menu />}
+            aria-expanded={navOpen}
+            aria-controls="app-navigation"
+            onClick={() => setNavOpen((open) => !open)}
+          />
+          <PageHeader eyebrow={`${meta.group} · ${dateLabel}`} title={meta.title} />
+        </header>
+
+        <main id="main-content" className="shell-main" tabIndex={-1}>
+          {alert ? (
+            <Alert
+              role="alert"
+              tone="sand"
+              action={
+                onRetry ? (
+                  <button type="button" className="alert-action" onClick={onRetry}>
+                    Try again
+                  </button>
+                ) : null
+              }
+            >
+              {alert}
+            </Alert>
+          ) : null}
+          {children}
+        </main>
+      </div>
+
+      <ToastRegion message={toast} />
+    </div>
+  );
+}
+
+export default AppShell;
