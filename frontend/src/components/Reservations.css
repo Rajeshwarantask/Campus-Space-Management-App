@@ -1,0 +1,14 @@
+.reservation-workspace.embedded{padding:0}
+.reservation-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.reservation-controls .reservation-filters{margin:0}
+.reservation-selects{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.reservation-selects label{display:flex;flex-direction:column;gap:5px;font-size: 12px;font-weight:700;color:var(--ink-muted)}
+.reservation-selects select,.reservation-selects input{min-height:38px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);padding:8px 10px;font-size:12px}
+.reservation-selects .text-button{align-self:center;padding:8px 4px}
+.reservation-warning{padding:12px 14px;border:1px solid var(--sand-line);border-radius:8px;background:var(--sand-tint);color:var(--sand-ink);font-size:12px;margin-bottom:12px}
+.reservation-footnote{margin:10px 2px 0;font-size: 12px;color:var(--muted)}
+@media (max-width:640px){
+  .reservation-controls .reservation-filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  .reservation-controls .filter{flex:0 0 auto}
+  .reservation-selects label{flex:1 1 150px}
+}

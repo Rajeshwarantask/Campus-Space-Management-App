@@ -15,7 +15,7 @@ test('evaluates then hands off exact room and interval without booking', async (
   const date = screen.getByLabelText('Date').value;
   fireEvent.click(screen.getByRole('button', { name: /Evaluate options/i }));
   fireEvent.click(await screen.findByRole('button', { name: /Continue to booking/i }));
-  expect(input.onReserve).toHaveBeenCalledWith(room, expect.objectContaining({ date, start: '09:00:00', end: '10:00:00' }));
+  expect(input.onReserve).toHaveBeenCalledWith(room, expect.objectContaining({ date, start: '09:00:00', end: '10:00:00', startPeriodNumber: 1, endPeriodNumber: 1 }));
   expect(screen.getByText(/No room is held or booked here/i)).toBeInTheDocument();
 });
 test('invalidates earlier asynchronous results when input changes', async () => {

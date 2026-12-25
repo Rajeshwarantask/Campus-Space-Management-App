@@ -39,7 +39,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
   const [completedReservationKey, setCompletedReservationKey] = useState('');
   const reservationRequest = useRef(0);
   const [facultyId, setFacultyId] = useState('');
-  const [sectionId, setSectionId] = useState('');
+  const [sectionId, setSectionId] = useState(initialContext?.sectionId || '');
   const [yearIdInput, setYearIdInput] = useState('');
   const [termIdInput, setTermIdInput] = useState(initialContext?.termId || '');
   const years = academicData.years || [];
@@ -98,7 +98,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
   const reservationKey = JSON.stringify([termId, timetableDay, requestedStart, requestedEnd, reservationOptions]);
   const hasRoomRows = roomRows.length > 0;
   const reservationFresh = completedReservationKey === reservationKey;
-  useEffect(() => { setCategory(view === 'rooms' ? 'all' : view === 'labs' ? 'laboratory' : 'classroom'); setSearchMode(view === 'rooms' ? 'lookup' : 'discover'); setRoomId(view === 'rooms' ? initialContext?.roomId || '' : ''); setRoomQuery(''); setStatusFilter('all'); }, [view, initialContext]);
+  useEffect(() => { setCategory(view === 'rooms' ? 'all' : view === 'labs' ? 'laboratory' : 'classroom'); setSearchMode(view === 'rooms' ? 'lookup' : 'discover'); setRoomId(view === 'rooms' ? initialContext?.roomId || '' : ''); setSectionId(initialContext?.sectionId || ''); setRoomQuery(''); setStatusFilter('all'); }, [view, initialContext]);
   useEffect(() => {
     if (timeMode !== 'current') return undefined;
     const timer = setInterval(() => setCurrentTime(new Date()), 30000);
@@ -176,7 +176,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
           const canContinue = result.suitable && timeMode !== 'current' && ['classroom', 'laboratory'].includes(room.category);
           const categoryLabel = room.category || 'Unclassified';
           const reservationLabel = reservationAvailable ? 'available' : result.reservation.status === 'occupied' ? 'occupied' : 'unknown';
-          return <article className="availability-room" key={room.id}><div className="availability-room-main"><span className={`availability-indicator ${result.status !== 'free' ? 'busy' : ''}`} /><div><strong>{room.code} · {room.name}</strong><p>{room.building || 'Building not set'} · Floor {room.floor ?? '—'} · {room.capacity ?? '—'} seats · {categoryLabel}</p><small>{room.equipment?.length ? `Equipment: ${room.equipment.join(', ')}` : 'No equipment listed'}{status === 'occupied' ? ` · ${assignmentInfo}` : ` · ${result.academic.reason}`}</small></div></div><div className="availability-room-action"><span>Academic availability: {status}<br />Operational: {operational ? 'available' : result.operational.status === 'unknown' ? 'unknown' : room.operational_status && room.operational_status !== 'available' ? room.operational_status : 'unavailable'} · {result.operational.reason}<br />Reservation: {reservationLabel} · {result.reservation.reason}{result.contradictions.length > 0 && <><br />{result.contradictions.join(' ')}</>}</span><button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { roomId: room.id, termId, dayOfWeek: timetableDay })}>Open timetable</button>{canContinue && <button type="button" className="secondary-button" onClick={() => onReserve(room, { date, start: interval.start, end: interval.end, startPeriod: interval.startPeriod, startPeriodNumber: interval.startPeriod, endPeriod: interval.endPeriod, endPeriodNumber: interval.endPeriod, duration: timeMode === 'period' ? periods.findIndex((item) => Number(item.period_number) === interval.endPeriod) - periods.findIndex((item) => Number(item.period_number) === interval.startPeriod) + 1 : null, mode: 'normal' })}>Continue to booking</button>}</div></article>;
+          return <article className="availability-room" key={room.id}><div className="availability-room-main"><span className={`availability-indicator ${result.status !== 'free' ? 'busy' : ''}`} /><div><strong>{room.code} · {room.name}</strong><p>{room.building || 'Building not set'} · Floor {room.floor ?? '—'} · {room.capacity ?? '—'} seats · {categoryLabel}</p><small>{room.equipment?.length ? `Equipment: ${room.equipment.join(', ')}` : 'No equipment listed'}{status === 'occupied' ? ` · ${assignmentInfo}` : ` · ${result.academic.reason}`}</small></div></div><div className="availability-room-action"><span>Academic availability: {status}<br />Operational: {operational ? 'available' : result.operational.status === 'unknown' ? 'unknown' : room.operational_status && room.operational_status !== 'available' ? room.operational_status : 'unavailable'} · {result.operational.reason}<br />Reservation: {reservationLabel} · {result.reservation.reason}{result.contradictions.length > 0 && <><br />{result.contradictions.join(' ')}</>}</span><button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { roomId: room.id, termId, dayOfWeek: timetableDay })}>Open timetable</button>{canContinue && onReserve && <button type="button" className="secondary-button" onClick={() => onReserve(room, { date, start: interval.start, end: interval.end, startPeriod: interval.startPeriod, startPeriodNumber: interval.startPeriod, endPeriod: interval.endPeriod, endPeriodNumber: interval.endPeriod, duration: timeMode === 'period' ? periods.findIndex((item) => Number(item.period_number) === interval.endPeriod) - periods.findIndex((item) => Number(item.period_number) === interval.startPeriod) + 1 : null, mode: 'normal' })}>Continue to booking</button>}</div></article>;
         })}</div>}
       </>}
       {(facultyView || studentView) && dateInTerm && !scheduleUnavailable && (timeMode === 'period' ? periods.length > 0 : intervalValid) && <PersonResults kind={facultyView ? 'faculty' : 'section'} people={facultyView ? visibleFaculty.filter((item) => !facultyId || item.id === facultyId) : termSections.filter((item) => !sectionId || item.id === sectionId)} periods={filteredPeriods} interval={timeMode === 'period' ? null : interval} entries={dayEntries} completeness={completeness} termId={termId} rooms={rooms} sections={termSections} faculty={facultyProfiles} statusFilter={statusFilter} dayOfWeek={timetableDay} onViewChange={onViewChange} />}
@@ -202,7 +202,34 @@ function PersonResults({ kind, people, periods, interval, entries, completeness,
   if (!rows.length) return <Empty title="No matching schedules found." text={people.length ? 'Try another period or status. Unknown schedules are not counted as free.' : kind === 'faculty' ? 'The accessible faculty directory has no matching records; timetable assignments alone cannot enumerate all faculty.' : 'No active sections are recorded for this term.'} />;
   return <><div className="availability-notice">Scheduled availability does not establish physical presence. Free periods require {kind === 'section' ? 'the section’s own' : 'institutional'} completeness.</div><div className="availability-list">{rows.map(({ person, periods: personPeriods }) => <article className="availability-room search-person" key={person.id}><div className="search-person-heading"><strong>{kind === 'faculty' ? person.display_name : `${person.code} · ${person.name}`}</strong><button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { termId, dayOfWeek, [kind === 'faculty' ? 'facultyId' : 'sectionId']: person.id })}>Open timetable</button></div>{personPeriods.map(({ period, assignments, status }) => <ScheduleRow key={period.id} period={period} status={status} detail={(assignments || []).map((entry) => `${entry.subject || 'Subject not recorded'} · ${kind === 'faculty' ? sections.find((item) => item.id === entry.section_id)?.code || 'Section not recorded' : faculty.find((item) => item.id === entry.faculty_id)?.display_name || 'Faculty not available'} · ${rooms.find((room) => room.id === entry.room_id)?.code || 'Room not recorded'} · Period ${entry.period ?? '—'} · ${shortTime(entry.starts_at)}–${shortTime(entry.ends_at)}`).join(' / ')} emptyText="No assignment in the complete timetable scope" />)}</article>)}</div></>;
 }
+const SEARCH_VIEW_COPY = {
+  rooms: { eyebrow: 'Explore', heading: 'Find the right', accent: 'campus resource.', lead: 'Search by code, name, building or floor, or open discovery to see every option with its schedule and reservation evidence.' },
+  classrooms: { eyebrow: 'Classrooms', heading: 'Teaching rooms,', accent: 'read clearly.', lead: 'Every classroom carries its own evidence: scheduled classes, confirmed reservations and recorded closures.' },
+  labs: { eyebrow: 'Laboratories', heading: 'Laboratories with', accent: 'real evidence.', lead: 'Check equipment, capacity and the timetable before a laboratory session is committed.' },
+  faculty: { eyebrow: 'Faculty', heading: 'Where a teacher is', accent: 'scheduled.', lead: 'Scheduled location only — a timetable entry is never proof of physical presence.' },
+  students: { eyebrow: 'Sections', heading: 'Section', accent: 'timetables.', lead: 'A section is free only where its own timetable scope is complete.' },
+};
+
 function AvailabilityHeader({ view, onViewChange, searchMode, onModeChange }) {
   const roomView = ['rooms', 'classrooms', 'labs'].includes(view);
-  return <><div className="page-intro"><div><p className="eyebrow">NORTHSTAR / SEARCH</p><h2>Find the right campus resource.</h2><p>Look up a known room or discover options using campus timetable and reservation evidence.</p></div></div><div className="availability-tabs" aria-label="Search modes"><button type="button" className={roomView && searchMode === 'lookup' ? 'active' : ''} aria-pressed={roomView && searchMode === 'lookup'} onClick={() => { if (!roomView) onViewChange('rooms'); onModeChange('lookup'); }}>Specific lookup</button><button type="button" className={searchMode === 'discover' ? 'active' : ''} aria-pressed={searchMode === 'discover'} onClick={() => onModeChange('discover')}>Open discovery</button></div><p className="search-hint">{searchMode === 'lookup' && roomView ? 'Know the room? Search by its code, name, building or floor. Partial identifiers can return more than one match.' : 'Choose a resource type and combine the filters below. Free means supported by the available evidence, not a confirmed booking.'}</p><div className="availability-tabs" aria-label="Campus resource types">{[['rooms', 'All rooms'], ['classrooms', 'Classrooms'], ['labs', 'Laboratories'], ['faculty', 'Faculty'], ['students', 'Sections']].map(([key, label]) => <button key={key} type="button" className={view === key ? 'active' : ''} aria-current={view === key ? 'page' : undefined} onClick={() => onViewChange(key)}>{label}</button>)}</div></>;
+  const copy = SEARCH_VIEW_COPY[view] || SEARCH_VIEW_COPY.rooms;
+  return (
+    <>
+      <div className="discovery-band">
+        <div className="discovery-band-copy">
+          <p className="eyebrow">Search · {copy.eyebrow}</p>
+          <h2>{copy.heading} <em>{copy.accent}</em></h2>
+          <p>{copy.lead}</p>
+          <div className="availability-tabs" aria-label="Search modes">
+            <button type="button" className={roomView && searchMode === 'lookup' ? 'active' : ''} aria-pressed={roomView && searchMode === 'lookup'} onClick={() => { if (!roomView) onViewChange('rooms'); onModeChange('lookup'); }}>Specific lookup</button>
+            <button type="button" className={searchMode === 'discover' ? 'active' : ''} aria-pressed={searchMode === 'discover'} onClick={() => onModeChange('discover')}>Open discovery</button>
+          </div>
+        </div>
+        <figure className="discovery-band-visual">
+          <img src="/images/library.webp" alt="Illustration of a sunlit academic reading room with tall arched windows" width="1200" height="675" decoding="async" />
+        </figure>
+      </div>
+      <p className="search-hint">{searchMode === 'lookup' && roomView ? 'Know the room? Search by its code, name, building or floor. Partial identifiers can return more than one match.' : 'Choose a resource type and combine the filters below. Free means supported by the available evidence, not a confirmed booking.'}</p>
+    </>
+  );
 }

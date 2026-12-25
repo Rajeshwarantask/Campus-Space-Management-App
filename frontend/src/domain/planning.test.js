@@ -60,3 +60,7 @@ test('only proposes real equal-duration periods and preserves exact handoff', ()
   expect(evaluatePlan({ ...args, interval: alternatives[0].interval, entries: busyMorning }).enough).toBe(true);
   expect(planningHandoff(room, request.date, alternatives[0].interval)).toEqual({ room, selection: { date: request.date, start: '10:15:00', end: '11:15:00', startPeriodNumber: null, endPeriodNumber: null } });
 });
+test('preserves canonical period identifiers in the booking handoff when periods were selected', () => {
+  const handoff = planningHandoff(room, request.date, interval, { startPeriodNumber: 1, endPeriodNumber: 2 });
+  expect(handoff).toEqual({ room, selection: { date: request.date, start: '09:00:00', end: '10:00:00', startPeriodNumber: 1, endPeriodNumber: 2 } });
+});

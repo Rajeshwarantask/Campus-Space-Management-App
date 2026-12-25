@@ -7,7 +7,7 @@
   border-radius: 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
   text-align: center;
-  font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-sans);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
@@ -15,7 +15,7 @@
   font-size: 24px;
   font-weight: 700;
   margin-bottom: 28px;
-  color: #2c3e50;
+  color: var(--ink);
   letter-spacing: 0.5px;
 }
 
@@ -32,7 +32,7 @@
   font-weight: 600;
   border: none;
   border-radius: 3px;
-  background: linear-gradient(135deg, #3498db, #4aadef);
+  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
   color: white;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -40,7 +40,7 @@
 }
 
 .options-buttons button:hover {
-  background: linear-gradient(135deg, #2980b9, #3498db);
+  background: linear-gradient(135deg, var(--primary-hover), var(--primary));
   transform: scale(1.03);
   box-shadow: 0 6px 16px rgba(41, 128, 185, 0.3);
 }
@@ -51,7 +51,7 @@
   font-size: 14px;
   font-weight: bold;
   color: white;
-  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  background: linear-gradient(135deg, var(--clay-ink), var(--clay-ink));
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -61,7 +61,7 @@
 }
 
 .back-button:hover {
-  background: linear-gradient(135deg, #ff6f61, #e74c3c);
+  background: linear-gradient(135deg, var(--clay-ink), var(--clay-ink));
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(231, 76, 60, 0.35);
 }
