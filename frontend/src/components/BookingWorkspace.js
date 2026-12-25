@@ -5,7 +5,7 @@ import { campusLocalToUtc } from '../domain/roomAvailability';
 import { resourceAvailability } from '../domain/availability';
 import { loadTimetableEntries } from '../services/academicService';
 
-export default function BookingWorkspace({ rooms, academicData, academicSchema, bookings = [], closures = [], role, policy, mode, setMode, preferredRoom, initialDate, initialSelection, onReserve, safeTimeZone, getBookingWindowStatus }) {
+export default function BookingWorkspace({ rooms, academicData, academicSchema, bookings = [], closures = [], role, policy, mode, setMode, preferredRoom, initialDate, initialSelection, onReserve, safeTimeZone, getBookingWindowStatus, searchAvailability, loadSchedule }) {
   const timeZone = safeTimeZone(policy.timezone);
   const [now, setNow] = useState(() => new Date());
   const window = bookingWindow(now, timeZone, mode, policy);
@@ -67,11 +67,13 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
     const day = new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
     const cacheKey = `${term.id}:${date}`;
     if (timetableCache.current.key !== cacheKey || !timetableCache.current.promise) {
-      const promise = loadTimetableEntries(term.id, day);
+      const promise = (loadSchedule || loadTimetableEntries)(term.id, day);
       timetableCache.current = { key: cacheKey, promise };
       promise.then((response) => { if (response.error && timetableCache.current.promise === promise) timetableCache.current = { key: '', promise: null }; }).catch(() => { if (timetableCache.current.promise === promise) timetableCache.current = { key: '', promise: null }; });
     }
-    const reservation = supabase.rpc('search_room_availability', { p_starts_at: interval.startsAt.toISOString(), p_ends_at: interval.endsAt.toISOString(), p_min_capacity: Number(capacity) || 0, p_required_equipment: equipment === 'all' ? [] : [equipment], p_building: building === 'all' ? null : building, p_booking_type: mode });
+    const reservation = searchAvailability
+      ? searchAvailability({ startsAt: interval.startsAt.toISOString(), endsAt: interval.endsAt.toISOString(), minCapacity: Number(capacity) || 0, equipment, building, mode, category })
+      : supabase.rpc('search_room_availability', { p_starts_at: interval.startsAt.toISOString(), p_ends_at: interval.endsAt.toISOString(), p_min_capacity: Number(capacity) || 0, p_required_equipment: equipment === 'all' ? [] : [equipment], p_building: building === 'all' ? null : building, p_booking_type: mode });
     Promise.all([reservation, timetableCache.current.promise]).then(([reservationResult, timetableResult]) => {
       if (request.current !== requestId) return;
       if (reservationResult.error || timetableResult.error) { setResult({ key: searchKey, error: 'Reservation or timetable data could not be loaded.' }); return; }
@@ -89,7 +91,20 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
   const selectMode = (value) => { setMode(value); changeDate(bookingWindow(now, timeZone, value, policy).first); };
   const selection = { date, start, end, startPeriod: custom ? null : startIndex, startPeriodNumber: custom ? null : periods[startIndex]?.period_number, endPeriodNumber: custom ? null : periods[endIndex]?.period_number, duration: custom ? null : endIndex - startIndex + 1, mode };
   return <section className="page-content">
-    <div className="booking-heading"><div><h2>Book a resource</h2><p>Choose a classroom or laboratory, then check the exact interval before reserving.</p><div className="booking-window-badge" role="status"><strong>{windowState.status}</strong><span> · {windowState.message}</span></div></div><div className="booking-tabs" role="tablist"><button type="button" role="tab" aria-selected={mode === 'normal'} className={mode === 'normal' ? 'active' : ''} onClick={() => selectMode('normal')}>Normal</button><button type="button" role="tab" aria-selected={mode === 'priority'} className={mode === 'priority' ? 'active' : ''} onClick={() => selectMode('priority')}>Priority</button></div></div>
+    <div className="hero-band hero-band--butter booking-hero">
+      <div className="hero-band-copy">
+        <p className="hero-band-eyebrow">Book · {category === 'laboratory' ? 'Laboratories' : 'Classrooms'}</p>
+        <h2 className="hero-band-title">Book a <em>resource</em></h2>
+        <p className="hero-band-lead">Choose a classroom or laboratory, then check the exact interval before reserving.</p>
+        <div className="booking-hero-actions">
+          <div className="booking-window-badge" role="status"><strong>{windowState.status}</strong><span> · {windowState.message}</span></div>
+          <div className="booking-tabs" role="tablist" aria-label="Booking type"><button type="button" role="tab" aria-selected={mode === 'normal'} className={mode === 'normal' ? 'active' : ''} onClick={() => selectMode('normal')}>Normal</button><button type="button" role="tab" aria-selected={mode === 'priority'} className={mode === 'priority' ? 'active' : ''} onClick={() => selectMode('priority')}>Priority</button></div>
+        </div>
+      </div>
+      <figure className="hero-band-visual">
+        <img src="/images/studio.webp" alt="Illustration of a flexible learning studio with movable tables and tall windows" width="1200" height="675" decoding="async" />
+      </figure>
+    </div>
     <p className="booking-notice">Dates follow campus time ({timeZone}). The displayed target-day limit preserves the existing interface; the database makes the final policy decision.</p>
     <div className="booking-search">
       <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option></select></label>
