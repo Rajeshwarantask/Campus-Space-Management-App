@@ -1,0 +1,31 @@
+/*
+ * Keyboard focus contract. Loaded after component styles so the visible focus ring is
+ * consistent even where a component resets its own outline.
+ */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: var(--ring);
+  outline: none;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.shell-main:focus-visible,
+.dialog:focus-visible {
+  outline: none;
+}
