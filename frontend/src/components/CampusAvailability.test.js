@@ -257,6 +257,22 @@ test('passes the selected room and day to the existing timetable', async () => {
   expect(props.onViewChange).toHaveBeenCalledWith('timetable', expect.objectContaining({ roomId: 'room-1', termId: 'term-1' }));
 });
 
+test('keeps resource discovery read-only when no booking handoff is provided', async () => {
+  const props = availabilityProps('complete');
+  delete props.onReserve;
+  render(<CampusAvailability {...props} />);
+  expect(await screen.findByText(/Academic availability: free/i)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
+});
+
+test('applies the section supplied through the initial context in the sections view', async () => {
+  const props = assignedProps('students');
+  props.initialContext = { sectionId: 'section-1' };
+  render(<CampusAvailability {...props} />);
+  expect(screen.getByLabelText('Student section')).toHaveValue('section-1');
+  expect((await screen.findAllByText(/S1 · Section One/)).length).toBeGreaterThan(0);
+});
+
 test('rejects a reversed custom interval without showing stale room results', async () => {
   const props = availabilityProps('complete');
   render(<CampusAvailability {...props} />);
