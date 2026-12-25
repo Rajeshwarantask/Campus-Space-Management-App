@@ -49,6 +49,15 @@ export function alternativePeriods(periods, interval, date, timeZone) {
     .slice(0, 3);
 }
 
-export function planningHandoff(room, date, interval) {
-  return { room, selection: { date, start: interval.start, end: interval.end, startPeriodNumber: null, endPeriodNumber: null } };
+export function planningHandoff(room, date, interval, periodRange) {
+  return {
+    room,
+    selection: {
+      date,
+      start: interval.start,
+      end: interval.end,
+      startPeriodNumber: periodRange?.startPeriodNumber ?? null,
+      endPeriodNumber: periodRange?.endPeriodNumber ?? null,
+    },
+  };
 }

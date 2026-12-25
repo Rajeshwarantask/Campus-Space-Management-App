@@ -86,3 +86,24 @@ export async function loadTimetableEntries(termId, dayOfWeek) {
   return fetchAllRows(scoped(supabase.from('timetable_entries')
     .select('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active')));
 }
+
+export async function loadTermTimetableEntries(termId) {
+  if (!termId) return { data: [], error: null };
+  return fetchAllRows(supabase.from('timetable_entries')
+    .select('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active')
+    .eq('term_id', termId)
+    .order('day_of_week').order('period').order('id'));
+}
+
+// faculty_profiles rows are readable by administrators only under current RLS.
+// A null row without an error therefore means the fields exist but are not exposed
+// to this account (faculty identity was already verified from faculty_directory).
+export async function loadOwnFacultyProfile(userId) {
+  if (!userId) return { data: null, error: null, restricted: false };
+  const result = await supabase.from('faculty_profiles')
+    .select('id,display_name,staff_identifier,department')
+    .eq('id', userId)
+    .maybeSingle();
+  if (result?.error) return { data: null, error: result.error, restricted: false };
+  return { data: result?.data || null, error: null, restricted: !result?.data };
+}
