@@ -154,7 +154,7 @@ export default function HodWorkspace({
     <div className="hod-context" aria-label="Academic context">
       <label>Academic year<select value={yearId} onChange={(event) => changeYear(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       <label>Term<select value={termId} onChange={(event) => changeTerm(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <p>Department scope comes from an authoritative assignment. Data is limited to records visible to your account; institution-wide data is always labelled.</p>
+      <p>Department scope is fixed by your assigned department. Data is limited to records visible to your account.</p>
     </div>
     <div className="hod-tabs" role="tablist" aria-label="HOD workspace areas">
       {HOD_AREAS.map(([key, label]) => <button
@@ -269,9 +269,8 @@ export default function HodWorkspace({
       {area === 'planning' && <div className="hod-planning">
         <div className="hod-section-head">
           <div>
-            <p className="eyebrow">ACADEMIC PLANNING</p>
             <h2>Plan department activities.</h2>
-            <p>Evaluate additional classes, laboratory sessions, faculty meetings and workshops with the shared planning workspace. Planning is advisory: it never reserves a room, changes a timetable or grants booking privileges from HOD status.</p>
+            <p>Advisory only: it never reserves a room, changes a timetable or grants booking privileges from HOD status.</p>
           </div>
         </div>
         <PlanningWorkspace

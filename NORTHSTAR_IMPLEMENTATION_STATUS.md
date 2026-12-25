@@ -556,3 +556,93 @@ controls. Full specification in `NORTHSTAR_DESIGN_SYSTEM.md`.
   been refused for lack of write access — see section 1).
 - Cumulative recovery archive re-exported to `/vercel/share/artifacts/northstar-art-direction/`
   (patch series, git bundle, source snapshot, screenshots, zip).
+
+---
+
+## 16. Phase 3, Stage 3 — Application-wide UX simplification
+
+### 16.1 Starting point
+- Branch `main` at `7526d12` (merge of the Warm Academic art direction). Working tree clean.
+- The visual identity (atmosphere, plum/violet/cream palette, typography, layered surfaces, rounded
+  geometry, shell) was reused unchanged. Only content density, imagery and page composition were
+  simplified.
+
+### 16.2 What changed
+- **Compact page header.** New `PageHead` primitive (`components/ui/PageHeader.js`, exported from the
+  UI index) renders a functional view title, a metadata chip, an optional one-line status note and
+  the screen's global actions. `.page-head` / `.info-disclosure` styles were added to
+  `art-direction.css`. All hero and discovery bands were removed from components and their CSS was
+  pruned.
+- **Overview / Analytics.** The editorial hero band, illustration, marketing headline and explanatory
+  lead were replaced by a compact header ("Campus overview" / "Analytics", interval chip, schedule
+  status, Find rooms / Open timetable + Book a room). Stat tiles now carry only an icon, value and
+  label; kickers ("Inventory", "Academic schedule", …) and explanatory notes were removed. The filter
+  summary reads "Filters". The long monitoring context banner was removed; data coverage and metric
+  definitions moved into collapsible `.info-disclosure` details. All operational alerts and the
+  physical-occupancy caveat remain visible/available.
+- **Book.** Hero band, studio illustration and both long notices were removed. The compact header
+  carries the Classrooms/Laboratories title, date–interval chip, booking-window pill and Normal/Priority
+  control. Essential controls (Booking day, Today/Tomorrow, Interval type, Start/End, Minimum capacity)
+  stay in the open panel; Space type, Building and Equipment moved into a Filters disclosure.
+  A redundant closed-window paragraph was removed (the header pill already states it). Booking now
+  defaults its category from the supplied inventory so `book-labs` opens on Laboratories.
+- **Search.** The discovery band, reading-room illustration, marketing headings and search hint were
+  removed. Each view opens with a compact title (Explore, Classrooms, Laboratories, Faculty, Sections)
+  and lookup/discovery pills; filters and evidence-based results follow directly. Several long
+  "notice" paragraphs were removed; interval status, completeness and error states remain.
+- **Plan.** Hero band, coordination illustration and marketing copy were removed. `PageHead` reads
+  "Find options" with the date chip and advisory note. The form is grouped into Requirements,
+  Preferences, Faculty and Section; optional Faculty/Section sit side by side; `Evaluate options`
+  became `Find options`; the "Times use …" footer was removed.
+- **Reservations.** Page intro replaced by `PageHead` ("Reservations", ownership note, Refresh).
+- **Manage.** Tab-level intros replaced by `PageHead` titles ("Academics", "Resources", "People",
+  "Permissions"); AcademicManagement card eyebrows were removed and the room-classification helper
+  paragraph deleted. Weekly timetable uses a compact header with term chip and completeness badge.
+- **Role workspaces.** Teacher/HOD wrapper marketing paragraphs were trimmed to concise operational
+  notes (booking eligibility, advisory planning); Student "Find Resources" wrapper was removed so the
+  shared Search header is the single title, retaining a short read-only notice.
+- **Auth.** Sign-in keeps its editorial panel and clocktower illustration, with shortened editorial
+  copy and a simplified "Reading a room" legend.
+- **Imagery.** `courtyard.webp`, `library.webp`, `studio.webp` and `plan-arcs.webp` were removed from
+  `frontend/public/images/`; only `auth-tower.webp` remains (used on the sign-in panel).
+
+### 16.3 Screens audited
+Overview, Analytics, Book (Classrooms/Laboratories), My reservations, Search (Explore, Classrooms,
+Laboratories, Faculty, Sections), Plan, Timetable, Manage (Academics, Resources, People, Permissions),
+Teacher/Student/HOD workspace wrappers, Authentication, dialogs and empty/error states.
+
+### 16.4 Verified in the browser (1440×900; mobile 390×844 for Analytics)
+- `?preview=overview`, `?preview=analytics`: compact header, 4 stat tiles, Filters, 4-panel bento and
+  rooms list visible without a marketing band; `?preview=analytics` at 390×844 has no horizontal overflow
+  (`scrollWidth - clientWidth === 0`).
+- `?preview=book`: Classrooms title, window pill, Normal/Priority, essential controls and Filters.
+- `?preview=rooms`: Explore title, mode pills, filters and room evidence.
+- `?preview=plan`: Find options, advisory, Requirements/Preferences, side-by-side Faculty/Section and
+  the Find options button within the viewport.
+- Auth screen at `/`: editorial composition retained.
+
+### 16.5 Verification
+- Frontend tests: **30 suites / 242 tests passing** (`CI=true react-scripts test --watchAll=false`).
+  Copy-based assertions were updated to the new labels; functional assertions were preserved.
+- Production build (`npm run build` with project env): compiled successfully — `main 184.51 kB gzip
+  (−2.89 kB vs Stage 2)`, `main.css 17.93 kB gzip (−403 B)`.
+- `git diff --check`: clean.
+- No schema, RLS, RPC, availability-engine, booking or authorization logic was changed.
+
+### 16.6 Files changed
+- Components: `App.js`, `Monitor.js`, `BookingWorkspace.js`, `CampusAvailability.js`,
+  `PlanningWorkspace.js`, `Reservations.js`, `AcademicManagement.js`, `AuthScreen.js`,
+  `TeacherWorkspace.js`, `StudentWorkspace.js`, `HodWorkspace.js`, `hod/HodInstitutionOverview.js`,
+  `hod/HodMonitor.js`, `ui/PageHeader.js`, `ui/index.js`.
+- Styles: `art-direction.css`.
+- Assets: deleted `frontend/public/images/{courtyard,library,studio,plan-arcs}.webp`.
+- Tests: `WorkspaceCoexistence.integration.test.js`, `components/PlanningWorkspace.test.js`,
+  `components/StudentWorkspace.test.js`, `components/TeacherWorkspace.test.js`,
+  `components/HodWorkspace.test.js`.
+- Docs: `NORTHSTAR_DESIGN_SYSTEM.md`, this section.
+
+### 16.7 Remaining limitations
+- Browser review used the fixture preview harness (no live authenticated session is available here);
+  role workspaces are covered by their test suites and inherit the same tokens/shell.
+- Legacy `Build` artifacts under `frontend/build` are ignored by git; the generated bundle was
+  validated by the production build command and left uncommitted.

@@ -158,8 +158,7 @@ test('shows section information derived from the shared timetable without studen
 test('reuses shared resource discovery without offering a restricted booking handoff', async () => {
   const { input } = renderWorkspace();
   fireEvent.click(screen.getByRole('tab', { name: 'Find Resources' }));
-  expect(await screen.findByRole('heading', { name: 'Resource discovery.' })).toBeInTheDocument();
-  expect(await screen.findByRole('heading', { name: 'Find the right campus resource.' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
   expect(screen.getByText(/never submits a reservation/i)).toBeInTheDocument();
   expect((await screen.findAllByText(/Academic availability: free/i)).length).toBeGreaterThan(0);
   await waitFor(() => expect(input.onReservationSearch).toHaveBeenCalled());

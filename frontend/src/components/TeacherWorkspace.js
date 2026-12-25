@@ -298,12 +298,11 @@ export default function TeacherWorkspace({
       {area === 'book' && <div className="teacher-book">
         <div className="teacher-section-head">
           <div>
-            <p className="eyebrow">BOOK RESOURCES</p>
             <h2>Reserve a classroom or laboratory.</h2>
-            <p>This is the shared booking workspace. Faculty status does not grant booking permission: eligibility comes from your verified account role and the existing reservation policy.</p>
+            <p>Faculty status does not grant booking permission; eligibility follows your verified account role.</p>
           </div>
         </div>
-        <p className="availability-notice">Academic availability, operational restrictions and reservation availability stay separate. Outside submission hours you can still inspect availability in Find Resources.</p>
+        <p className="availability-notice">Outside submission hours, availability remains readable in Find Resources.</p>
         {!eligibility.allowed
           ? <div className="teacher-gate teacher-gate-inline" role="alert">
             <h3>Reservation submission unavailable</h3>
@@ -348,7 +347,7 @@ export default function TeacherWorkspace({
           <div>
             <p className="eyebrow">ACADEMIC PLANNING</p>
             <h2>Plan before you book.</h2>
-            <p>Evaluate rooms, faculty, sections, reservations and operational restrictions with the shared planning workspace. Planning is advisory and never creates a reservation on its own.</p>
+            <p>Planning is advisory and never creates a reservation.</p>
           </div>
         </div>
         <PlanningWorkspace
