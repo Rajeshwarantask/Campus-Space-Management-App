@@ -14,6 +14,7 @@ export function AppShell({
   page,
   tabs = [],
   activeTab = page,
+  activeNav,
   onTabChange,
   counts = {},
   onNavigate,
@@ -27,7 +28,7 @@ export function AppShell({
   const [navOpen, setNavOpen] = useState(false);
   const sidebarRef = useRef(null);
   const meta = pageMeta(page);
-  const activeId = navItemForPage(page);
+  const activeId = activeNav || navItemForPage(page);
 
   const closeNav = useCallback(() => setNavOpen(false), []);
   const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });

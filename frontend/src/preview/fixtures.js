@@ -39,6 +39,7 @@ export const previewRooms = [
   { id: 'room-l02', code: 'L-02', name: 'Materials Laboratory', building: 'Meridian Labs', floor: 1, capacity: 30, equipment: ['Lab benches', 'Fume hood'], category: 'laboratory', is_active: true, operational_status: 'available' },
   { id: 'room-l03', code: 'L-03', name: 'Computation Laboratory', building: 'Meridian Labs', floor: 2, capacity: 45, equipment: ['Projector', 'Workstations'], category: 'laboratory', is_active: true, operational_status: 'available' },
   { id: 'room-x01', code: 'X-01', name: 'Atrium Multipurpose Hall', building: 'Aurora Block', floor: 0, capacity: 80, equipment: ['Audio'], category: 'unclassified', is_active: true, operational_status: 'available' },
+  { id: 'room-s01', code: 'S-01', name: 'Senate Hall', building: 'Aurora Block', floor: 0, capacity: 180, equipment: ['Projector', 'Audio', 'Stage'], category: 'seminar_hall', is_active: true, operational_status: 'available' },
 ];
 
 export const previewAcademicData = {
@@ -61,11 +62,17 @@ export const previewAcademicData = {
     { id: 'sub-hs101', code: 'HS101', name: 'Academic writing', department: 'Humanities' },
   ],
   sections: [
-    { id: 'sec-a', term_id: 'term-current', code: 'CS-2A', name: 'A', subject_id: 'sub-cs201', strength: 48, is_active: true },
-    { id: 'sec-b', term_id: 'term-current', code: 'PH-1B', name: 'B', subject_id: 'sub-ph110', strength: 36, is_active: true },
-    { id: 'sec-c', term_id: 'term-current', code: 'ME-3C', name: 'C', subject_id: 'sub-me305', strength: 42, is_active: true },
+    { id: 'sec-a', term_id: 'term-current', code: 'CS-2A', name: 'A', subject_id: 'sub-cs201', strength: 48, year_of_study: 2, department_id: 'dept-cs', programme_id: 'prog-btech-cse', cohort_id: 'cohort-2026', is_active: true },
+    { id: 'sec-b', term_id: 'term-current', code: 'PH-1B', name: 'B', subject_id: 'sub-ph110', strength: 36, year_of_study: 2, department_id: 'dept-cs', programme_id: 'prog-btech-cse', cohort_id: 'cohort-2026', is_active: true },
+    { id: 'sec-c', term_id: 'term-current', code: 'ME-3C', name: 'C', subject_id: 'sub-me305', strength: 42, year_of_study: 3, is_active: true },
   ],
   facultyProfiles: [],
+  institutions: [{ id: 'inst-1', code: 'NSI', name: 'Northstar Institute', is_active: true }],
+  departments: [{ id: 'dept-cs', institution_id: 'inst-1', code: 'CSE', name: 'Computer Science and Engineering', is_active: true }],
+  programmes: [{ id: 'prog-btech-cse', department_id: 'dept-cs', code: 'BTECH-CSE', name: 'B.Tech Computer Science', duration_years: 4, is_active: true }],
+  cohorts: [{ id: 'cohort-2026', programme_id: 'prog-btech-cse', label: '2026 intake', is_active: true }],
+  departmentAssignments: [],
+  structure: { available: true, schemaMissing: false, error: '' },
   completeness: [
     { term_id: 'term-current', scope_type: 'institution', status: 'complete' },
     { term_id: 'term-current', scope_type: 'section', section_id: 'sec-a', status: 'published' },

@@ -82,7 +82,7 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
         {FILTERS.map(([value, label]) => <button type="button" key={value} className={filter === value ? 'filter active' : 'filter'} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}{value !== 'all' ? ` · ${countFor(value)}` : ` · ${items.length}`}</button>)}
       </div>
       <div className="reservation-selects">
-        <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="unclassified">Unclassified or unavailable</option></select></label>
+        <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option><option value="unclassified">Unclassified or unavailable</option></select></label>
         <label>Starts on or after<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
         {filtersActive && <button type="button" className="text-button" onClick={clearFilters}>Clear filters</button>}
       </div>

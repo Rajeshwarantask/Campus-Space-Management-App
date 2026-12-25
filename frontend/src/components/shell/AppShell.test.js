@@ -8,7 +8,7 @@ const account = { name: 'ramesha', email: 'ramesha@campus.edu', role: 'admin' };
 function renderShell(overrides = {}) {
   const page = overrides.page || 'overview';
   const props = {
-    navigation: buildNavigation({ isAdmin: true, canTeach: false, canLearn: true, canLead: false }),
+    navigation: buildNavigation({ isAdmin: true, role: 'admin', roleVerified: true, canTeach: false, canLearn: true, canLead: false }),
     page,
     tabs: tabsForPage(page),
     activeTab: page,
@@ -41,7 +41,7 @@ test('renders grouped navigation with an explicit current destination', () => {
 test('view tabs sit in the top bar and report the selected view', () => {
   const { props } = renderShell({ page: 'labs' });
   const views = screen.getByRole('navigation', { name: 'Search views' });
-  expect(within(views).getAllByRole('button').map((tab) => tab.textContent)).toEqual(['Explore', 'Classrooms', 'Laboratories', 'Faculty', 'Sections']);
+  expect(within(views).getAllByRole('button').map((tab) => tab.textContent)).toEqual(['Explore', 'Classrooms', 'Laboratories', 'Seminar halls', 'Faculty', 'Sections']);
   expect(within(views).getByRole('button', { name: 'Laboratories' })).toHaveAttribute('aria-pressed', 'true');
 
   fireEvent.click(within(views).getByRole('button', { name: 'Faculty' }));

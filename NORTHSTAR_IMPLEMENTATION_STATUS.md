@@ -646,3 +646,179 @@ Teacher/Student/HOD workspace wrappers, Authentication, dialogs and empty/error 
   role workspaces are covered by their test suites and inherit the same tokens/shell.
 - Legacy `Build` artifacts under `frontend/build` are ignored by git; the generated bundle was
   validated by the production build command and left uncommitted.
+
+---
+
+## 17. Product Evolution Stage 1 — academic structure and role-based product architecture
+
+### 17.1 Starting point and continuity
+- Started from `main` at `873de73` (merge of PR #28, UX simplification). Working tree clean at start;
+  all Phase 2/3 functionality (overview/analytics, Book, Search, Plan, Timetable, Reservations,
+  Manage, Student/Teacher/HOD workspaces, shared availability engine, auth and authorization) was
+  present and preserved. The latest Warm Academic visual identity is untouched — this stage adds no
+  redesign, banner, decoration or imagery.
+- No existing behavior was deleted. Student, Teacher and HOD workspace components remain reachable;
+  role primary navigation now leads into their existing areas, and verified secondary workspaces stay
+  under the `Role workspaces` group.
+
+### 17.2 Read-only database probe (2026-12-25)
+Using the project's Supabase REST endpoint and server key, read-only `GET` requests were made (no
+writes, no migration, no MCP retry):
+- `academic_years`, `academic_terms`, `academic_sections`, `academic_subjects`, `faculty_profiles`,
+  `academic_periods`, `timetable_completeness` and `faculty_directory` returned `PGRST205`
+  ("Could not find the table ... in the schema cache").
+- `rooms` returned `42703` for `category`; `timetable_entries` returned `42703` for `term_id`.
+- Existing tables returned 200: `rooms`, `bookings`, `booking_policies`, `booking_requests`,
+  `room_closures`, `priority_allocations`, `user_roles`; `current_role` returned a value.
+- Conclusion: the academic model migration (`20261124000200`) is **not deployed**. Academic
+  management is unavailable because its migration has not been applied, not because of a frontend
+  defect. Parameterised RPC bodies were not invoked/verified from this environment.
+
+### 17.3 Academic implementation
+- **New domain:** `frontend/src/domain/academicStructure.js` — validators for institution,
+  department, programme (configurable `duration_years`, no fixed 4), admission cohort and section
+  links; year options from programme duration; section grouping by any number of years; hierarchical
+  builder; authoritative department membership; section identity formatting.
+- **Corrected source limitation:** `domain/academic.js` `validateSection` no longer rejects years
+  above 10; it accepts any positive integer and optionally enforces a programme duration. New DB
+  error codes are explained in `explainAcademicError`.
+- **Service:** `services/academicService.js` loads institutions/departments/programmes/cohorts/HOD
+  assignments plus optional `department_id` / section link columns with per-column fallback, so a
+  database with only the earlier migration still loads. Structure probe failure never degrades core
+  academic data; it is reported as `data.structure = { available: false, ... }`.
+- **Manage → Academics → Structure:** new `components/AcademicStructurePanel.js` creates institution,
+  department, programme and admission-cohort records and links existing sections (department →
+  programme → cohort → year). Without the migration it shows a "Structure migration required" state
+  instead of write forms. Admin RLS remains the enforcement boundary.
+- **HOD wiring:** `App.js` passes departments and HOD assignments to `resolveHodIdentity`, and
+  `resolveDepartmentScope` receives section/faculty membership derived from authoritative
+  `department_id` values. With no tables/assignments the arrays are empty and the HOD Workspace stays
+  closed exactly as before.
+- **Migrations (additive, not applied):**
+  - `supabase/migrations/20261225000100_institutional_academic_structure.sql`
+  - `supabase/migrations/20261225000200_seminar_hall_resource_category.sql`
+- **Local migration tests:** `supabase/tests/academic-structure.test.mjs` (PGlite) with minimal
+  prerequisite stubs. It runs the real migration SQL and asserts hierarchy/coherence, configurable
+  duration and years (5/12-year programmes), legacy rows preserved, programme shortening guard,
+  unique normalised codes, subject/faculty department links, single active HOD, cohort-consistent
+  enrolments, one active section per term, seminar-hall category validation and RLS self-read rules.
+  **10/10 passed.** These tests validate the new SQL only; they do not claim earlier migrations or
+  the live project are deployed.
+
+### 17.4 Role architecture and navigation
+- **Central registry:** `frontend/src/domain/roleCapabilities.js` declares capabilities (implemented
+  vs planned), role definitions, destination requirements, per-role destination targets, page access
+  and active-destination mapping. `Notes` (`notes.personal`) is declared as planned and is filtered
+  out of rendered navigation — no placeholder page/button.
+- **Resolved roles (fail-closed):** Administrator → HOD → Teacher → Student → Campus member from
+  existing verified inputs only. Booking capability is removed whenever `bookingEligibility` is not
+  allowed (unverified role/blocked account).
+- **Primary navigation per role:**
+  - Student: Overview, Search, Timetable (no Book/Plan/Manage); targets are the Student Workspace
+    overview / read-only Find Resources / timetable.
+  - Teacher: Overview, Book, Search, Timetable, Plan; targets are the Teacher Workspace overview,
+    Book Resources (eligibility-gated), Find Resources, My Timetable and Academic Planning.
+  - HOD: Overview, Book (when authorised), Search, Timetable, Plan, Department; overview opens the
+    HOD overview and Department opens the HOD workspace (Live Department Monitor area with all
+    existing HOD tabs).
+  - Administrator: Overview, Book, Search, Timetable, Plan, Manage.
+  - Campus member (fallback, e.g. event organizer): Overview, Book, Search, Timetable, Plan.
+- **Shell:** `components/shell/AppShell.js` accepts an explicit `activeNav` so role workspace areas
+  highlight their primary destination; `navigation.js` builds navigation from the role profile and
+  keeps workspace-group links only for verified secondary roles.
+- **Route guards:** App rendering checks `canAccessPage` for book, plan, search, timetable, bookings
+  and shared overview/analytics in addition to existing admin/HOD/Student/Teacher gates. Database
+  authorization is unchanged.
+- **Overview landing:** Student/Teacher/HOD overviews become the default landing surface for those
+  roles; admin/member keep the shared Monitor overview. Choosing an internal workspace tab promotes
+  the workspace page so later tab changes are not overridden.
+
+### 17.5 Shared resource categories — seminar halls
+- **New domain:** `frontend/src/domain/resourceCategories.js` (classroom / laboratory / seminar_hall;
+  booking page and search view mappings; labels).
+- **Audit and update:** Book tabs + category selector, Search views/filters + continuation rule,
+  Plan validation and selector, Monitor inventory/filter/metric, HOD Monitor/Resources
+  filters/metrics, Reservations filter, timetable room classification option/copy, Teacher Overview
+  room label, and preview fixtures now support `seminar_hall`. Rooms with no category remain
+  unclassified; no room records are invented.
+- **Reservation operations unchanged:** `search_room_availability`, `reserve_booking`,
+  `cancel_booking`, `check_in_booking`, `approve_booking_request` and priority allocations are
+  untouched. Seminar halls reuse the same availability engine and reservation RPCs; no separate
+  booking path exists. `BookingWorkspace` now syncs its category to the selected Book tab via
+  `initialCategory`, and the shared booking screen renders an empty result rather than substituting
+  another category when no seminar hall is classified.
+
+### 17.6 Notes and Reminders architecture
+Documented in `NORTHSTAR_PRODUCT_REQUIREMENTS.md` (section D): owner-private notes (pin, edit, delete)
+and reminders (date/time, complete, snooze, upcoming/completed, Overview summary, in-app pop-ups),
+with RLS ownership, and explicit separation of local device persistence, authenticated cross-device
+persistence and background delivery. No Notes UI or placeholder route was added in this stage.
+
+### 17.7 Exact files changed
+Created:
+- `frontend/src/domain/resourceCategories.js`
+- `frontend/src/domain/academicStructure.js`, `frontend/src/domain/academicStructure.test.js`
+- `frontend/src/domain/roleCapabilities.js`, `frontend/src/domain/roleCapabilities.test.js`
+- `frontend/src/components/AcademicStructurePanel.js`, `frontend/src/components/AcademicStructurePanel.test.js`
+- `supabase/migrations/20261225000100_institutional_academic_structure.sql`
+- `supabase/migrations/20261225000200_seminar_hall_resource_category.sql`
+- `supabase/tests/academic-structure.test.mjs`, `supabase/tests/package.json`, `supabase/tests/package-lock.json`, `supabase/tests/.gitignore`
+
+Modified:
+- `frontend/src/App.js`
+- `frontend/src/services/academicService.js`
+- `frontend/src/domain/academic.js`, `frontend/src/domain/academic.test.js`
+- `frontend/src/domain/hodWorkspace.js`, `frontend/src/domain/monitor.js`, `frontend/src/domain/planning.js`
+- `frontend/src/components/AcademicManagement.js`, `frontend/src/components/BookingWorkspace.js`,
+  `frontend/src/components/CampusAvailability.js`, `frontend/src/components/Monitor.js`,
+  `frontend/src/components/PlanningWorkspace.js`, `frontend/src/components/Reservations.js`,
+  `frontend/src/components/hod/HodMonitor.js`, `frontend/src/components/hod/HodResources.js`,
+  `frontend/src/components/teacher/TeacherOverview.js`
+- `frontend/src/components/shell/navigation.js`, `frontend/src/components/shell/AppShell.js`,
+  `frontend/src/components/shell/navigation.test.js`, `frontend/src/components/shell/AppShell.test.js`
+- `frontend/src/BookingWorkspace.test.js`, `frontend/src/TeacherWorkspace.integration.test.js`,
+  `frontend/src/WorkspaceCoexistence.integration.test.js`
+- `frontend/src/preview/PreviewApp.js`, `frontend/src/preview/fixtures.js`
+- `NORTHSTAR_PRODUCT_REQUIREMENTS.md`, `NORTHSTAR_IMPLEMENTATION_STATUS.md`
+
+### 17.8 Features implemented vs deferred
+Implemented: academic structure domain/validation, additive migrations + local tests, academic
+structure service loading and admin Structure panel, HOD membership wiring from authoritative fields,
+central capability registry and role-specific primary navigation/overview landing, seminar hall
+category across shared surfaces, preservation of role workspaces and secondary workspace access.
+Deferred: Notes/Reminders implementation, deeper role overview content (free periods, ongoing class
+items, labs, reminder summaries), authoritative student/section identity provisioning, My bookings
+extensions requiring new backend support, rescheduling, Manage IA regrouping, full HOD department
+breadth, live migration deployment.
+
+### 17.9 Verification
+- **Frontend tests:** `CI=true npx react-scripts test --watchAll=false` → **33 suites / 267 tests
+  passing** (baseline 30/242; +3 suites, +25 tests). Updated tests cover the intentional IA change
+  (role-specific navigation and overview landing); functional assertions for Student/Teacher/HOD
+  workspaces, shared Book/Search/Plan/Reservations/Monitor, admin management and availability behavior
+  are preserved.
+- **Local migration tests:** `npm --prefix supabase/tests test` → **10/10 passing** (PGlite).
+- **Production build:** `CI=true npm run build` → `Compiled successfully` (`main 190.83 kB gzip`).
+  Tracked `frontend/build` metadata files were restored unchanged; build output is not committed.
+- **`git diff --check`:** clean.
+- **Browser verification (agent-browser, dev server on :3000, fixture preview harness, viewport
+  1054×505, dark media):**
+  - `?preview=academic` → Manage → Academics → Structure tab renders the structure summary
+    (Institutions/Departments/Academic programmes/Admission cohorts) and institution form
+    (`/tmp/agent-browser/structure-panel.png`).
+  - `?preview=book-halls` → Book shows `Classrooms | Laboratories | Seminar halls | My bookings`;
+    Seminar halls page title is "Seminar halls" with the CLOSED booking-window state
+    (`/tmp/agent-browser/book-halls.png`). Search results cannot load outside submission hours by
+    design.
+  - `?preview=halls` → Search shows the Seminar halls view, Seminar hall category preset and the
+    fixture Senate Hall result (`/tmp/agent-browser/search-halls.png`).
+  - No runtime console errors were observed.
+  - Limitation: no live authenticated session exists in this environment; authenticated role
+    workspaces are covered by their test suites and existing preview fixtures, not live data.
+
+### 17.10 Git and recovery archive
+- Development branch `v0/northstar-academic-structure` created from `main` `873de73` (feature
+  branch; `main` is not pushed to directly). Commit, push/PR status and the cumulative recovery
+  archive (patch/bundle/source snapshot/zip under
+  `/vercel/share/artifacts/northstar-product-evolution-stage1/`) are recorded in the session's final
+  report and verified after commit.
