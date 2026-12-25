@@ -31,12 +31,15 @@ jest.mock('./services/academicService', () => {
 });
 
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-
-const primaryNav = () => within(screen.getByRole('complementary', { name: 'Primary navigation' }));
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 import { supabase } from './lib/supabase';
 import * as academicService from './services/academicService';
+
+const primaryNav = () => within(screen.getByRole('complementary', { name: 'Primary navigation' }));
+const primaryLabels = () => primaryNav().getAllByRole('button')
+  .filter((button) => button.className.includes('shell-link'))
+  .map((button) => button.textContent.replace(/\d+$/, ''));
 
 const weekdayForToday = () => {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
@@ -44,7 +47,7 @@ const weekdayForToday = () => {
   return new Date(`${values.year}-${values.month}-${values.day}T12:00:00Z`).getUTCDay() || 7;
 };
 
-const baseAcademicData = (facultyProfiles) => ({
+const baseAcademicData = (facultyProfiles, extra = {}) => ({
   years: [{ id: 'y1', name: '2026–2027', status: 'active' }],
   terms: [{ id: 't1', academic_year_id: 'y1', name: 'Semester 1', starts_on: '2020-01-01', ends_on: '2100-12-31', status: 'active' }],
   sections: [{ id: 's1', term_id: 't1', code: 'IT-A', name: 'Section A', year_of_study: 2, is_active: true }],
@@ -55,6 +58,13 @@ const baseAcademicData = (facultyProfiles) => ({
     { id: 'c2', term_id: 't1', scope_type: 'section', section_id: 's1', status: 'published' },
   ],
   facultyProfiles,
+  institutions: [],
+  departments: [],
+  programmes: [],
+  cohorts: [],
+  departmentAssignments: [],
+  structure: { available: false, schemaMissing: true, error: '' },
+  ...extra,
 });
 const integrationEntry = () => ({
   id: 'e-int', term_id: 't1', day_of_week: weekdayForToday(), period: 1, starts_at: '09:00:00', ends_at: '10:00:00',
@@ -78,11 +88,20 @@ const mockRole = (role) => {
   });
 };
 
+const resolveLoad = (result) => academicService.loadAcademicData.mockResolvedValue({
+  available: true,
+  schemaMissing: false,
+  error: '',
+  failed: [],
+  data: baseAcademicData([{ id: 'other-faculty', display_name: 'Dr. Ada Lovelace' }], result),
+  ...result,
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
   supabase.from.mockImplementation(() => makeQuery());
   academicService.fetchAllRows.mockResolvedValue({ data: [], error: null });
-  academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: '', failed: [], data: baseAcademicData([{ id: 'other-faculty', display_name: 'Dr. Ada Lovelace' }]) });
+  resolveLoad({});
   academicService.loadRoomsWithCategory.mockResolvedValue({ data: [room], error: null });
   academicService.loadTimetableEntries.mockResolvedValue({ data: [], error: null });
   academicService.loadTermTimetableEntries.mockResolvedValue({ data: [integrationEntry()], error: null });
@@ -90,18 +109,19 @@ beforeEach(() => {
   mockRole('user');
 });
 
-test('ordinary accounts get a restricted Student Workspace that keeps Teacher, booking and admin workspaces closed', async () => {
+test('ordinary accounts receive the Student primary navigation with no booking, planning or administration', async () => {
   render(<App />);
-  const studentNav = await screen.findByRole('button', { name: /Student Workspace/i });
+  await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
+  expect(primaryLabels()).toEqual(['Overview', 'Search', 'Timetable']);
+  expect(primaryNav().queryByRole('button', { name: /^Book/ })).not.toBeInTheDocument();
+  expect(primaryNav().queryByRole('button', { name: 'Plan' })).not.toBeInTheDocument();
+  expect(primaryNav().queryByRole('button', { name: 'Manage' })).not.toBeInTheDocument();
+  expect(primaryNav().queryByRole('button', { name: 'Notes' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Users & permissions/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
 
-  fireEvent.click(studentNav);
-  expect(screen.getByRole('heading', { level: 1, name: 'Student Workspace' })).toBeInTheDocument();
   expect((await screen.findAllByText('Student record not linked')).length).toBeGreaterThan(0);
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'My Timetable', 'Find Resources', 'Section Information']);
-  expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('tab', { name: 'Section Information' }));
   expect(await screen.findByRole('heading', { name: 'IT-A · Section A' })).toBeInTheDocument();
@@ -116,23 +136,41 @@ test('ordinary accounts get a restricted Student Workspace that keeps Teacher, b
   expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1');
 });
 
-test('verified faculty keep the Teacher Workspace and do not receive the Student Workspace', async () => {
-  academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: '', failed: [], data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]) });
+test('students navigate to their timetable through the role primary navigation', async () => {
   render(<App />);
-  const teacherNav = await screen.findByRole('button', { name: /Teacher Workspace/i });
-  expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
-  fireEvent.click(teacherNav);
-  expect(screen.getByRole('heading', { level: 1, name: 'Teacher Workspace' })).toBeInTheDocument();
-  expect((await screen.findAllByText('Dr. John Peter')).length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
-  expect(await screen.findByRole('heading', { name: 'Your teaching week.' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
+  await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Timetable' }));
+  expect(await screen.findByRole('heading', { name: /Section timetable/i })).toBeInTheDocument();
+  expect(primaryNav().getByRole('button', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page');
 });
 
-test('administrators keep existing administrative workflows and receive neither workspace', async () => {
+test('verified faculty receive the Teacher navigation and a teaching overview by default', async () => {
+  resolveLoad({});
+  academicService.loadAcademicData.mockResolvedValue({
+    available: true, schemaMissing: false, error: '', failed: [],
+    data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]),
+  });
+  render(<App />);
+  await screen.findByRole('heading', { level: 1, name: 'Teacher Workspace' });
+  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']);
+  expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Manage' })).not.toBeInTheDocument();
+  expect((await screen.findAllByText('Dr. John Peter')).length).toBeGreaterThan(0);
+
+  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
+  expect(await screen.findByRole('heading', { name: 'Your teaching week.' })).toBeInTheDocument();
+  expect(primaryNav().getByRole('button', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page');
+
+  fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
+  expect(await screen.findByRole('heading', { name: /Reserve a classroom or laboratory/i })).toBeInTheDocument();
+  expect(primaryNav().getByRole('button', { name: /^Book/ })).toHaveAttribute('aria-current', 'page');
+});
+
+test('administrators keep every shared destination plus Manage and receive neither role workspace', async () => {
   mockRole('admin');
   render(<App />);
   const adminNav = await screen.findByRole('button', { name: 'Manage' });
+  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Manage']);
   expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
   expect(primaryNav().getByRole('button', { name: /^Book/ })).toBeInTheDocument();
@@ -152,75 +190,104 @@ test('academic data failures keep the Student Workspace reachable with unavailab
     data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]),
   });
   render(<App />);
-  await screen.findByText(/Some sources could not be loaded/i);
-  const studentNav = await screen.findByRole('button', { name: /Student Workspace/i });
-  expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
-  fireEvent.click(studentNav);
+  await screen.findByText(/Some campus information could not be loaded/i);
   expect(await screen.findByRole('heading', { name: 'Academic records unavailable' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Personal record unavailable' })).toBeInTheDocument();
+  expect(primaryLabels()).toEqual(['Overview', 'Search', 'Timetable']);
+  expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
 });
 
-test('shared Book, Search, Plan and Reservations workflows remain reachable next to the Student Workspace', async () => {
+test('event organizers keep the shared Book, Search, Plan and Reservations workflows', async () => {
+  mockRole('event_organizer');
   render(<App />);
-  await screen.findByRole('button', { name: /Student Workspace/i });
-  const navLabels = screen.getAllByRole('button').map((button) => button.textContent);
-  expect(navLabels.some((label) => /^Book/.test(label))).toBe(true);
-  expect(navLabels.some((label) => /Plan/.test(label))).toBe(true);
-  expect(navLabels.some((label) => /^Search$/.test(label))).toBe(true);
-  expect(navLabels.some((label) => /Timetable/.test(label))).toBe(true);
+  await screen.findByRole('heading', { name: 'Campus overview' });
+  await waitFor(() => expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']));
+  expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
   expect(await screen.findByRole('heading', { name: 'Classrooms' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Seminar halls' }));
+  expect(await screen.findByRole('heading', { name: 'Seminar halls' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'My reservations' }));
+  expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Plan' }));
   expect(await screen.findByRole('heading', { name: /Find options/i })).toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Seminar halls' }));
+  expect(await screen.findByRole('heading', { name: 'Seminar halls' })).toBeInTheDocument();
 
-  fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
-  fireEvent.click(await screen.findByRole('button', { name: 'My reservations' }));
-  expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole('button', { name: /Student Workspace/i }));
-  expect((await screen.findAllByText('Student record not linked')).length).toBeGreaterThan(0);
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));
+  expect(await screen.findByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
+  expect(await screen.findByRole('heading', { name: 'Analytics' })).toBeInTheDocument();
 });
 
-test('ordinary accounts, verified faculty and administrators never receive the HOD Workspace without an authoritative HOD assignment', async () => {
+test('HOD navigation and workspace stay closed without an authoritative assignment', async () => {
   const ordinary = render(<App />);
-  await screen.findByRole('button', { name: /Student Workspace/i });
-  expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
+  await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
+  expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
   ordinary.unmount();
 
-  academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: '', failed: [], data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]) });
+  academicService.loadAcademicData.mockResolvedValue({
+    available: true, schemaMissing: false, error: '', failed: [],
+    data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]),
+  });
   const faculty = render(<App />);
-  await screen.findByRole('button', { name: /Teacher Workspace/i });
-  expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
+  await screen.findByRole('heading', { level: 1, name: 'Teacher Workspace' });
+  expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
   faculty.unmount();
 
   mockRole('admin');
   const administrator = render(<App />);
   const adminNav = await screen.findByRole('button', { name: 'Manage' });
-  expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
   fireEvent.click(adminNav);
   expect(await screen.findByRole('heading', { name: 'Academics' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
   administrator.unmount();
 });
 
-test('shared Reservations, Monitor, Book, Search and Plan coexist with a closed HOD Workspace', async () => {
+test('a verified HOD receives the Department destination and department overview', async () => {
+  academicService.loadAcademicData.mockResolvedValue({
+    available: true, schemaMissing: false, error: '', failed: [],
+    data: baseAcademicData(
+      [{ id: FACULTY_ID, display_name: 'Dr. John Peter', department_id: 'dept-it' }],
+      {
+        sections: [{ id: 's1', term_id: 't1', code: 'IT-A', name: 'Section A', year_of_study: 2, department_id: 'dept-it', is_active: true }],
+        departments: [{ id: 'dept-it', code: 'IT', name: 'Information Technology', is_active: true }],
+        departmentAssignments: [{ id: 'hod-1', department_id: 'dept-it', hod_user_id: FACULTY_ID, is_active: true }],
+        structure: { available: true, schemaMissing: false, error: '' },
+      }
+    ),
+  });
   render(<App />);
-  await screen.findByRole('button', { name: /Student Workspace/i });
+  await screen.findByRole('heading', { level: 1, name: 'HOD Workspace' });
+  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Department', 'Teacher Workspace']);
+  expect(await screen.findByRole('heading', { name: 'Information Technology' })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'Department Overview' })).toHaveAttribute('aria-selected', 'true');
+
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Department' }));
+  expect(screen.getByRole('tab', { name: 'Live Department Monitor' })).toHaveAttribute('aria-selected', 'true');
+  expect(primaryNav().getByRole('button', { name: 'Department' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('shared Reservations, Monitor, Book, Search and Plan coexist without exposing department access', async () => {
+  mockRole('event_organizer');
+  render(<App />);
+  await screen.findByRole('heading', { name: 'Campus overview' });
+  await waitFor(() => expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']));
 
   fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
   expect(await screen.findByRole('heading', { name: 'Classrooms' })).toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'My reservations' }));
@@ -237,7 +304,8 @@ test('shared Reservations, Monitor, Book, Search and Plan coexist with a closed 
   expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
 });
 
-test('academic data failures never expose the HOD Workspace and keep existing shared workflows reachable', async () => {
+test('academic data failures never expose Department access and keep shared workflows reachable', async () => {
+  mockRole('event_organizer');
   academicService.loadAcademicData.mockResolvedValue({
     available: true,
     schemaMissing: false,
@@ -246,8 +314,8 @@ test('academic data failures never expose the HOD Workspace and keep existing sh
     data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]),
   });
   render(<App />);
-  await screen.findByText(/Some sources could not be loaded/i);
-  expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
+  await screen.findByText(/Some campus information could not be loaded/i);
+  expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Plan' }));
@@ -256,4 +324,5 @@ test('academic data failures never expose the HOD Workspace and keep existing sh
   expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
   fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));
   expect(await screen.findByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument());
 });

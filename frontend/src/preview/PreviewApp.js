@@ -15,6 +15,7 @@ import Reservations from '../components/Reservations';
 import AcademicManagement, { AcademicTimetableView, RoomClassificationPanel } from '../components/AcademicManagement';
 import { AdminConsole, RoomManagement, UsersPermissions } from '../App';
 import { bookingInterval } from '../domain/bookingWindow';
+import { categoryForBookingPage } from '../domain/resourceCategories';
 import {
   PREVIEW_ACCOUNT,
   PREVIEW_TIME_ZONE,
@@ -77,7 +78,7 @@ const onReservationSearch = () => Promise.resolve(previewPreviewResult);
 export default function PreviewApp() {
   const [page, setPage] = useState(toPage(INITIAL_PAGE));
   const [toast, setToast] = useState('');
-  const navigation = buildNavigation({ isAdmin: true, canTeach: false, canLearn: false, canLead: false });
+  const navigation = buildNavigation({ isAdmin: true, role: 'admin', roleVerified: true });
   const timetableSelection = { termId: 'term-current', dayOfWeek: todayWeekday };
   const activeBookings = previewBookings.filter((booking) => booking.status !== 'cancelled');
   const announce = (message) => { setToast(message); setTimeout(() => setToast(''), 2400); };
@@ -97,11 +98,9 @@ export default function PreviewApp() {
       onSignOut={() => setToast('Preview: sign-out is disabled.')}
       toast={toast}
     >
-      {(page === 'book' || page === 'book-labs') && (
+      {(page === 'book' || page === 'book-labs' || page === 'book-halls') && (
         <BookingWorkspace
-          rooms={page === 'book-labs'
-            ? previewRooms.filter((room) => room.category === 'laboratory')
-            : previewRooms.filter((room) => room.category === 'classroom')}
+          rooms={previewRooms.filter((room) => room.category === categoryForBookingPage(page))}
           academicData={previewAcademicData}
           academicSchema={previewAcademicSchema}
           bookings={activeBookings}
@@ -113,6 +112,7 @@ export default function PreviewApp() {
           mode="normal"
           setMode={() => {}}
           preferredRoom={null}
+          initialCategory={categoryForBookingPage(page)}
           initialDate={null}
           initialSelection={null}
           onReserve={() => announce('Preview: reservation dialog is disabled.')}
@@ -175,7 +175,7 @@ export default function PreviewApp() {
         />
       )}
 
-      {['rooms', 'classrooms', 'labs', 'faculty', 'students'].includes(page) && (
+      {['rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(page) && (
         <CampusAvailability
           initialContext={null}
           view={page}

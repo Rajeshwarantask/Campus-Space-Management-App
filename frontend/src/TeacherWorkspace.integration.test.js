@@ -81,36 +81,39 @@ beforeEach(() => {
   });
 });
 
-test('App adds Teacher Workspace navigation only for an authenticated faculty profile and opens the workspace', async () => {
+test('App gives verified faculty the Teacher navigation and opens the teaching workspace by default', async () => {
   render(<App />);
-  const navButton = await screen.findByRole('button', { name: /Teacher Workspace/i });
+  const primary = screen.getByRole('complementary', { name: 'Primary navigation' });
+  expect(await screen.findByRole('heading', { level: 1, name: 'Teacher Workspace' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Users & permissions/i })).not.toBeInTheDocument();
-  fireEvent.click(navButton);
+  expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
+  const labels = Array.from(primary.querySelectorAll('.shell-link')).map((button) => button.textContent.replace(/\d+$/, ''));
+  expect(labels).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']);
   const subjects = await screen.findAllByText('Integration Test Class');
   expect(subjects.length).toBeGreaterThan(0);
   expect(screen.getAllByText('Dr. John Peter').length).toBeGreaterThan(0);
-  expect(screen.getByRole('heading', { level: 1, name: 'Teacher Workspace' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Admin console/i })).not.toBeInTheDocument();
   expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1');
   fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
   expect(await screen.findByRole('heading', { name: 'Your teaching week.' })).toBeInTheDocument();
 });
 
-test('App does not add Teacher Workspace navigation for authenticated users without a faculty profile', async () => {
+test('App does not add Teacher navigation for authenticated users without a faculty profile', async () => {
   academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: '', failed: [], data: baseAcademicData([{ id: 'another-faculty', display_name: 'Dr. Ada Lovelace' }]) });
   render(<App />);
-  await screen.findByText('Assignments');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Student Workspace' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Plan' })).not.toBeInTheDocument();
   expect(screen.queryByText('Dr. Ada Lovelace')).not.toBeInTheDocument();
 });
 
-test('App hides Teacher Workspace navigation when academic directory data is unavailable', async () => {
+test('App hides Teacher navigation when academic directory data is unavailable', async () => {
   const failedData = baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]);
   academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: 'Academic reference data could not be loaded.', failed: [{ key: 'years', error: { message: 'denied' } }], data: failedData });
   render(<App />);
-  await screen.findByText(/Some sources could not be loaded/i);
+  await screen.findByText(/Some campus information could not be loaded/i);
   expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
-  await waitFor(() => expect(academicService.loadTermTimetableEntries).not.toHaveBeenCalled());
+  expect(await screen.findByRole('heading', { name: 'Academic records unavailable' })).toBeInTheDocument();
+  await waitFor(() => expect(academicService.loadOwnFacultyProfile).not.toHaveBeenCalled());
 });

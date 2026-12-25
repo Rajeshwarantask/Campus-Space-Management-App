@@ -12,6 +12,7 @@ import {
   Search,
   Settings2,
 } from 'lucide-react';
+import { DESTINATIONS, resolveRoleProfile } from '../../domain/roleCapabilities';
 
 export const ROLE_LABELS = {
   admin: 'Administrator',
@@ -21,9 +22,10 @@ export const ROLE_LABELS = {
 };
 
 /*
- * Six destinations carry the product: Overview, Book, Search, Plan, Timetable and Manage.
- * Every former top-level page is a view inside one of them, declared here so the shell tabs
- * and the sidebar highlight never drift apart.
+ * The six shared destinations (Overview, Book, Search, Plan, Timetable, Manage) plus
+ * role-specific ones are declared here so the shell tabs and sidebar highlight never drift apart.
+ * Manage is administrative; Department is HOD-only; role primary destinations lead into the
+ * existing role workspace areas instead of duplicating pages.
  */
 export const VIEW_TABS = {
   overview: [
@@ -33,12 +35,14 @@ export const VIEW_TABS = {
   book: [
     { id: 'book', label: 'Classrooms', icon: DoorOpen },
     { id: 'book-labs', label: 'Laboratories', icon: FlaskConical },
+    { id: 'book-halls', label: 'Seminar halls', icon: Presentation },
     { id: 'bookings', label: 'My reservations', icon: BookmarkCheck },
   ],
   search: [
     { id: 'rooms', label: 'Explore' },
     { id: 'classrooms', label: 'Classrooms' },
     { id: 'labs', label: 'Laboratories' },
+    { id: 'halls', label: 'Seminar halls' },
     { id: 'faculty', label: 'Faculty' },
     { id: 'students', label: 'Sections' },
   ],
@@ -56,13 +60,16 @@ const LABEL_BY_ID = {
   search: 'Search',
   plan: 'Plan',
   timetable: 'Timetable',
+  department: 'Department',
   manage: 'Manage',
   analytics: 'Overview',
   'book-labs': 'Book',
+  'book-halls': 'Book',
   bookings: 'Book',
   rooms: 'Search',
   classrooms: 'Search',
   labs: 'Search',
+  halls: 'Search',
   faculty: 'Search',
   students: 'Search',
   academic: 'Manage',
@@ -79,11 +86,13 @@ export const PAGE_META = {
   analytics: { title: 'Overview', group: 'Campus workspace' },
   book: { title: 'Book', group: 'Campus workspace' },
   'book-labs': { title: 'Book', group: 'Campus workspace' },
+  'book-halls': { title: 'Book', group: 'Campus workspace' },
   bookings: { title: 'Book', group: 'Campus workspace' },
   search: { title: 'Search', group: 'Campus workspace' },
   rooms: { title: 'Search', group: 'Campus workspace' },
   classrooms: { title: 'Search', group: 'Campus workspace' },
   labs: { title: 'Search', group: 'Campus workspace' },
+  halls: { title: 'Search', group: 'Campus workspace' },
   faculty: { title: 'Search', group: 'Campus workspace' },
   students: { title: 'Search', group: 'Campus workspace' },
   plan: { title: 'Plan', group: 'Campus workspace' },
@@ -98,8 +107,8 @@ export const PAGE_META = {
   hod: { title: 'HOD Workspace', group: 'Role workspace' },
 };
 
-const SEARCH_VIEWS = ['rooms', 'classrooms', 'labs', 'faculty', 'students'];
-const BOOK_VIEWS = ['book', 'book-labs', 'bookings'];
+const SEARCH_VIEWS = ['rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'];
+const BOOK_VIEWS = ['book', 'book-labs', 'book-halls', 'bookings'];
 const MANAGE_VIEWS = ['academic', 'rooms-admin', 'users', 'admin'];
 const OVERVIEW_VIEWS = ['overview', 'analytics'];
 
@@ -113,6 +122,16 @@ const NAV_BY_PAGE = {
   teacher: 'teacher',
   student: 'student',
   hod: 'hod',
+};
+
+const DESTINATION_ICONS = {
+  overview: Compass,
+  book: CalendarPlus,
+  search: Search,
+  timetable: CalendarDays,
+  plan: CalendarRange,
+  department: Building2,
+  manage: Settings2,
 };
 
 export function pageMeta(page) {
@@ -136,28 +155,24 @@ export function roleLabel(role) {
 }
 
 /*
- * Navigation is derived from the same authorisation inputs the application already uses:
- * faculty identity, Student workspace access, HOD access and the verified role. Entries are
- * only ever added here, never removed — an unverified identity simply gets no workspace link.
- * Manage is an administrative destination and is never offered to other roles.
+ * Primary navigation comes from the resolved role profile. Verified workspaces that are not
+ * the primary role stay reachable through the Role workspaces group. Entries are only ever
+ * added from verified inputs; nothing here broadens access.
  */
-export function buildNavigation({ isAdmin = false, canTeach = false, canLearn = false, canLead = false } = {}) {
-  const workspace = [
-    { id: 'overview', label: 'Overview', icon: Compass },
-    { id: 'book', label: 'Book', icon: CalendarPlus, count: 'bookings' },
-    { id: 'search', label: 'Search', icon: Search },
-    { id: 'plan', label: 'Plan', icon: CalendarRange },
-    { id: 'timetable', label: 'Timetable', icon: CalendarDays },
-  ];
-
-  if (isAdmin) workspace.push({ id: 'manage', label: 'Manage', icon: Settings2 });
-
-  const groups = [{ id: 'workspace', label: 'Workspace', items: workspace }];
+export function buildNavigation({ profile, isAdmin = false, canTeach = false, canLearn = false, canLead = false, role, roleVerified = false, bookingAllowed } = {}) {
+  const resolved = profile || resolveRoleProfile({ isAdmin, canTeach, canLearn, canLead, role, roleVerified, bookingAllowed });
+  const items = resolved.destinations.map((id) => ({
+    id,
+    label: DESTINATIONS[id]?.label || destinationTitle(id),
+    icon: DESTINATION_ICONS[id] || Compass,
+    ...(id === 'book' ? { count: 'bookings' } : {}),
+  }));
+  const groups = [{ id: 'workspace', label: 'Workspace', items }];
 
   const workspaces = [];
-  if (canTeach) workspaces.push({ id: 'teacher', label: 'Teacher Workspace', icon: Presentation });
-  if (canLearn) workspaces.push({ id: 'student', label: 'Student Workspace', icon: GraduationCap });
-  if (canLead) workspaces.push({ id: 'hod', label: 'HOD Workspace', icon: Building2 });
+  if (canTeach && resolved.id !== 'teacher') workspaces.push({ id: 'teacher', label: 'Teacher Workspace', icon: Presentation });
+  if (canLearn && resolved.id !== 'student') workspaces.push({ id: 'student', label: 'Student Workspace', icon: GraduationCap });
+  if (canLead && resolved.id !== 'hod') workspaces.push({ id: 'hod', label: 'HOD Workspace', icon: Building2 });
   if (workspaces.length) groups.push({ id: 'workspaces', label: 'Role workspaces', items: workspaces });
 
   return groups;

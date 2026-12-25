@@ -37,13 +37,13 @@ export const HOD_WORKSPACE_LIMITS = [
 const RELATIONSHIP_COPY = {
   faculty: {
     label: 'Faculty-to-department membership',
-    requirement: 'An authoritative faculty-to-department relationship readable under RLS.',
-    reason: 'No authoritative faculty-to-department relationship exists in the current schema. faculty_profiles.department is optional free text, is not readable for non-admin accounts under current RLS, and is never used as an access-control boundary.',
+    requirement: 'An authoritative faculty_profiles.department_id reference exposed through the faculty directory.',
+    reason: 'No authoritative faculty-to-department relationship exists for the loaded faculty records yet (faculty_profiles.department_id). Free text faculty_profiles.department is never used as an access-control boundary.',
   },
   sections: {
     label: 'Section-to-department relationship',
-    requirement: 'A department reference on academic sections.',
-    reason: 'academic_sections has no department relationship in the current schema, so a section is never assigned to a department from its name, code or timetable usage.',
+    requirement: 'An academic_sections.department_id reference set by an administrator.',
+    reason: 'academic_sections has no department_id value for the loaded sections yet, so a section is never assigned to a department from its name, code or timetable usage.',
   },
   rooms: {
     label: 'Room and laboratory ownership',
@@ -324,7 +324,7 @@ export function departmentAssignmentsToday({ scope, term, entries = [], date, ro
 }
 
 export function departmentRoomMetrics({ scope, term, rooms = [], entries = [], completeness = [], bookings = [], closures = [], now = new Date(), timeZone, dataReady = true } = {}) {
-  const unavailable = { status: 'unavailable', reason: '', count: null, classrooms: null, laboratories: null, academicallyAvailable: null, academicallyOccupied: null, academicallyUnknown: null, restricted: null, unknownOperational: null, missingRoomIds: [], interval: null };
+  const unavailable = { status: 'unavailable', reason: '', count: null, classrooms: null, laboratories: null, seminarHalls: null, academicallyAvailable: null, academicallyOccupied: null, academicallyUnknown: null, restricted: null, unknownOperational: null, missingRoomIds: [], interval: null };
   if (scopeNotVerified(scope)) return { ...unavailable, reason: DEPARTMENT_UNAVAILABLE_REASON };
   const roomIds = scope.members?.roomIds;
   if (!roomIds) return { ...unavailable, reason: RELATIONSHIP_COPY.rooms.reason };
@@ -346,6 +346,7 @@ export function departmentRoomMetrics({ scope, term, rooms = [], entries = [], c
     count: items.length,
     classrooms: items.filter((item) => item.room.category === 'classroom').length,
     laboratories: items.filter((item) => item.room.category === 'laboratory').length,
+    seminarHalls: items.filter((item) => item.room.category === 'seminar_hall').length,
     academicallyAvailable: items.filter((item) => item.availability.academic.status === 'free').length,
     academicallyOccupied: items.filter((item) => item.availability.academic.status === 'occupied').length,
     academicallyUnknown: items.filter((item) => item.availability.academic.status === 'unknown').length,
@@ -671,6 +672,7 @@ export function departmentMonitorSnapshot({
         total: filtered.length,
         classrooms: filtered.filter((item) => item.room.category === 'classroom').length,
         laboratories: filtered.filter((item) => item.room.category === 'laboratory').length,
+        seminarHalls: filtered.filter((item) => item.room.category === 'seminar_hall').length,
         academicallyFree: filtered.filter((item) => item.availability.academic.status === 'free').length,
         academicallyOccupied: filtered.filter((item) => item.availability.academic.status === 'occupied').length,
         academicallyUnknown: filtered.filter((item) => item.availability.academic.status === 'unknown').length,

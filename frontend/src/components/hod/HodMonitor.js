@@ -137,7 +137,7 @@ export default function HodMonitor({
           <label>End time<input type="time" step="1" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} /></label>
         </>}
         {roomsAvailable && <>
-          <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option><option value="unclassified">Unclassified</option></select></label>
+          <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option><option value="seminar_hall">Seminar halls</option><option value="unclassified">Unclassified</option></select></label>
           <label>Building<select value={building} onChange={(event) => { setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label>Floor<select value={floor} onChange={(event) => setFloor(event.target.value)}><option value="">All floors</option>{floors.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label>Academic availability<select value={academicStatus} onChange={(event) => setAcademicStatus(event.target.value)}><option value="all">All academic statuses</option><option value="free">Academically free</option><option value="occupied">Scheduled</option><option value="unknown">Unknown</option></select></label>
@@ -248,6 +248,7 @@ export default function HodMonitor({
             <div><strong>{snapshot.rooms.summary.total}</strong><span>Resources in selection</span></div>
             <div><strong>{snapshot.rooms.summary.classrooms}</strong><span>Classrooms</span></div>
             <div><strong>{snapshot.rooms.summary.laboratories}</strong><span>Laboratories</span></div>
+            <div><strong>{snapshot.rooms.summary.seminarHalls}</strong><span>Seminar halls</span></div>
             <div><strong>{snapshot.rooms.summary.academicallyFree}</strong><span>Academically free</span></div>
             <div><strong>{snapshot.rooms.summary.academicallyOccupied}</strong><span>Scheduled</span></div>
             <div><strong>{snapshot.rooms.summary.academicallyUnknown}</strong><span>Unknown availability</span></div>
