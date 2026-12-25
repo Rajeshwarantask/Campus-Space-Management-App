@@ -483,3 +483,76 @@ Institution Dashboard / Monitor and Analytics, Book a room, Plan, Search resourc
   - `northstar-recovery-stage6.zip` — the three files above in one downloadable archive.
   - `screenshots/` — the browser captures listed in 14.7.
 - Archive readability verified: bundle verify, format-patch subject listing, tar listing, secret-file exclusion check, and `unzip -t` on the zip.
+
+---
+
+## 15. Phase 3, Stage 2 — "Warm Academic" art direction
+
+### 15.1 Starting point
+- Started from the local `feature/northstar-product-evolution` HEAD `fbc88e0` (Stage 1 design
+  foundation + Teacher/Student/HOD workspaces), because `main` still points at `c1686ed` without the
+  design foundation or the role workspaces. Work was done on branch
+  `v0/northstar-art-direction` created from `fbc88e0`; `main` untouched.
+- Working tree was clean; a first browser capture of the Stage 1 sign-in screen served as the
+  "before" reference (flat grey canvas, MB-style sans heading, no imagery, generic white card).
+
+### 15.2 Art direction adopted
+Warm Academic: warm cream atmospheric canvas → translucent warm-glass sidebar → paper workspace
+sheet, ink plum + violet identity, Bricolage Grotesque display type with Manrope UI, original
+risograph-style campus illustrations in one editorial band per workspace, tinted stat tiles, pill
+controls. Full specification in `NORTHSTAR_DESIGN_SYSTEM.md`.
+
+### 15.3 Navigation consolidation
+- Sidebar now carries six destinations: **Overview, Book, Search, Plan, Timetable, Manage**
+  (Manage only for administrators), plus a **Role workspaces** group for verified Teacher, Student
+  and HOD access.
+- Sub-views moved into top-bar **view tabs** driven by `tabsForPage(page)`:
+  Overview → Campus overview · Analytics; Book → Classrooms · Laboratories · My reservations;
+  Search → Explore · Classrooms · Laboratories · Faculty · Sections;
+  Manage → Academics · Resources · People · Permissions.
+- `App.js` routes: `openDestination` maps `search → rooms` and `manage → academic`; new `book-labs`
+  page renders the booking workspace against laboratory rooms (falls back to all rooms when nothing
+  is classified); Book tab carries the active reservation count.
+- `navItemForPage()` keeps former page ids (`bookings`, `rooms`, `labs`, `users`, `admin`, …)
+  highlighting the right destination; authorization inputs unchanged.
+
+### 15.4 Files changed (this stage)
+- Design system: `frontend/src/styles/tokens.css`, `base.css`, `shell.css`, `auth.css` rewritten;
+  `art-direction.css` added and imported in `index.js` before `focus.css`;
+  `frontend/public/index.html` fonts + theme colour.
+- Components: `components/shell/AppShell.js`, `components/shell/navigation.js`,
+  `components/AuthScreen.js`, `components/Monitor.js`, `components/CampusAvailability.js`,
+  `components/BookingWorkspace.js` (hero + injectable `searchAvailability`/`loadSchedule`),
+  `components/PlanningWorkspace.js`, `App.js` (routes, tabs, exports for preview).
+- Images: `frontend/public/images/{courtyard,library,studio,plan-arcs,auth-tower}.webp`
+  (generated originals; source PNGs removed).
+- Preview harness (dev only): `frontend/src/preview/fixtures.js`, `PreviewApp.js`; `index.js` loads
+  it only when `NODE_ENV === 'development'` and `?preview=<page>` is present. Verified absent from
+  `frontend/build` output.
+- Tests updated for the consolidated IA: `components/shell/navigation.test.js`,
+  `components/shell/AppShell.test.js`, `WorkspaceCoexistence.integration.test.js`.
+- Docs: `NORTHSTAR_DESIGN_SYSTEM.md` rewritten; this section appended.
+
+### 15.5 Verification
+- Tests: **30 suites / 242 tests passing** (Stage 1 baseline 30/240; two new shell assertions).
+- Production build (`CI=true npm run build` with the project env): compiled successfully —
+  `main.js 187.4 kB gzip (+2.08)`, `main.css 18.33 kB gzip (+4.4)`.
+- `git diff --check`: clean.
+- Browser review (Chrome via agent-browser, dev server on :3000):
+  - Sign-in at 1440×900 and 390×844 (no horizontal overflow).
+  - Authenticated workspaces reviewed through the dev-only preview harness with fixtures:
+    Overview, Analytics, Search, Book (Classrooms tab), Plan, Timetable, Manage → Academics,
+    My reservations; Overview at 390×844 (no horizontal overflow).
+  - Overview, Search, Book, Plan, Manage confirm hero/discovery bands, illustrations, stat tiles,
+    pill tabs, filter panels and list surfaces.
+- Limitations: no real credentials exist in this environment, so authenticated screens were reviewed
+  with fixtures rather than a live session; fixtures are illustrative and not production data.
+  Teacher/Student/HOD workspaces were not re-screenshotted (no verified identities in fixtures);
+  they inherit tokens, shell, type and controls and are covered by their test suites. The Timetable
+  grid renders the "not loaded"/"no class" states in preview because only the selected day is loaded.
+
+### 15.6 Git, archive
+- Local commit created on `v0/northstar-art-direction` (branch is local; GitHub sync has previously
+  been refused for lack of write access — see section 1).
+- Cumulative recovery archive re-exported to `/vercel/share/artifacts/northstar-art-direction/`
+  (patch series, git bundle, source snapshot, screenshots, zip).

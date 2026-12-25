@@ -1,17 +1,20 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { CircleHelp, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { CalendarDays, CircleHelp, LogOut, Menu, Sparkle, X } from 'lucide-react';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { navItemForPage, pageMeta, roleLabel } from './navigation';
 
 /*
- * The global application frame: light sidebar with grouped navigation, a compact top bar
- * carrying the page title, and an off-canvas drawer below 1100px. Navigation destinations
- * are passed in already filtered by the caller's authorisation checks.
+ * The application frame: a floating sidebar with grouped destinations, a top bar carrying the
+ * destination title and its view tabs, and an off-canvas drawer below 1100px. Navigation
+ * entries arrive already filtered by the caller's authorisation checks.
  */
 export function AppShell({
   navigation,
   page,
+  tabs = [],
+  activeTab = page,
+  onTabChange,
   counts = {},
   onNavigate,
   account,
@@ -30,7 +33,7 @@ export function AppShell({
   const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });
 
   const dateLabel = useMemo(
-    () => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()),
+    () => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()),
     []
   );
 
@@ -39,9 +42,7 @@ export function AppShell({
     onNavigate(id);
   };
 
-  const drawerProps = navOpen
-    ? { role: 'dialog', 'aria-modal': 'true', onKeyDown: trapKeyDown }
-    : {};
+  const drawerProps = navOpen ? { role: 'dialog', 'aria-modal': 'true', onKeyDown: trapKeyDown } : {};
 
   return (
     <div className={navOpen ? 'app-shell nav-open' : 'app-shell'}>
@@ -129,7 +130,28 @@ export function AppShell({
             aria-controls="app-navigation"
             onClick={() => setNavOpen((open) => !open)}
           />
-          <PageHeader eyebrow={`${meta.group} · ${dateLabel}`} title={meta.title} />
+          <PageHeader eyebrow={meta.group} title={meta.title} />
+
+          {tabs.length > 1 ? (
+            <nav className="topbar-tabs" aria-label={`${meta.title} views`}>
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className="topbar-tab"
+                  aria-pressed={activeTab === tab.id}
+                  onClick={() => onTabChange && onTabChange(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+          ) : null}
+
+          <span className="topbar-today">
+            <CalendarDays size={14} aria-hidden="true" />
+            <span>{dateLabel}</span>
+          </span>
         </header>
 
         <main id="main-content" className="shell-main" tabIndex={-1}>

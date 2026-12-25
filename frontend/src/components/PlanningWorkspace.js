@@ -50,7 +50,17 @@ export default function PlanningWorkspace({ rooms, bookings, closures, academicD
   const canHandoff = typeof onReserve === 'function';
   const continueToBooking = (room, date, interval, periodRange) => { if (!canHandoff) return; const handoff = planningHandoff(room, date, interval, periodRange); onReserve(handoff.room, handoff.selection); };
   return <section className="page-content planning-workspace">
-    <div className="planning-intro"><div><p className="eyebrow">CAMPUS RESOURCE PLANNING</p><h2>Make room for your plans.</h2><p>Bring spaces, schedules and people together before choosing what to book.</p></div><div className="planning-advisory"><strong>Planning is advisory</strong><span>No room is held or booked here. Availability is checked again in the booking flow.</span></div></div>
+    <div className="hero-band hero-band--dusk planning-hero">
+      <div className="hero-band-copy">
+        <p className="hero-band-eyebrow">Plan · coordination</p>
+        <h2 className="hero-band-title">Make room for <em>your plans.</em></h2>
+        <p className="hero-band-lead">Bring spaces, schedules and people together before choosing what to book.</p>
+        <div className="planning-advisory"><strong>Planning is advisory</strong><span>No room is held or booked here. Availability is checked again in the booking flow.</span></div>
+      </div>
+      <figure className="hero-band-visual hero-band-visual--blend">
+        <img src="/images/plan-arcs.webp" alt="Abstract illustration of overlapping arcs and time blocks representing coordination" width="1200" height="675" decoding="async" />
+      </figure>
+    </div>
     <form onSubmit={evaluate} className="planning-form">
       <div className="planning-section-heading"><div><h3>Define the requirement</h3><p>Choose an interval and add only the constraints that matter.</p></div></div>
       <div className="planning-fields">

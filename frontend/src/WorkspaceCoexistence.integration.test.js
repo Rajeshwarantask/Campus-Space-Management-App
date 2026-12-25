@@ -31,7 +31,9 @@ jest.mock('./services/academicService', () => {
 });
 
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+
+const primaryNav = () => within(screen.getByRole('complementary', { name: 'Primary navigation' }));
 import App from './App';
 import { supabase } from './lib/supabase';
 import * as academicService from './services/academicService';
@@ -130,12 +132,14 @@ test('verified faculty keep the Teacher Workspace and do not receive the Student
 test('administrators keep existing administrative workflows and receive neither workspace', async () => {
   mockRole('admin');
   render(<App />);
-  const adminNav = await screen.findByRole('button', { name: /Admin console/i });
+  const adminNav = await screen.findByRole('button', { name: 'Manage' });
   expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Academic management/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Users & permissions/i })).toBeInTheDocument();
+  expect(primaryNav().getByRole('button', { name: /^Book/ })).toBeInTheDocument();
   fireEvent.click(adminNav);
+  expect(await screen.findByRole('heading', { name: 'Academic management.' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Academics' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Permissions' }));
   expect(await screen.findByRole('heading', { name: /Keep campus moving/i })).toBeInTheDocument();
 });
 
@@ -160,21 +164,22 @@ test('shared Book, Search, Plan and Reservations workflows remain reachable next
   render(<App />);
   await screen.findByRole('button', { name: /Student Workspace/i });
   const navLabels = screen.getAllByRole('button').map((button) => button.textContent);
-  expect(navLabels.some((label) => /Book a room/.test(label))).toBe(true);
+  expect(navLabels.some((label) => /^Book/.test(label))).toBe(true);
   expect(navLabels.some((label) => /Plan/.test(label))).toBe(true);
-  expect(navLabels.some((label) => /Search resources/.test(label))).toBe(true);
-  expect(navLabels.some((label) => /My bookings/.test(label))).toBe(true);
+  expect(navLabels.some((label) => /^Search$/.test(label))).toBe(true);
+  expect(navLabels.some((label) => /Timetable/.test(label))).toBe(true);
 
-  fireEvent.click(screen.getByRole('button', { name: /Book a room/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
   expect(await screen.findByRole('heading', { name: 'Book a resource' })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Plan$/ }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Plan' }));
   expect(await screen.findByRole('heading', { name: /Make room for your plans/i })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Search resources/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByRole('heading', { name: 'Find the right campus resource.' })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /My bookings/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'My reservations' }));
   expect(await screen.findByRole('heading', { name: 'Your reservations.' })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: /Student Workspace/i }));
@@ -197,11 +202,11 @@ test('ordinary accounts, verified faculty and administrators never receive the H
 
   mockRole('admin');
   const administrator = render(<App />);
-  const adminNav = await screen.findByRole('button', { name: /Admin console/i });
+  const adminNav = await screen.findByRole('button', { name: 'Manage' });
   expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
   fireEvent.click(adminNav);
-  expect(await screen.findByRole('heading', { name: /Keep campus moving/i })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Academic management.' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
   administrator.unmount();
 });
@@ -210,23 +215,24 @@ test('shared Reservations, Monitor, Book, Search and Plan coexist with a closed 
   render(<App />);
   await screen.findByRole('button', { name: /Student Workspace/i });
 
-  fireEvent.click(screen.getByRole('button', { name: /Book a room/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
   expect(await screen.findByRole('heading', { name: 'Book a resource' })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Search resources/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByRole('heading', { name: 'Find the right campus resource.' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /My bookings/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'My reservations' }));
   expect(await screen.findByRole('heading', { name: 'Your reservations.' })).toBeInTheDocument();
   expect(screen.getByText(/Only reservations and requests owned by your signed-in account are listed here/i)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Plan$/ }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Plan' }));
   expect(await screen.findByRole('heading', { name: /Make room for your plans/i })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Overview/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));
   expect(await screen.findByRole('heading', { name: 'A clearer campus picture.' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Analytics$/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
   expect(await screen.findByRole('heading', { name: 'Campus activity, explained.' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
 });
@@ -244,10 +250,10 @@ test('academic data failures never expose the HOD Workspace and keep existing sh
   expect(screen.queryByRole('button', { name: /HOD Workspace/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Plan$/ }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Plan' }));
   expect(await screen.findByRole('heading', { name: /Make room for your plans/i })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Search resources/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByRole('heading', { name: 'Find the right campus resource.' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Overview/i }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));
   expect(await screen.findByRole('heading', { name: 'A clearer campus picture.' })).toBeInTheDocument();
 });

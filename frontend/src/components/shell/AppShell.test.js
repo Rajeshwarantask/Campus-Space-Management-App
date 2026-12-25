@@ -1,14 +1,18 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { AppShell } from './AppShell';
-import { buildNavigation } from './navigation';
+import { buildNavigation, tabsForPage } from './navigation';
 
 const account = { name: 'ramesha', email: 'ramesha@campus.edu', role: 'admin' };
 
 function renderShell(overrides = {}) {
+  const page = overrides.page || 'overview';
   const props = {
     navigation: buildNavigation({ isAdmin: true, canTeach: false, canLearn: true, canLead: false }),
-    page: 'overview',
+    page,
+    tabs: tabsForPage(page),
+    activeTab: page,
+    onTabChange: jest.fn(),
     counts: { bookings: 2 },
     onNavigate: jest.fn(),
     account,
@@ -27,20 +31,28 @@ function renderShell(overrides = {}) {
 test('renders grouped navigation with an explicit current destination', () => {
   renderShell({ page: 'bookings' });
   const primary = screen.getByRole('complementary', { name: 'Primary navigation' });
-  expect(within(primary).getByText('Campus')).toBeInTheDocument();
-  expect(within(primary).getByText('My records')).toBeInTheDocument();
-  expect(within(primary).getByText('Administration')).toBeInTheDocument();
+  expect(within(primary).getByText('Workspace')).toBeInTheDocument();
 
-  const current = within(primary).getByRole('button', { name: /My bookings/i });
+  const current = within(primary).getByRole('button', { name: /Book/ });
   expect(current).toHaveAttribute('aria-current', 'page');
   expect(within(primary).getByRole('button', { name: /Overview/i })).not.toHaveAttribute('aria-current');
 });
 
-test('availability sub-views keep Search resources highlighted', () => {
+test('view tabs sit in the top bar and report the selected view', () => {
+  const { props } = renderShell({ page: 'labs' });
+  const views = screen.getByRole('navigation', { name: 'Search views' });
+  expect(within(views).getAllByRole('button').map((tab) => tab.textContent)).toEqual(['Explore', 'Classrooms', 'Laboratories', 'Faculty', 'Sections']);
+  expect(within(views).getByRole('button', { name: 'Laboratories' })).toHaveAttribute('aria-pressed', 'true');
+
+  fireEvent.click(within(views).getByRole('button', { name: 'Faculty' }));
+  expect(props.onTabChange).toHaveBeenCalledWith('faculty');
+});
+
+test('search sub-views keep Search highlighted', () => {
   renderShell({ page: 'labs' });
-  expect(screen.getByRole('button', { name: /Search resources/i })).toHaveAttribute('aria-current', 'page');
-  expect(screen.getByRole('heading', { level: 1, name: 'Search resources' })).toBeInTheDocument();
-  expect(screen.getByText(/Campus · /)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Search/ })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('heading', { level: 1, name: 'Search' })).toBeInTheDocument();
+  expect(screen.getByText('Campus workspace')).toBeInTheDocument();
 });
 
 test('decorative icons are hidden from assistive technology', () => {
@@ -53,17 +65,17 @@ test('decorative icons are hidden from assistive technology', () => {
 
 test('navigation destinations report the selected page', () => {
   const { props } = renderShell();
-  fireEvent.click(screen.getByRole('button', { name: /Book a room/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Book/ }));
   expect(props.onNavigate).toHaveBeenCalledWith('book');
 });
 
-test('shows the active reservation count on My bookings only when there is one', () => {
+test('shows the active reservation count on Book only when there is one', () => {
   const { unmount } = renderShell({ counts: { bookings: 2 } });
-  expect(screen.getByRole('button', { name: /My bookings/i })).toHaveTextContent('2');
+  expect(screen.getByRole('button', { name: /Book/ })).toHaveTextContent('2');
   unmount();
 
   renderShell({ counts: { bookings: 0 } });
-  expect(screen.getByRole('button', { name: /My bookings/i })).toHaveTextContent(/^My bookings$/);
+  expect(screen.getByRole('button', { name: 'Book' })).toHaveTextContent(/^Book$/);
 });
 
 test('exposes the signed-in identity and a labelled sign-out control', () => {
@@ -108,8 +120,8 @@ test('the drawer closes after choosing a destination and returns focus to the me
   trigger.focus();
   fireEvent.click(trigger);
   const drawer = screen.getByRole('dialog', { name: 'Primary navigation' });
-  fireEvent.click(within(drawer).getByRole('button', { name: /Analytics/i }));
-  expect(props.onNavigate).toHaveBeenCalledWith('analytics');
+  fireEvent.click(within(drawer).getByRole('button', { name: /Timetable/i }));
+  expect(props.onNavigate).toHaveBeenCalledWith('timetable');
   expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).not.toBeInTheDocument();
   expect(document.activeElement).toBe(trigger);
 });

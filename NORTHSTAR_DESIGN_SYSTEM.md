@@ -1,252 +1,290 @@
-# Northstar — Design System
+# Northstar — Design System & Art Direction
 
-This document defines the visual and interaction foundation established in **Phase 3, Stage 1 — Product Design Transformation**. It is the reference for every Northstar screen, including the workspace redesigns that follow.
-
-The tokens live in `frontend/src/styles/tokens.css`. If a value is not defined here, it should not be hard-coded in a component.
-
----
-
-## 1. Visual identity
-
-**Quiet institutional intelligence.** Northstar is a calm, light workspace that treats availability as evidence. The interface is built from a neutral canvas, white paper surfaces, soft rounded geometry and one dark interactive ink. Pastel colour is reserved for meaning — what is scheduled, reserved, available or blocked — never as decoration.
-
-Characteristics:
-
-- Predominantly light, with generous whitespace and hairline dividers instead of heavy borders or elevated cards.
-- A single strong dark element per region: the active navigation destination, the primary action, the brand tile.
-- Editorial hierarchy: a quiet page label, a confident page headline, then well-spaced operational content.
-- Number and time metadata set in mono for scannability; prose set in Manrope.
-- Depth is suggested by tone and hairline rules, not shadows. Elevation is reserved for overlays (drawer, dialog, toast).
-
-It is intentionally **not**: a dark-sidebar admin template, a Bootstrap dashboard, a marketing site, or a set of unrelated cards.
+This document is the reference for every Northstar surface. It describes the **Warm Academic** art
+direction adopted in Phase 3, Stage 2, which replaces the earlier neutral "quiet institutional"
+foundation. Tokens live in `frontend/src/styles/tokens.css`; the expressive layer lives in
+`frontend/src/styles/art-direction.css`. If a value is not defined there, it does not belong in a
+component.
 
 ---
 
-## 2. Design principles
+## 1. The idea
 
-1. **Hierarchy before boxes.** Typography, spacing and alignment establish structure first; a card is added only when it groups something actionable.
-2. **Colour carries meaning.** Pastel tints encode status and context. Text, icon and colour are combined so status never depends on colour alone.
-3. **One bold gesture.** Each screen has one focal element (the active destination, the page headline, the primary action). Everything else stays quiet.
-4. **Evidence over atmosphere.** No fabricated metrics, sample users, placeholder charts or decorative illustrations. Empty states explain what is missing.
-5. **Calm motion.** Transitions are short and purposeful, and collapse under `prefers-reduced-motion`.
-6. **Readable at operating size.** Operational text never drops below 12px; body copy sits at 14px with 1.5 line height.
-7. **Accessible by construction.** Keyboard focus is always visible, every control has a name, dialogs trap focus and return it.
+**A sunlit paper atlas for campus operations.** Northstar is a warm sheet of paper resting on a
+softly tinted canvas. The application frame floats inside the viewport instead of filling it, the
+sidebar is a translucent panel of warm glass, and each workspace opens with an editorial band that
+uses an original campus illustration. Information stays quiet and legible underneath: the imagery
+and colour are concentrated in one band per workspace, never spread across the data.
+
+It is deliberately **not**: a flat grey dashboard, a grid of identical white cards, a pastel card
+soup, a dark admin sidebar, a marketing landing page, or a set of unrelated gradients.
+
+What makes the identity recognisable:
+
+- **Ink plum + violet on warm cream.** A deep aubergine interactive colour and one expressive violet
+  accent, warmed by a paper canvas instead of cool grey.
+- **Bricolage Grotesque headlines.** Tight, distinctive display type for workspace headlines and
+  numerals, paired with Manrope for every line of UI text. Two families only.
+- **One editorial band per workspace**, built from an original risograph-style illustration
+  (courtyard, reading room, studio, coordination arcs, clocktower) rather than stock photography.
+- **An inset shell** — rounded paper workspace inside a tinted frame, with a floating plum active
+  destination and in-bar view tabs.
+- **Controlled depth.** Soft ambient shadows and tinted stat tiles carry hierarchy; operational
+  tables, timetables and forms stay flat, bordered and calm.
 
 ---
 
-## 3. Colour tokens
+## 2. Principles
 
-### 3.1 Neutrals and ink
+1. **Compose, don't decorate.** Each workspace has a deliberate composition: an opening band, a small
+   number of weighted signals, then dense operational content. Nothing is wrapped in a card by default.
+2. **Concentrate colour.** Expressive colour appears in the atmosphere, the opening band and a single
+   stat strip. Everywhere else is paper, ink and hairlines.
+3. **Illustration, never fake photography.** All imagery is original, clearly illustrative and
+   labelled as such; it is never presented as a photograph of a real room or person.
+4. **Evidence over atmosphere.** No fabricated metrics, trends or imagery. Unavailable data renders
+   as `—` with an explanation, never as zero.
+5. **Calm motion.** Short transforms on hover, tabs, panels and page entry; all motion collapses
+   under `prefers-reduced-motion: reduce`.
+6. **Readable at operating size.** 12px is the floor; body copy sits at 14.5px with 1.55 line height.
+
+---
+
+## 3. Colour
+
+### 3.1 Canvas and surfaces
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--canvas` | `#f5f6f8` | Application background and page canvas |
-| `--surface` | `#ffffff` | Sidebar, cards, dialogs, inputs |
-| `--surface-sunken` | `#eef0f3` | Tracks, segmented controls, subtle fills |
-| `--surface-inset` | `#f7f8fa` | Inset blocks inside white surfaces |
-| `--overlay` | `rgba(25,33,43,.42)` | Drawer and dialog scrim |
-| `--ink` | `#19212b` | Primary text and numerals |
-| `--ink-soft` | `#3d4755` | Secondary headings, control labels |
-| `--ink-muted` | `#5e6875` | Supporting text, metadata (≥ 5.1:1 on canvas) |
-| `--ink-subtle` | `#7a8391` | Placeholders and decorative glyphs only — never body copy |
-| `--line` | `#e3e6eb` | Standard divider and border |
-| `--line-soft` | `#eef0f3` | Inside-table dividers, ghost separators |
-| `--line-strong` | `#cfd4dc` | Input borders and outlined buttons |
+| `--canvas` | `#f2ece2` | Base canvas behind the application frame |
+| `--canvas-warm` `--canvas-lavender` `--canvas-powder` `--canvas-butter` `--canvas-peach` | `#f7f0e3` `#e6dcf6` `#d8e7f3` `#f8e7c6` `#f6ded1` | Atmospheric washes composed in `--gradient-atmosphere` |
+| `--gradient-atmosphere` | layered radial washes over a warm base | `body` background, fixed |
+| `--surface` | `#fffdf8` | The paper workspace sheet, dialogs |
+| `--surface-raised` | `#ffffff` | Inputs, cards inside the sheet |
+| `--surface-sidebar` | `rgba(255,252,245,.78)` | Translucent sidebar panel |
+| `--surface-sunken` `--surface-inset` | `#f4eee3` `#faf5ec` | Tracks, filter panels, inset blocks |
+| `--surface-plum` | `#241b36` | Deep brand surface |
 
-### 3.2 Interactive
+### 3.2 Ink and lines
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--primary` | `#252b36` | Primary buttons, active navigation, brand tile |
-| `--primary-hover` | `#333b48` | Hover |
-| `--primary-active` | `#1a2029` | Pressed |
-| `--primary-tint` | `#e9ebef` | Tinted interactive fill |
-| `--on-primary` | `#ffffff` | Text and icons on primary |
-| `--focus-ring` | `#3f5f8a` | Keyboard focus outline and input focus border |
-| `--focus-halo` | `rgba(63,95,138,.22)` | Focus halo (`--ring`) |
+| `--ink` | `#221a2e` | Primary text and numerals |
+| `--ink-soft` | `#453a55` | Secondary headings and control labels |
+| `--ink-muted` | `#62586f` | Supporting text (≥ 4.9:1 on paper) |
+| `--ink-subtle` | `#8b8197` | Decorative glyphs only |
+| `--ink-inverse` | `#fdf9ff` | Text on plum |
+| `--line` `--line-soft` `--line-strong` | `#e8dfd1` `#f1eadf` `#d6c9b6` | Dividers, ghost separators, control borders |
+| `--line-violet` | `rgba(107,75,214,.22)` | Hover borders on interactive surfaces |
 
-### 3.3 Status tones
+### 3.3 Brand and interaction
 
-Every tone ships as a three-part set: `--<tone>-tint` (surface), `--<tone>-ink` (text and icon), `--<tone>-line` (border). Each ink clears 4.5:1 on its tint.
+| Token | Value | Use |
+| --- | --- | --- |
+| `--violet` `--violet-deep` `--violet-soft` | `#6b4bd6` `#4a2f9e` `#efe8fd` | Brand accent, headline italics, links |
+| `--violet-mist` | `rgba(107,75,214,.08)` | Hover wash on navigation and controls |
+| `--primary` `--primary-hover` `--primary-active` | `#2a2140` `#3a2e57` `#1d1630` | Active destination, primary buttons |
+| `--gradient-plum` | `140deg, #2c2143 → #241b36 → #3a2b5e` | Active nav pill, primary buttons, toast |
+| `--focus-ring` `--focus-halo` | `#5b3fc4` `rgba(91,63,196,.22)` | Keyboard focus contract |
 
-| Tone | Tint | Ink | Line | Meaning |
-| --- | --- | --- | --- | --- |
-| Sage | `#dde9d7` | `#2f5539` | `#c7dabf` | Available, confirmed, approved |
-| Lavender | `#e7e0f4` | `#4a3b6b` | `#d5cae8` | Academically scheduled, planned |
-| Powder | `#dcebf5` | `#28506b` | `#c2d9e9` | Reserved, checked in, contextual information |
-| Sand | `#f4eada` | `#6a4e1e` | `#e5d3b6` | Pending, priority, warnings, incomplete data |
-| Clay | `#f9e5e1` | `#8a362b` | `#eec6bd` | Error, rejected, destructive |
-| Slate | `#ebedf0` | `#48515e` | `#d8dce2` | Unknown, cancelled, completed, neutral |
+### 3.4 Status tones
 
-### 3.4 Legacy aliases
+Each tone ships as `--<tone>-tint` (surface), `--<tone>-ink` (text/icon) and `--<tone>-line` (border).
 
-Existing component styles read `--paper`, `--muted`, `--deep`, `--green`, `--blue` and `--orange`. These now resolve to the tokens above (`--deep` → `--primary`, `--muted` → `--ink-muted`, and so on). New styles must use the canonical token names.
+| Tone | Tint | Ink | Meaning |
+| --- | --- | --- | --- |
+| Sage | `#e0ead3` | `#2f5237` | Available, confirmed, approved |
+| Lavender | `#ece3fb` | `#4b3a78` | Academically scheduled, planned |
+| Powder | `#dbe9f5` | `#284f6b` | Reserved, checked in, informational |
+| Sand | `#f6ead0` | `#6b4d1a` | Pending, priority, restricted, incomplete |
+| Clay | `#f9e2d6` | `#8a3a2a` | Error, rejected, destructive |
+| Slate | `#ece7e0` | `#4c4558` | Unknown, cancelled, completed |
 
-**Rule:** component stylesheets contain no hex literals. All nine live workspace stylesheets are token-only; keep them that way.
+Legacy aliases (`--paper`, `--muted`, `--deep`, `--green`, `--blue`, `--orange`) still resolve so
+older workspace stylesheets inherit the new palette. New styles use canonical names.
+
+**Usage budget:** one atmosphere (canvas), one paper (workspace), plum for the single active
+destination and primary action per region, violet for accents and links, and tinted stat tiles only
+in the workspace opening. Never colour alternate cards for variety.
 
 ---
 
 ## 4. Typography
 
-| Role | Family | Size / weight | Notes |
-| --- | --- | --- | --- |
-| Auth display | Manrope | `clamp(2.25rem, 3.4vw, var(--text-display))`, 600, `-0.04em` | `--text-display` = 3.25rem |
-| Page intro headline (`.page-intro h2`) | Manrope | `--text-3xl` (2rem), 600, `-0.035em`, line-height 1.12 | The editorial statement of a page |
-| Page title (top bar `h1`) | Manrope | `--text-page` (1.5rem), 600, `-0.035em` | Subordinate to the intro headline |
-| Section heading | Manrope | `--text-md` (1rem), 600 | Card and panel titles |
-| Body | Manrope | `--text-base` (0.875rem), 400, line-height 1.5 | Prose |
-| Dense UI text | Manrope | `--text-sm` (0.8125rem) | Rows, controls, helper copy |
-| Labels and metadata | Manrope | `--text-xs` (0.75rem) | Badges, captions, field labels — the floor |
-| Eyebrow | DM Mono | `--text-xs`, 500, `0.07em`, uppercase | Used sparingly, one per region |
-| Times, codes, numerals | DM Mono | `--text-xs` / `--text-sm`, tabular where aligned | `var(--font-mono)` |
+| Role | Family | Size / weight |
+| --- | --- | --- |
+| Auth headline | Bricolage Grotesque | `clamp(2.5rem, 4.1vw, 4.125rem)`, 600, `-0.045em`; italic accent in 500 violet |
+| Hero band title | Bricolage Grotesque | `clamp(2rem, 3.1vw, 2.9rem)`, 600, `-0.045em`, line-height 1.03 |
+| Page intro headline | Bricolage Grotesque | `clamp(2rem, 3.1vw, 2.5rem)`, 600 |
+| Top-bar destination title | Bricolage Grotesque | `1.5rem`, 600 |
+| Stat value | Bricolage Grotesque | `clamp(1.9rem, 2.6vw, 2.5rem)`, 600, tabular |
+| Section heading | Bricolage Grotesque | `1.0625rem`, 600 |
+| Body | Manrope | `0.9063rem`, 400, 1.55 |
+| Dense UI | Manrope | `0.8125rem`, 500–600 |
+| Labels and metadata | Manrope | `0.75rem` |
+| Eyebrow | Manrope | `0.6875rem`, 700, `0.1–0.16em`, uppercase |
 
-Fonts are loaded from Google Fonts in `public/index.html` with `display=swap` and preconnect hints, and every stack ends in system fallbacks (`--font-sans`, `--font-mono`). Manrope is the only sans family; DM Mono is the only mono family. The legacy `Georgia`, `Dancing Script` and `Segoe UI` stacks have been removed from live styles.
+Two families only: **Bricolage Grotesque** (display) and **Manrope** (everything else), loaded from
+Google Fonts in `public/index.html` with `display=swap` and preconnect. The DM Mono utility stack and
+the legacy Georgia stack have been removed; `--font-mono` now resolves to Manrope so time metadata
+uses tabular numerals instead of a third family.
+
+Italic accents (`<em>`) inside hero titles are set in violet-deep at weight 500 — used once per
+headline, never in body copy.
 
 ---
 
-## 5. Spacing, radius and elevation
+## 5. Space, geometry, elevation, motion
 
-**Spacing** (`--space-1` … `--space-16` = 4, 8, 12, 16, 20, 24, 32, 40, 48, 64px) plus layout tokens:
+- **Spacing:** 4–64px scale (`--space-1` … `--space-16`). Page gutter `clamp(1.125rem, 2.8vw, 2.75rem)`;
+  content max `84rem`; sidebar `16.25rem`; shell gap `clamp(.5rem, 1.1vw, .875rem)`.
+- **Radius:** `8 / 12 / 16 / 20 / 26 / 34 / 44px` and pill. Buttons, chips, tabs and badges are pills;
+  inputs 12px; cards 20px; hero bands and the auth frame 34px; shell and auth 26–44px.
+- **Elevation:** `--shadow-sm` for panels, `--shadow-float` for the active nav pill and dark actions,
+  `--shadow-frame` for the workspace sheet and auth frame, `--shadow-lg` for dialogs and drawers.
+  Operational rows use borders, not shadow, until hovered.
+- **Motion:** `--ease` `cubic-bezier(.22,.61,.36,1)`, `130/200/320ms`. Hover lifts of 1px on primary
+  actions, width/opacity transitions on tabs and disclosure chevrons, a 320ms page-in rise. Every
+  duration collapses under `prefers-reduced-motion`.
 
-- `--page-gutter: clamp(1rem, 2.6vw, 2.5rem)` — horizontal page padding.
-- `--content-max: 82rem` — maximum content width.
-- `--sidebar-width: 17rem`.
-- `--measure: 42rem` — maximum prose width.
+---
 
-Section rhythm: page intro → 32px → summary → 20–24px → operational content. Component padding: 16–22px for cards, 12–14px for inputs and rows.
+## 6. Application shell
 
-**Radius**
+`components/shell/AppShell.js`, styles `styles/shell.css`.
 
-| Token | Value | Applies to |
-| --- | --- | --- |
-| `--radius-xs` | 6px | Tiny chips, text links, small icon buttons |
-| `--radius-sm` | 8px | Inputs in dense toolbars, navigation items, icon buttons |
-| `--radius-md` | 10px | Buttons, inputs, badges inside panels, alerts |
-| `--radius-lg` | 14px | List containers, cards |
-| `--radius-xl` | 18px | Dialogs and large panels |
-| `--radius-2xl` | 24px | Feature surfaces (auth legend) |
-| `--radius-pill` | 999px | Badges, filter chips, counts, date chips |
+- **Frame.** `.app-shell` is a padded flex layout over the atmospheric canvas. The sidebar and the
+  workspace sheet are separate rounded panels separated by a visible gap, so the app reads as a
+  composed object on a tinted surface rather than a full-bleed admin page.
+- **Sidebar.** Translucent warm-glass panel (`backdrop-filter: blur(18px)`), brand mark in gradient
+  plum with a violet dot after the wordmark, a tinted "Campus operations" context card, grouped
+  navigation and a pinned footer (help link + account block with labelled Sign out).
+- **Active destination.** Exactly one pill per sidebar: gradient plum fill, white label, lavender
+  icon, floating shadow, `aria-current="page"`. Hover is a violet mist wash.
+- **Top bar.** Sticky, with a paper-to-translucent fade, the destination title (Bricolage), the view
+  tabs, and a "today" date chip. Below 1180px the tabs drop to their own full-width row; below 640px
+  the date chip hides.
+- **View tabs.** `buildNavigation()` exports `VIEW_TABS` per destination; `tabsForPage(page)` feeds
+  `AppShell`. Tabs are pill buttons in a sunken track with `aria-pressed` and call
+  `onTabChange(pageId)`. They are the only switch for sub-views — pages no longer duplicate them.
+- **Drawer.** Below 1100px the sidebar becomes a focus-trapped `role="dialog"` drawer with scrim,
+  Escape and focus restore.
 
-**Elevation**
+### Information architecture
 
-| Token | Use |
+| Destination | View tabs |
 | --- | --- |
-| `--shadow-xs` | Active navigation pill, segmented thumb |
-| `--shadow-sm` | Subtle surface lift |
-| `--shadow-md` | Toast |
-| `--shadow-lg` | Mobile drawer, dialog |
-| `--ring` | Input focus halo (`0 0 0 3px var(--focus-halo)`) |
+| **Overview** | Campus overview · Analytics |
+| **Book** | Classrooms · Laboratories · My reservations |
+| **Search** | Explore · Classrooms · Laboratories · Faculty · Sections |
+| **Plan** | — |
+| **Timetable** | — |
+| **Manage** (administrators only) | Academics · Resources · People · Permissions |
+| **Role workspaces** (only when verified) | Teacher Workspace · Student Workspace · HOD Workspace |
 
-**Motion:** `--dur-fast` 120ms, `--dur` 180ms, `--dur-slow` 280ms, `--ease` `cubic-bezier(.22,.61,.36,1)`. Only hover, focus, selected, drawer, dialog and toast transitions animate.
+`navItemForPage()` maps every former top-level page (`bookings`, `rooms`, `labs`, `users`, `admin`,
+…) to its destination so permission checks and deep links keep working unchanged. Manage is never
+built for non-administrators; HOD still requires an authoritative assignment.
 
 ---
 
-## 6. Shared primitives
+## 7. Imagery
 
-Source: `frontend/src/components/ui/` (barrel: `components/ui/index.js`). Styles: `frontend/src/styles/components.css`.
+Original risograph-style architectural illustrations created for Northstar, stored as ~150 KB WebP in
+`frontend/public/images/`:
 
-| Primitive | API | Notes |
+| File | Placement | Alt text intent |
 | --- | --- | --- |
-| `Button` | `variant`: `primary` \| `secondary` \| `quiet` \| `danger` \| `success`; `size`: `sm` \| `lg`; `loading`; `icon`; `iconAfter` | Renders the shared `.primary-button` / `.secondary-button` / `.text-button` / `.cancel-button` / `.checkin-button` classes, so legacy callers inherit the same states. `loading` sets `disabled` and `aria-busy`. |
-| `IconButton` | `label` (required), `icon`, `size` | `aria-label` and `title` from `label`; icon forced `aria-hidden`. |
-| `Badge` | `tone`: `neutral` \| `sage` \| `lavender` \| `powder` \| `sand` \| `clay` \| `quiet`; `dot` | Dot is decorative; the label always states the status. |
-| `Field` | `id`, `label`, `hint`, `error`, child control | Clones `id`, `aria-describedby`, `aria-invalid` onto the control. |
-| `SegmentedControl` | `label`, `options[{value,label}]`, `value`, `onChange` | `role="group"` with `aria-pressed` buttons. |
-| `PageHeader` | `eyebrow`, `title`, `date`, `actions` | Renders the single `h1` for a screen. |
-| `Avatar` | `name` | Initials only, `aria-hidden`, always paired with the visible name. |
-| `Alert` | `tone`: `sand` \| `clay` \| `powder` \| `sage`; `icon`; `action`; `role` | Inline messages. Use `role="alert"` for errors, `status` for confirmations. |
-| `ToastRegion` | `message` | One persistent `role="status" aria-live="polite"` region. |
-| `Dialog` | `title`, `description`, `eyebrow`, `onClose`, `onSubmit`, `footer` | `role="dialog" aria-modal="true"`, labelled by title, Escape/backdrop close, focus trap, scroll lock, focus restore. |
-| `LoadingScreen`, `EmptyState`, `ErrorState` | see `AppStates.js` | Screen-level states with icon, title and explanation. |
-| `useFocusTrap(ref, { active, onEscape })` | hook | Shared by `Dialog` and the mobile navigation drawer. |
+| `courtyard.webp` | Overview / Analytics hero band | Illustrated campus courtyard, arcades, stairs, shade trees |
+| `library.webp` | Search discovery band | Illustrated sunlit reading room with arched windows |
+| `studio.webp` | Book hero band | Illustrated flexible learning studio |
+| `plan-arcs.webp` | Plan hero band (blend mode, masked edge) | Abstract arcs and time blocks symbolising coordination |
+| `auth-tower.webp` | Sign-in editorial panel | Illustrated clocktower framed by an arch at dusk |
 
-Interaction states covered by the CSS for every primitive: default, hover, active, `:focus-visible`, disabled, loading, error, selected.
-
-Legacy shared classes still used by workspaces (`.eyebrow`, `.muted`, `.pill`, `.status`, `.filter`, `.card-heading`, `.schedule-row`, `.booking-list` …) are defined once in `styles/pages.css` and `styles/components.css` and resolve to the same tokens.
+Rules: imagery is integrated into a band or panel edge, never dropped into a generic image card;
+each carries a descriptive `alt` and an on-image "illustration" caption where it could be mistaken
+for a photograph; imagery is never used in tables, timetables or filter panels; no stock photography
+and no generated portraits are used. Loading is lazy except on the sign-in screen.
 
 ---
 
-## 7. Status semantics
+## 8. Component layer
 
-| State | Tone | Presentation |
-| --- | --- | --- |
-| Available / free | Sage | Label + dot |
-| Confirmed / approved | Sage | Badge text |
-| Academically scheduled | Lavender | Timetable cell fill + label |
-| Reserved / checked in | Powder | Badge text |
-| Pending / priority / incomplete data | Sand | Badge, alert, banner |
-| Rejected / error / destructive | Clay | Badge, alert, inline error |
-| Closed / operationally restricted | Sand (warning) or Slate (neutral) | Label + icon |
-| Unknown / cancelled / completed | Slate | Badge with quiet styling |
+`styles/components.css` (base), `styles/art-direction.css` (expressive overrides), `components/ui/*`.
 
-- Unknown data is never rendered as zero or as available.
-- Physical occupancy is never inferred from schedules, reservations or check-in.
-- Status colour is always paired with text; dots are `aria-hidden`.
+| Primitive | Art-direction treatment |
+| --- | --- |
+| `Button` | Pill radius. Primary: gradient plum, inset highlight, soft floating shadow, 1px hover lift. Secondary: translucent white, hairline border, shadow-xs. Quiet: violet text with violet-soft wash. |
+| `IconButton` | 12px radius, violet mist hover. |
+| `Badge` | Pill with tinted surface and 600 weight. |
+| `Field` / inputs | Paper-white inputs, 12px radius, violet focus border plus halo ring. |
+| `SegmentedControl` | Pill track on sunken surface, white active thumb with shadow. |
+| `Alert` | Tinted surface per tone, pill action button. |
+| `Dialog` | 26px radius, frame shadow, focus-trapped. |
+| `ToastRegion` | Plum pill, inverse text, floating. |
+| `EmptyState` / `ErrorState` | Dashed border on a warm gradient inset. |
+| Hero band (page-level) | `.hero-band` (+ `--dawn`, `--dusk`, `--butter`) with `.hero-band-copy`, `.hero-band-title`, `.hero-band-lead`, `.hero-band-actions`, `.hero-band-link`, `.hero-band-visual`, `.hero-band-caption`. |
+| Stat strip | `.stat-strip` > `.stat-tile` with `--lavender / --powder / --sage / --butter` tints, `.stat-icon`, `.stat-kicker`, `.stat-value`, `.stat-label`, `.stat-note`. |
+| Discovery band | `.discovery-band` used by Search's opening with its illustration right. |
+| Filter disclosure | `.filter-disclosure` (`<details>`) for the dense Overview filter set. |
 
----
-
-## 8. Navigation principles
-
-Navigation is generated by `buildNavigation()` in `components/shell/navigation.js` from the same authorisation inputs the app already uses (`isAdmin`, verified faculty identity, Student access, HOD access).
-
-- **Campus:** Overview, Search resources, Plan, Book a room.
-- **My records:** My bookings (active count badge), Timetable, Analytics.
-- **Workspaces:** Teacher / Student / HOD Workspace — only when the corresponding resolver grants access. HOD stays hidden without an authoritative department assignment.
-- **Administration:** Academic management, Admin console, Room management, Users & permissions — administrators only.
-
-Rules:
-
-- One destination per job. Availability sub-views (classrooms, laboratories, faculty, sections) live inside Search resources and share its `aria-current`.
-- Logical grouping replaces one flat list of equally weighted links.
-- The current destination is the only dark pill in the sidebar and carries `aria-current="page"`.
-- Icons come from Lucide only, 18px, stroke 1.75, always `aria-hidden`. No Unicode glyph icons.
-- The sidebar footer holds workspace identity (role label), a quiet help link and the account block with a labelled Sign out control.
-- Titles come from `pageMeta(page)`; unknown pages fall back to Overview.
-- Adding a destination means adding it to `buildNavigation()` and `PAGE_META`, never to inline JSX.
+The workhorse rule: **operational areas do not animate on load**; only page entry and hover.
 
 ---
 
-## 9. Responsive behaviour
+## 9. Workspace compositions
 
-| Width | Shell | Content |
-| --- | --- | --- |
-| ≥ 1101px | Sticky 272px sidebar, scrollable nav list, pinned footer | Content max 82rem, page gutter up to 40px |
-| ≤ 1100px | Sidebar becomes an off-canvas drawer opened by the top-bar menu button; scrim, focus trap, Escape and focus restore | Same content column |
-| ≤ 900px | — | Page intros stack; booking search 2 columns; admin grid and metric grid reflow; timetable scrolls horizontally |
-| ≤ 640px | Top-bar padding compresses, date chip hidden, dialog footer stacks | Intro headline steps down, booking search single column, booking rows wrap, toasts span the width |
-
-The drawer is exposed to assistive technology only while open (`visibility: hidden` → visible, `role="dialog"`, `aria-modal`). The page behind it does not scroll. No screen produces horizontal page overflow.
-
----
-
-## 10. Accessibility requirements
-
-- **Skip link** to `#main-content`; `<main>` receives focus on jump.
-- **Focus contract** (`styles/focus.css`, loaded last): 2px `--focus-ring` outline with 2px offset on all interactive elements; inputs use the focus border plus `--ring` halo.
-- **Dialogs and drawer:** `role="dialog"`, `aria-modal="true"`, accessible name, Escape to close, Tab contained, focus returned to the trigger.
-- **Menus:** the navigation toggle exposes `aria-expanded` and `aria-controls`.
-- **Forms:** every control has a `<label for>`; hints and errors are wired through `aria-describedby`; invalid fields set `aria-invalid`.
-- **Live regions:** toasts use a single polite `role="status"`; data-loading warnings use `role="alert"` with a keyboard-reachable retry.
-- **Contrast:** muted text is ≥ 5:1 on canvas and white; every status ink is ≥ 6:1 on its tint. `--ink-subtle` is limited to placeholders.
-- **Type floor:** 12px for labels, metadata and table content; the live component styles were raised to this floor.
-- **Targets:** 36px minimum for icon buttons, 40–46px for primary actions.
-- **Reduced motion:** all animation and transition durations collapse to 0.001ms under `prefers-reduced-motion: reduce`.
-- **Semantics:** one `h1` per screen, labelled landmarks (`aside[aria-label]`, `nav[aria-label]`, grouped navigation with `role="group"` + `aria-labelledby`), lists for navigation.
+- **Overview / Analytics** — hero band with courtyard illustration, four tinted stat tiles drawn from
+  `monitorSnapshot` (values fall back to `—` when a source fails), the date/term/room filters folded
+  into a disclosure, then the four-panel bento, coverage notes and room drill-down. The hero carries a
+  quiet "Explore analytics →" link for embedded contexts (HOD institution view) where the shell tabs
+  are absent.
+- **Book** — butter hero band with studio illustration, booking-window pill and Normal/Priority
+  segmented control, then the filter panel with pill date shortcuts, then eligibility results.
+- **Search** — discovery band per view (Explore, Classrooms, Laboratories, Faculty, Sections) with
+  library illustration, lookup/discovery mode pills, then the filter panel and evidence-based
+  results.
+- **Plan** — dusk hero band with the masked coordination illustration and an advisory card, then the
+  requirement form and evaluation results.
+- **Timetable** — typographic intro, no imagery. The grid, period column and occupied cells are the
+  composition.
+- **Manage** — administrative density: page intro, count chips, internal tab strip and tables/forms.
+- **My reservations** — reservation log list with tinted date blocks, status pills and row hover.
+- **Teacher / Student / HOD workspaces** — inherit tokens, shell, typography and pill controls;
+  their internal layouts are unchanged in this stage.
+- **Sign-in** — framed split composition: editorial panel (brand, Bricolage headline, three-signal
+  legend, clocktower illustration bleeding to the frame edge) beside a quiet access card.
 
 ---
 
-## 11. Guidelines for subsequent workspace redesigns
+## 10. Accessibility
 
-1. **Use tokens, not values.** Colours, spacing, radii, shadows, type sizes and durations come from `tokens.css`. No hex literals or raw pixel font sizes in component CSS.
-2. **Reuse primitives first.** `Button`, `IconButton`, `Badge`, `Field`, `SegmentedControl`, `Alert`, `Dialog`, `PageHeader` already provide the states, focus behaviour and semantics. Extend the primitive instead of restyling a button in a component stylesheet.
-3. **Keep the page composition.** Every page is a `<section className="page-content">` with at most one `.page-intro` (eyebrow → headline → one supporting sentence → optional primary action), then summary, then operational content, then supporting detail.
-4. **Do not add a card for every block.** Use whitespace and `.schedule-row` / `.booking-row` / table rows inside a single surface. Add a panel only when it is the unit of interaction.
-5. **Apply pastel by meaning.** Lavender for scheduled, powder for reserved, sage for available, sand for pending or restricted, clay for errors. Do not colour alternate cards for variety.
-6. **Respect the hierarchy inside workspaces.** Workspace mastheads step down from the page title; tabs use the segmented pattern (`surface-sunken` track, white active thumb, dark text), not solid dark active pills above the content.
-7. **Keep density honest.** Do not shrink type below 12px to fit more; reflow or scroll instead (timetables scroll horizontally).
-8. **Preserve behaviour.** Redesigns must keep the domain services, RPC calls, booking windows, academic completeness rules, ownership filters and role checks untouched. Presentation changes never relax authorisation.
-9. **Test what you change.** Shell and navigation changes belong in `components/shell/AppShell.test.js` / `navigation.test.js`; dialogs and fields in `components/ui/Dialog.test.js`. Keep functional assertions from existing suites.
-10. **Document decisions.** If a token is added, add it here with its purpose; if a status is added, add it to section 7.
+- Skip link to `#main-content`; one `h1` per screen (top-bar destination title).
+- Focus contract (`styles/focus.css`): 2px `--focus-ring` outline with offset; inputs add the violet
+  border and `--ring` halo; `:focus-visible` honours keyboard only.
+- Dialog and drawer: `role="dialog"`, `aria-modal`, labelled, Escape to close, focus trap, focus
+  restored. View tabs use `aria-pressed` inside a labelled `<nav>`.
+- Live regions: toasts in one polite `role="status"`; data warnings in `role="alert"` with retry.
+- Contrast: ink on paper 13:1; muted text ≥ 4.9:1; every status ink ≥ 6:1 on its tint; white on
+  `--primary`/violet-deep ≥ 7:1. Never violet-on-lavender body text.
+- Type floor 12px (11px only for uppercase eyebrow/kicker labels with weight 700).
+- Targets: 36px icon buttons, 40–46px primary controls, 44px date shortcuts.
+- Reduced motion collapses transitions, animations and hover lifts; imagery carries descriptive alt
+  text; decorative icons are `aria-hidden`.
+
+---
+
+## 11. Responsive behaviour
+
+| Width | Behaviour |
+| --- | --- |
+| ≥ 1180px | Inset shell, 260px sidebar panel, tabs inline in the top bar, hero bands two-column |
+| ≤ 1180px | View tabs move to a full-width scrollable row in the top bar |
+| ≤ 1100px | Sidebar becomes a focus-trapped drawer; workspace sheet fills the viewport without frame margins |
+| ≤ 900px | Hero/discovery bands stack with the illustration first; bento becomes one column; stat strip reflows |
+| ≤ 640px | Auth frame goes edge-to-edge, date chip hides, stat strip uses two columns, hero padding compresses |
+
+Verified with `documentElement.scrollWidth - clientWidth === 0` at 1440, 1180, 820 and 390px.
 
 ---
 
@@ -254,15 +292,22 @@ The drawer is exposed to assistive technology only while open (`visibility: hidd
 
 | Path | Responsibility |
 | --- | --- |
-| `frontend/src/styles/tokens.css` | All design tokens and legacy aliases |
-| `frontend/src/styles/base.css` | Reset, document typography, utilities (`.eyebrow`, `.muted`, `.sr-only`), reduced motion |
-| `frontend/src/styles/shell.css` | Application shell, sidebar, navigation, top bar, drawer |
-| `frontend/src/styles/components.css` | Buttons, badges, fields, segmented control, alerts, dialog, toast, states, page header |
-| `frontend/src/styles/pages.css` | Shared page patterns: intros, booking and reservation rows, schedules, timetable, metrics, admin tables |
-| `frontend/src/styles/auth.css` | Sign-in composition and status legend |
-| `frontend/src/styles/focus.css` | Keyboard focus contract, loaded after component styles |
-| `frontend/src/components/shell/AppShell.js` | Shell component (skip link, sidebar, drawer, top bar, alert, toast) |
-| `frontend/src/components/shell/navigation.js` | Navigation model, page metadata, role labels |
-| `frontend/src/components/AuthScreen.js` | Sign-in / account creation screen |
-| `frontend/src/components/ui/*` | Shared primitives, focus-trap hook, state screens, tests |
+| `frontend/src/styles/tokens.css` | Palette, atmosphere gradients, fonts, sizes, radii, shadows, motion, layers |
+| `frontend/src/styles/base.css` | Reset, canvas atmosphere, display typography, utilities, reduced motion |
+| `frontend/src/styles/shell.css` | Floating sidebar, top bar, view tabs track, drawer |
+| `frontend/src/styles/components.css` | Primitives: buttons, fields, badges, segmented, alerts, dialog, toast, states |
+| `frontend/src/styles/pages.css` | Shared operational patterns (booking rows, schedules, tables…) |
+| `frontend/src/styles/auth.css` | Sign-in composition and legend |
+| `frontend/src/styles/art-direction.css` | Expressive layer: hero/discovery bands, stat strip, pills, refinements |
+| `frontend/src/styles/focus.css` | Keyboard focus contract, loaded last |
+| `frontend/src/components/shell/AppShell.js` | Frame, navigation, view tabs, drawer, alerts, toast |
+| `frontend/src/components/shell/navigation.js` | Destinations, view tabs, page metadata, role labels |
+| `frontend/src/components/AuthScreen.js` | Sign-in / account creation |
+| `frontend/src/components/Monitor.js` | Overview hero, stat strip, disclosure, bento |
+| `frontend/src/components/CampusAvailability.js` | Search discovery header and evidence views |
+| `frontend/src/components/BookingWorkspace.js` | Book hero band, window badge, injectable search |
+| `frontend/src/components/PlanningWorkspace.js` | Plan hero band and advisory |
+| `frontend/src/components/ui/*` | Shared primitives and focus-trap hook |
+| `frontend/public/images/*.webp` | Original editorial illustrations |
+| `frontend/src/preview/*` | Development-only visual review harness (fixtures + shell), excluded from production builds |
 | `frontend/public/index.html` | Font loading, theme colour, metadata |
