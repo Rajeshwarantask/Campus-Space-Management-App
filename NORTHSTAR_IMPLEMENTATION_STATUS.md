@@ -10,20 +10,23 @@ This document records the actual repository state after the repository continuit
 | Base commit when the audit started | `a85384746bff7e759a0052962e679edd401221ed` — `docs: update northstar requirements and audit status` (matched `origin/feature/northstar-product-evolution` on clone) |
 | Teacher Workspace preservation commit | `1dc7db4e44558cccb99f08dc8bb8b69f875b9170` — `feat: add Teacher Workspace with shared Reservations component` |
 | Student Workspace reconstruction commit | `d1ab90659e3e0cb581f24c383322ee8fedc95d90` — `feat: restore Student Workspace and workspace coexistence tests` |
-| This status document | Added in the commit immediately after `d1ab906`; a file cannot contain its own commit hash. Run `git log -1` for the current `HEAD`. |
+| Phase 2, Stage 5 — HOD Workspace commit | `6fdf6a97c7cfbcd04c29500069ce18d917bbf2bd` — `feat: add HOD Workspace with department operations and read-only institution overview` |
+| This status document | Updated in the commit immediately after `6fdf6a9`; a file cannot contain its own commit hash. Run `git log -1` for the current `HEAD`. |
 | Local preservation branch | `snapshot/teacher-workspace-a853847` → `1dc7db4` |
-| GitHub synchronization | Not completed. Push/sync was refused: this session has no write access to `Rajeshwarantask/Campus-Space-Management-App`. All commits are local only. |
+| Remote-tracking base | `origin/feature/northstar-product-evolution` → `a853847` (the only commit reachable on the remote; every later commit is local only) |
+| GitHub synchronization | Not completed. Sync was refused again after Stage 5: this session has no write access to `Rajeshwarantask/Campus-Space-Management-App`. All commits after `a853847` are local only; a cumulative recovery archive was exported (section 13.14). |
 
 Local snapshot artifacts created before any recovery edits (VM-local only, not a durable backup):
 
 - `/tmp/northstar-snapshots/teacher-workspace-pre-recovery.tar.gz`
 - `/tmp/northstar-snapshots/teacher-workspace-snapshot.bundle`
 
-Exported recovery artifacts (generated from the committed state after this document was added):
+Exported recovery artifacts (reexported cumulatively after the HOD stage; verification in section 13.14, stored in this environment under `/vercel/share/artifacts/northstar-recovery/`):
 
-- `northstar-recovery.patch` — Git format-patch series `a853847..HEAD` (apply with `git am` on a checkout at `a853847`).
-- `northstar-recovery.bundle` — Git bundle containing the recovery commits (clone/fetch from it a checkout that already has `a853847`).
-- `northstar-source-snapshot.tar.gz` — working-tree source archive for manual recovery.
+- `northstar-recovery.patch` — Git format-patch series `a853847..HEAD` covering the Teacher, Student and HOD stages (apply with `git am` on a checkout at `a853847`).
+- `northstar-recovery.bundle` — Git bundle containing the full consolidated `feature/northstar-product-evolution` history (Teacher, Student and HOD workspaces included).
+- `northstar-source-snapshot.tar.gz` — complete working-tree source snapshot including the Student, Teacher and HOD workspaces, excluding Git metadata, dependencies, caches, build output and environment/secret files.
+- `northstar-recovery-stage5.zip` — the three files above in one downloadable archive.
 
 ## 2. Repository continuity investigation
 
@@ -61,7 +64,7 @@ Findings:
 | Phase 2, Stage 2 — Institution Dashboard | Present (pre-existing; verified) | Shared Monitor for Overview/Analytics with scoped filters and completeness/coverage explanations. |
 | Phase 2, Stage 3 — Student Workspace | Reconstructed in this stage | See sections 4–6. |
 | Phase 2, Stage 4 — Teacher Workspace | Preserved | See section 7. |
-| Phase 2, Stage 5 — HOD Dashboard | Not implemented (out of scope for this stage) | — |
+| Phase 2, Stage 5 — HOD Dashboard / HOD Workspace | Implemented (reusable; fail-closed access) | See section 13. Department identity requires an authoritative HOD-to-department assignment that the current schema does not provide, so the HOD Workspace is not reachable from navigation until that source exists. Every department-level view reports its unavailable state instead of substituting institution-wide data. |
 
 ### Stage 1 verification evidence (current source)
 
@@ -94,6 +97,7 @@ Findings:
 - Always for authenticated accounts: Overview, Book a room, Plan, Search resources, Classroom availability, Laboratory availability, Faculty availability, Student free time, My bookings, Timetable, Analytics.
 - Teacher Workspace: added only when `resolveFacultyIdentity` returns `verified` (authoritative faculty profile id === authenticated user id).
 - Student Workspace: added only when `studentWorkspaceAccess` allows it — verified account role `user`, not a verified faculty identity, not admin/event organizer/blocked. The route is also guarded in the render (`page === 'student' && studentAccess.allowed`).
+- HOD Workspace: added only when `hodWorkspaceAccess` allows it — verified account role plus a verified authoritative HOD-to-department assignment from `resolveHodIdentity`. No authoritative HOD assignment source exists in the checked-in schema, so in the live application the entry and the guarded route (`page === 'hod' && hodAccess.allowed`) stay closed for ordinary, verified faculty and admin accounts. HOD status is never inferred from role, email, display name, staff identifier or free-text department fields.
 - Admin-only: Academic management, Admin console, Room management, Users & permissions (unchanged; `role === 'admin'` from `current_role` RPC).
 
 Student Workspace (`frontend/src/components/StudentWorkspace.js`, areas defined in `domain/studentWorkspace.js`):
@@ -125,6 +129,9 @@ Other active workspaces (unchanged behaviour): Institution Dashboard (`Monitor`)
 - `hooks/useTermTimetable.js` — shared term timetable request lifecycle used by both Student and Teacher workspaces.
 - `components/shared/format.js` — shared date/time/room formatting used by Student and Teacher components (`components/teacher/format.js` re-exports it).
 - `components/CampusAvailability.js` — shared Search; new optional `initialContext.sectionId` focus support and a guard so “Continue to booking” renders only when a booking continuation handler is provided (Student Workspace discovery passes none).
+- `domain/hodWorkspace.js` — HOD identity resolution, department scope resolution, fail-closed access rule, department entries/metrics/overview, faculty and section rosters, department resource view, restricted reservation monitoring and the live department monitor snapshot.
+- `components/HodWorkspace.js`, `components/HodWorkspace.css` and `components/hod/*` — HOD Workspace shell plus Department Overview, Live Department Monitor, Faculty, Academic Sections, Rooms and Laboratories, Reservations, Academic Planning host and read-only Institution Overview.
+- `components/PlanningWorkspace.js` — optional booking-continuation guard: the “Continue to booking” and “Continue with …” handoffs render only when the host supplies an `onReserve` handler, so HOD planning is advisory-only while Teacher and shared planning keep their existing handoff.
 
 ## 6. Features recovered or reconstructed in this stage
 
@@ -177,7 +184,7 @@ Preserved in full, unchanged in behaviour:
 - No teacher-scoped or student-scoped section management policy exists; section information is read-only for both workspaces.
 - Student Workspace access relies on the existing `user` role; if a dedicated `student` role is later introduced by an authorized schema change, `studentWorkspaceAccess` will need updating with that approved role contract.
 - Attendance, grades, rosters and real-time physical occupancy are not implemented and are intentionally not displayed or fabricated.
-- HOD Dashboard (Phase 2, Stage 5) is intentionally not implemented in this stage.
+- HOD Workspace (Phase 2, Stage 5) is implemented as a reusable, fail-closed workspace, but it is not reachable in the live application until an authoritative department data model exists. Required, not yet present: an authoritative department registry; an HOD-to-department assignment for an authenticated account; faculty-to-department membership (an authoritative relationship, not the free-text `faculty_profiles.department`); a section-to-department relationship; room/laboratory ownership and sharing records; a department-scoped reservation access policy; institution-provisioned identities; and server-side role/permission enforcement for any department-scoped read or write. The checked-in schema only contains nullable free-text `department` columns on `academic_subjects` and `faculty_profiles` (the latter readable by administrators only under current RLS), with no department on `academic_sections` or `rooms` and no HOD role in the `user_roles` contract. See section 13.4.
 
 ## 10. Verification
 
@@ -207,12 +214,22 @@ Result: `Compiled successfully.` Output: `main.3d11c673.js` 154.84 kB gzip (+8.5
 - Authenticated Student Workspace, Teacher Workspace and admin screens were **not** browser-verified in this environment because no Supabase account credentials are available and the session intentionally does not fabricate authentication or sessions. Their UI flows are covered by the JSDOM component and App-level integration tests listed above.
 - Database behaviour was not verified live: per task constraints, no Supabase MCP connectivity retry was attempted and no schema changes were made. All data-access code reuses the existing services, RPCs and RLS-protected queries.
 
+### Stage 5 (HOD Workspace) verification
+
+- Command: `cd frontend && CI=true npx react-scripts --openssl-legacy-provider test --watchAll=false`
+- Test suites: **27 passed / 27 total**; Tests: **220 passed / 220 total**. Baseline before this stage: 25 suites / 188 tests. Added: `domain/hodWorkspace.test.js` (15 tests), `components/HodWorkspace.test.js` (14 tests), and 3 coexistence tests appended to `WorkspaceCoexistence.integration.test.js`. All pre-existing Teacher, Student, Institution, Reservations, Book, Search and Plan tests pass unchanged.
+- `git diff --check`: no whitespace errors (exit 0) immediately before the HOD commit.
+- Production build: `cd frontend && set -a && source /vercel/share/.env.project && set +a && CI=false npm run build` → `Compiled successfully.` Output: `main.849a1b3c.js` 179.03 kB gzip (+24.19 kB), `main.866723ec.css` 13.35 kB gzip (+1.16 kB). The tracked `frontend/build/asset-manifest.json` and `frontend/build/index.html` were restored to their committed versions after the build; build output is not part of the commit.
+- Browser verification: the HOD Workspace could not be browser-verified because reaching it requires an authenticated account with an authoritative HOD assignment, and this environment has no Supabase account credentials; no fabricated session was used. Its UI flows are covered by the JSDOM component tests and the App-level coexistence tests.
+- Database verification: not performed. Per stage constraints, no Supabase MCP connectivity attempt was made and no schema, RLS, grant, role-constraint or RPC change was introduced.
+
 ## 11. Git synchronization status
 
-- Local commits exist: `1dc7db4` (Teacher Workspace preservation) and `d1ab906` (Student Workspace reconstruction), followed by the commit that adds this document.
-- Synchronization to `origin/feature/northstar-product-evolution` was attempted through the available sync path and was refused: the session has no write access to `Rajeshwarantask/Campus-Space-Management-App`. No git push, force-push, remote change or credential workaround was attempted beyond that single normal sync call.
+- Local commits exist on `feature/northstar-product-evolution`: `1dc7db4` (Teacher Workspace preservation), `d1ab906` (Student Workspace reconstruction), `bcd2187` (implementation status manifest), `6fdf6a9` (HOD Workspace), followed by the commit that updates this document.
+- Remote-tracking `origin/feature/northstar-product-evolution` remains at `a853847`; no later commit exists on the remote.
+- Synchronization was attempted again after the HOD stage through the available sync path and was refused: the session has no write access to `Rajeshwarantask/Campus-Space-Management-App`. No git push, force-push, remote change or credential workaround was attempted beyond that single normal sync call.
 - Therefore: the changes are **committed locally but not pushed**; there is **no durable remote backup** at the time of writing.
-- Recoverable local snapshots exist in this VM (`/tmp/northstar-snapshots/…`, branch `snapshot/teacher-workspace-a853847`) and exported downloadable artifacts were generated (see section 1). These are recovery aids outside Git history, not remote backups.
+- Recoverable local snapshots exist in this VM (`/tmp/northstar-snapshots/…`, branch `snapshot/teacher-workspace-a853847`) and a cumulative recovery archive was exported after the HOD commit (section 13.14). These are recovery aids, not remote backups.
 - To persist the work: restore write access to the GitHub repository and push the local branch/commits, or apply the exported patch/bundle from a checkout that can push.
 
 ## 12. Remaining unresolved issues
@@ -222,4 +239,138 @@ Result: `Compiled successfully.` Output: `main.3d11c673.js` 154.84 kB gzip (+8.5
 3. Student Workspace relies on the ordinary `user` role because no `student` role exists in the current role constraint; a dedicated role would require an authorized backend change.
 4. Teacher Workspace profile fields (staff identifier, department) remain restricted by current RLS for non-admin accounts.
 5. Browser-level verification of authenticated screens and live database verification were not possible in this environment; JSDOM tests and the production build are the verification evidence.
-6. HOD Dashboard (Phase 2, Stage 5) remains unimplemented by design for this recovery stage.
+6. The HOD Workspace (Phase 2, Stage 5) is implemented but not reachable in the live application: the checked-in schema has no authoritative HOD-to-department assignment, department registry, faculty/section/room department relationships or department-scoped reservation access. Section 13.15 lists the dependencies needed for production-ready institutional access.
+7. The HOD Workspace could not be browser-verified with a real HOD session (no authoritative HOD account exists and no credentials were used or fabricated). Its behaviour is covered by JSDOM component and App-level coexistence tests.
+
+## 13. Phase 2, Stage 5 — HOD Workspace
+
+### 13.1 Repository continuity check (before any edit)
+
+- Branch `feature/northstar-product-evolution`, starting HEAD `bcd2187ad9b3b5dd41e5a007bad0ebde7593f5ef` (`docs: record Northstar implementation status and recovery state`), clean working tree (`git status --short --untracked-files=all` empty).
+- Verified present before editing: Student Workspace (`components/StudentWorkspace.js`, `components/student/*`, `domain/studentWorkspace.js`), Teacher Workspace (`components/TeacherWorkspace.js`, `components/teacher/*`), shared `components/Reservations.js`, Institution Dashboard (`components/Monitor.js`, `domain/monitor.js`), shared Book (`components/BookingWorkspace.js`), Search (`components/CampusAvailability.js`) and Plan (`components/PlanningWorkspace.js`).
+- Test baseline re-run: 25 suites / 188 tests passing. No recovery from an archive was required.
+
+### 13.2 Existing HOD-related functionality discovered
+
+No HOD role, HOD screen, department dashboard or department-scoped query existed. HOD-adjacent artifacts only: the `current_role` RPC role contract (`user`, `admin`, `event_organizer`, `blocked`); nullable free-text `department` columns on `academic_subjects` and `faculty_profiles`; the `faculty_directory` view (`id`, `display_name`); `timetable_entries_authenticated_read` (authenticated read); `loadRoomsWithCategory` and `RoomClassificationPanel` for classroom/laboratory category.
+
+### 13.3 HOD Workspace features implemented (reusable, fail-closed)
+
+- **Shell** — `components/HodWorkspace.js` with academic year/term context, campus clock, eight tabs (Department Overview, Live Department Monitor, Faculty, Academic Sections, Rooms and Laboratories, Reservations, Academic Planning, Institution Overview), and gate screens for unauthenticated, unverified and unavailable department scope.
+- **Identity and access** — `resolveHodIdentity({ userId, role, roleVerified, departmentAssignments, departments, academicData })` verifies exact account-id equality against an authoritative HOD assignment plus a complete department registry record; it fails closed on unverified role, `blocked`, missing/ambiguous assignment or missing registry record. `resolveDepartmentScope({ identity, departmentMembership })` builds the verified scope and per-relationship availability. `hodWorkspaceAccess({ role, roleVerified, identity })` allows the workspace only for a verified role and a verified assignment. `App.js` adds the nav entry and guarded `hod` route only when `hodAccess.allowed` is true. No live assignment source exists, so the live nav stays closed for ordinary, verified faculty and admin accounts (covered by coexistence tests).
+- **Department Overview** — department name, HOD identity, academic year/term, campus date/time, current period, department faculty/section/resource/assignment summaries with links to detailed views, restricted reservation summary, timetable completeness/data reliability, relationship status with the precise requirement for each unavailable relationship, labelled institution-wide panel, workspace boundaries.
+- **Live Department Monitor** — reuses the shared availability engine for current/selected-period monitoring: canonical period or custom interval or full day; department faculty rows (scheduled teaching, academically free, unknown, upcoming, assignments, drill-down to faculty timetable); academic section rows (scheduled/free/unknown periods, faculty, rooms, scope completeness, later periods); department rooms (academic/operational/reservation evidence, visible reservation records, closure evidence, filters for category, building, floor, academic availability, operational status, reservation status). Panels whose relationship is unavailable show a reason and never a substitute.
+- **Faculty** — department faculty directory from authorized directory records: name, staff identifier (or explicit "not available to your account"), department link marked unverified, assigned subjects, assigned sections (link to timetable), today's canonical-period schedule with teaching/free/unknown evidence, upcoming teaching, timetable completeness; search and activity filters; links to the faculty timetable and resource discovery. No provisioning/profile/assignment/activation controls are rendered.
+- **Academic Sections** — department sections from authoritative membership: year, term, year of study, section code/name, subjects, faculty, rooms, completeness badge, today's periods with current-period highlight, academically free and unknown period counts, upcoming periods, weekly schedule, timetable drill-down, room inspection. No rosters, student counts, attendance, performance or advisor data.
+- **Rooms and Laboratories** — department-oriented resource view using `departmentRoomsView` over existing inventory and `resourceAvailability`: inventory scope label (department-associated vs shared institution-wide), ownership classification, department academic usage, capacity/equipment/building/floor, current availability evidence with reasons and contradictions, day assignments, visible reservations and closures, filters (date, interval, category, building, floor, room, capacity, equipment, search, academic/operational status), timetable drill-down.
+- **Reservations** — `departmentReservationMonitoring` is always `restricted` today; the view explains what is permitted (owner-scoped My bookings, room-level evidence, shared availability search) and what is not (department registers, pending approvals, approval/cancel/override actions), linking to My bookings, Rooms and the monitor. No reservation is created, approved, modified or cancelled from the HOD Workspace.
+- **Academic Planning** — hosts the shared `PlanningWorkspace` for department activities; planning stays advisory and offers no booking handoff (the shared workspace now renders handoff buttons only when a host supplies `onReserve`). Canonical period identifiers in the shared planning engine are unchanged.
+- **Institution Overview** — read-only host for the existing `Monitor` (Overview and Analytics) with explicit institution-wide labelling; no admin controls, no cross-department actions; Monitor drill-downs route to existing shared screens.
+
+### 13.4 Department scope relationships — checked-in schema evidence vs status
+
+Checked-in schema evidence only; no live database inspection was performed.
+
+| Relationship | Checked-in evidence | Status |
+| --- | --- | --- |
+| Authoritative department registry | No `departments` table in any `supabase/migrations/*.sql` file | Unavailable |
+| HOD-to-department assignment | No HOD value in the observed role contract (`user`, `admin`, `event_organizer`, `blocked`); no assignment table | Unavailable |
+| Faculty-to-department membership | `faculty_profiles.department text` (nullable free text); RLS `faculty_profiles_admin_manage` makes `faculty_profiles` admin-only, so non-admins read `faculty_directory` (`id`, `display_name`) | Unavailable as an authoritative relationship; free text is never used for access control |
+| Section-to-department relationship | `academic_sections` has no department column (id, academic_year_id, term_id, code, name, year_of_study, is_active) | Unavailable |
+| Subject-to-department relationship | `academic_subjects.department text` (nullable free text, readable by authenticated users) | Not authoritative; not used to establish scope |
+| Room/laboratory ownership or sharing | `rooms` has `category` only; no department or sharing column | Unavailable |
+| Department-scoped reservation access | `bookings_owner_or_admin_read` policy (owner or admin); `booking_requests` owner-scoped; no department scope | Restricted |
+| Operational closures | `room_closures` rows visible to the account; no department relationship | Evidence only, within room availability |
+| Timetable entries / completeness | `timetable_entries`, `timetable_completeness` (institution and section scopes), `academic_periods`, `academic_years/terms` — no department field | Term/section scoped only |
+
+`resolveDepartmentScope` accepts a future authoritative `departmentMembership` feed (`facultyIds`, `sectionIds`, `roomIds`); tests inject such membership to exercise verified scope paths, and the live app passes none because no source exists.
+
+### 13.5 Department monitoring metrics and sources
+
+- Faculty count / with assignments today / teaching today / academically free today / availability unknown — `departmentFacultyMetrics` over `scope.members.facultyIds` and active term `timetable_entries`, using `personPeriodAvailability` with institution scope completeness.
+- Section count, complete/incomplete scopes, unresolved member sections — `departmentSectionMetrics` over `scope.members.sectionIds` via shared `sectionCatalog`.
+- Today's department assignments, faculty/sections/rooms involved — `departmentAssignmentsToday` over entries matched by department faculty **or** section membership (room membership is deliberately excluded so department academic usage is not conflated with ownership).
+- Department resources right now (count, classrooms, laboratories, academically available/scheduled/unknown, operationally restricted) — `departmentRoomMetrics` over `scope.members.roomIds` using `resourceAvailability` for the current campus minute (`campusCurrentInterval`).
+- Monitor metrics — `departmentMonitorSnapshot`: faculty academic status via `academicAvailability`/`personPeriodAvailability`; section status via section-scope completeness; rooms via `resourceAvailability` with `search_room_availability` results (`onReservationSearch`) and visible bookings/closures; summaries are computed on the filtered selection.
+- Timetable completeness — `timetableScopeStatus` (institution) and per-section scope status; free periods only for `complete`/`published` scopes.
+- Reservations — always restricted (no fabricated counts).
+
+### 13.6 Faculty and section capabilities
+
+Faculty roster (`departmentFacultyRoster`) uses `personDayTimetable` and `personScheduleSummary` per department faculty member; section roster (`departmentSectionRoster`) wraps `sectionCatalog` + `sectionDayTimetable`. Both are read-only; navigation opens the existing academic timetable view (`onOpenTimetable` with canonical `termId`, `dayOfWeek`, `facultyId`/`sectionId`/`roomId`) and shared resource discovery.
+
+### 13.7 Room and laboratory monitoring
+
+`departmentRoomsView` and the monitor's rooms panel distinguish: department-associated resources (only when authoritative `roomIds` exist), rooms used by department academic assignments (derived from department faculty/section timetable entries, explicitly labelled not department-owned), and the shared institution-wide inventory (when ownership is unavailable, clearly labelled). Reservation evidence uses visible booking records plus the existing `search_room_availability` RPC through `onReservationSearch`; "Available and unreserved" is only counted when the availability engine reports overall `free`.
+
+### 13.8 Reservation visibility and authorization boundaries
+
+- `departmentReservationMonitoring` always returns `restricted` with the missing server-side dependency; no department reservation rows or counts are fabricated.
+- The shared `Reservations` component is unchanged and keeps filtering by authenticated `userId`; the HOD Workspace only links to it.
+- `reserve_booking` remains authoritative; no HOD approval, cancellation, modification or override capability was added; no booking handoff exists from HOD planning; HOD status does not grant booking privileges (`bookingEligibility` still derives from verified role only).
+
+### 13.9 Read-only institution overview
+
+`components/hod/HodInstitutionOverview.js` renders the existing `Monitor` (Overview and Analytics switch handled by Monitor's own `onNavigate`), labelled read-only and institution-wide, with no admin navigation or controls. Drill-downs route to existing shared pages through `onNavigatePage`.
+
+### 13.10 Existing components and services reused
+
+`Monitor`, `PlanningWorkspace`, `Reservations` (preserved), `CampusAvailability`/`BookingWorkspace` remain the shared operations screens; shared engines `domain/availability.js`, `domain/roomAvailability.js`, `domain/resourceSearch.js`, `domain/bookingWindow.js`, `domain/timetable.js`, `domain/teacherWorkspace.js`, `domain/studentWorkspace.js` (`sectionCatalog`, `sectionDayTimetable`), `hooks/useTermTimetable.js`, `services/academicService.js` (`loadTermTimetableEntries`, `fetchAllRows`), `components/shared/format.js`, `AcademicTimetableView` (via existing timetable navigation).
+
+### 13.11 Features deliberately deferred
+
+Faculty account provisioning, profile management, department assignment, account activation/suspension; department-scoped reservation registers and HOD approval/cancel/override actions; section/timetable management; department ownership classification of rooms; student rosters/counts/attendance/performance/advisor data; utilisation percentages or physical occupancy; any schema migration, RLS/grant/role change or booking RPC change; any fabrication of departments, HOD accounts or institutional records.
+
+### 13.12 Exact files changed (HOD stage commit `6fdf6a9`)
+
+Added:
+
+- `frontend/src/domain/hodWorkspace.js`
+- `frontend/src/domain/hodWorkspace.test.js`
+- `frontend/src/components/HodWorkspace.js`
+- `frontend/src/components/HodWorkspace.css`
+- `frontend/src/components/HodWorkspace.test.js`
+- `frontend/src/components/hod/HodOverview.js`
+- `frontend/src/components/hod/HodMonitor.js`
+- `frontend/src/components/hod/HodFaculty.js`
+- `frontend/src/components/hod/HodSections.js`
+- `frontend/src/components/hod/HodResources.js`
+- `frontend/src/components/hod/HodReservations.js`
+- `frontend/src/components/hod/HodInstitutionOverview.js`
+
+Modified:
+
+- `frontend/src/App.js` — HOD imports, `hodSection` state, HOD identity/scope/access resolution, nav entry, guarded `hod` route, timetable context handler.
+- `frontend/src/components/PlanningWorkspace.js` — optional `onReserve` guard so advisory hosts render no booking handoff.
+- `frontend/src/WorkspaceCoexistence.integration.test.js` — 3 HOD coexistence tests.
+
+Status document (commit after `6fdf6a9`): `NORTHSTAR_IMPLEMENTATION_STATUS.md`.
+
+### 13.13 Verification summary
+
+- Automated tests: 27 suites / 220 tests passed (baseline 25 / 188; +2 suites, +32 tests: HOD domain 15, HOD component 14, coexistence +3).
+- Production build: `Compiled successfully.` (details in section 10, Stage 5 verification).
+- `git diff --check`: clean before the HOD commit and before this status commit.
+- Browser verification: not possible for the HOD Workspace (no HOD account/credentials; no fabricated session). Database verification: not performed (no Supabase MCP retry, no schema change).
+
+### 13.14 Git persistence and recovery archive
+
+- Local commit: `6fdf6a97c7cfbcd04c29500069ce18d917bbf2bd` — `feat: add HOD Workspace with department operations and read-only institution overview`; followed by this status-document commit. Working tree checked clean after committing.
+- Remote synchronization: refused — no write access to `Rajeshwarantask/Campus-Space-Management-App`. Remote `origin/feature/northstar-product-evolution` stays at `a853847`; remote persistence is **not** claimed.
+- Cumulative recovery archive exported from the final local HEAD (covers Teacher, Student and HOD stages, not only HOD changes):
+  - `northstar-recovery.patch` — `git format-patch a853847..HEAD` series for `git am` on a checkout at `a853847`.
+  - `northstar-recovery.bundle` — full `feature/northstar-product-evolution` history bundle (`git bundle verify` passed; clone/fetch restores all four local commits).
+  - `northstar-source-snapshot.tar.gz` — source snapshot including the Student, Teacher and HOD workspaces; excludes `.git`, `node_modules`, `frontend/build`, caches and all `.env*` files.
+  - `northstar-recovery-stage5.zip` — the three files above in one archive.
+  Stored under `/vercel/share/artifacts/northstar-recovery/` and shown to the user as downloadable artifacts. Archive readability was verified (bundle verify, patch subject check, tar listing and secret-file exclusion check).
+
+### 13.15 Remaining dependencies for production-ready institutional access
+
+1. Authoritative department registry (stable department IDs and names).
+2. Server-managed HOD-to-department assignment linked to the authenticated account ID (plus a sanctioned way for the role contract to express HOD, without remapping existing roles).
+3. Authoritative faculty-to-department membership readable under RLS (replacing free-text `faculty_profiles.department`).
+4. Department reference on academic sections (and, if needed, subjects).
+5. Room/laboratory ownership and sharing records.
+6. A server-side department-scoped reservation access policy or read model.
+7. Institution-provisioned faculty identities managed by administrators.
+8. Server-side role and permission enforcement (RLS/RPC) for every department-scoped read or write; frontend filtering must never be the enforcement boundary.
