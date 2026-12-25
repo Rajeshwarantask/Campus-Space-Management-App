@@ -31,15 +31,13 @@ export function AuthScreen({ mode, setMode, form, setForm, onSubmit, busy, error
               <em>in full light.</em>
             </h1>
             <p>
-              Find space, reserve it with confidence and read academic schedules and campus operations
-              in one composed view.
+              Academic schedules, reservations and availability in one composed view.
             </p>
           </div>
 
           <div className="auth-editorial-foot">
             <section className="auth-legend" aria-labelledby="auth-legend-title">
-              <h2 id="auth-legend-title">How Northstar reads a room</h2>
-              <p>Three separate signals. None of them is guessed.</p>
+              <h2 id="auth-legend-title">Reading a room</h2>
               <dl>
                 <div>
                   <dt>
@@ -147,8 +145,7 @@ export function AuthScreen({ mode, setMode, form, setForm, onSubmit, busy, error
           </div>
 
           <p className="auth-note">
-            Access follows your campus identity. Northstar shows only the rooms, schedules and
-            reservations your account is permitted to read.
+            Access follows your campus identity.
           </p>
         </section>
       </div>

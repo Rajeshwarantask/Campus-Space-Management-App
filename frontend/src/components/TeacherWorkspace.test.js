@@ -236,7 +236,7 @@ test('timetable rooms open Find Resources with the selected room, date and canon
   const daily = await screen.findByLabelText('Daily teaching timetable');
   fireEvent.click(within(daily).getByRole('button', { name: 'A101 · Lecture Hall' }));
   expect(first.input.onScheduleQuery).toHaveBeenCalledWith('t1', 1);
-  expect(await screen.findByRole('heading', { name: 'Find the right campus resource.' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
   await screen.findByText(/Academic availability: occupied/i);
   expect(screen.getByLabelText('Room').value).toBe('r1');
   first.unmount();
@@ -266,7 +266,7 @@ test('find resources reuses shared search evidence and hands off the selected ro
   fireEvent.click(continueButtons[0]);
   expect(input.onReserve).not.toHaveBeenCalled();
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Book a resource' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Laboratories' })).toBeInTheDocument();
   expect(screen.getByText(/Faculty status does not grant booking permission/i)).toBeInTheDocument();
   expect(screen.getByText(/Room selected in search: L201 · Science Lab/i)).toBeInTheDocument();
   const reserveButton = await screen.findByRole('button', { name: 'Reserve this room' });
@@ -283,10 +283,10 @@ test('book resources stays unavailable when booking eligibility cannot be verifi
   const { input } = renderWorkspace({ section: 'book', roleVerified: false });
   expect(screen.getByRole('heading', { name: 'Reservation submission unavailable' })).toBeInTheDocument();
   expect(screen.getByText(/account role could not be verified/i)).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Book a resource' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Classrooms' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Reserve this room' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Inspect availability in Find Resources' }));
-  expect(screen.getByRole('heading', { name: 'Find the right campus resource.' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Explore' })).toBeInTheDocument();
   await screen.findByText(/Academic availability: occupied/i);
   expect(input.onReserve).not.toHaveBeenCalled();
 });
@@ -295,19 +295,19 @@ test('blocked accounts cannot access booking submission while faculty identity s
   renderWorkspace({ section: 'book', role: 'blocked', roleVerified: true });
   expect(await screen.findByRole('heading', { name: 'Reservation submission unavailable' })).toBeInTheDocument();
   expect(screen.getByText(/not permitted to submit reservations/i)).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Book a resource' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Classrooms' })).not.toBeInTheDocument();
 });
 
 test('eligible roles render the shared booking workspace inside the teacher experience', async () => {
   renderWorkspace({ section: 'book' });
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
-  expect(await screen.findByRole('heading', { name: 'Book a resource' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Classrooms' })).toBeInTheDocument();
   expect(await screen.findByRole('button', { name: 'Reserve this room' })).toBeInTheDocument();
 });
 
 test('my reservations reuses personal management and only lists owned reservations', async () => {
   const { input } = renderWorkspace({ section: 'reservations' });
-  expect(await screen.findByRole('heading', { name: 'Your reservations.' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
   expect(screen.getByText('Algorithms review')).toBeInTheDocument();
   expect(screen.getByText('Workshop request')).toBeInTheDocument();
   expect(screen.queryByText('Another user private meeting')).not.toBeInTheDocument();
@@ -324,7 +324,7 @@ test('academic planning reuses the shared plan workspace and hands off canonical
   expect(screen.getAllByText(/Planning is advisory/i).length).toBeGreaterThan(0);
   fireEvent.change(screen.getByLabelText('Start period'), { target: { value: '1' } });
   fireEvent.change(screen.getByLabelText('End period'), { target: { value: '1' } });
-  fireEvent.click(screen.getByRole('button', { name: /Evaluate options/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Find options/i }));
   const continueButton = await screen.findByRole('button', { name: 'Continue to booking' });
   expect(input.onReserve).not.toHaveBeenCalled();
   expect(supabase.rpc.mock.calls.some(([name]) => name === 'reserve_booking')).toBe(false);
@@ -389,7 +389,7 @@ test('navigates between all seven teacher workspace areas using the shared shell
   fireEvent.click(screen.getByRole('tab', { name: 'Book Resources' }));
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'My Reservations' }));
-  expect(await screen.findByRole('heading', { name: 'Your reservations.' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'My Sections' }));
   expect(await screen.findByRole('heading', { name: 'Sections you teach.' })).toBeInTheDocument();
   expect(input.onNavigatePage).not.toHaveBeenCalled();

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import TimetableImport from './TimetableImport';
 import { explainAcademicError, validateDateRange, validatePeriod, validateSection, validateSubject, validateTimetableEntry } from '../domain/academic';
+import { PageHead } from './ui';
 import './AcademicManagement.css';
 
 const tabs = [
@@ -214,13 +215,13 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
 
   if (!available) {
     return <section className="page-content academic-management">
-      <div className="page-intro"><div><p className="eyebrow">CAMPUS OPERATIONS / ACADEMICS</p><h2>Academic management.</h2><p>Configure the academic calendar and enter scheduled classes without creating a second timetable.</p></div><span className="pill">ADMIN ONLY</span></div>
+      <PageHead title="Academics" actions={<span className="pill">Admin only</span>} />
       <div className="academic-schema-state" role="status"><span className="academic-state-icon">!</span><div><strong>{schemaMissing ? 'Academic database migration required' : 'Academic data is unavailable'}</strong><p>{schemaError || 'The academic schema could not be read. No academic records have been created or changed.'}</p><small>{schemaMissing ? 'Deploy the academic database migration before using these administration forms.' : 'Check database permissions and retry before using these administration forms.'}</small></div></div>
     </section>;
   }
 
   return <section className="page-content academic-management">
-    <div className="page-intro"><div><p className="eyebrow">CAMPUS OPERATIONS / ACADEMICS</p><h2>Academic management.</h2><p>One source of truth for terms, sections, subjects, faculty, periods, scheduled classes, and completeness.</p></div><span className="pill mint">ADMIN ONLY</span></div>
+    <PageHead title="Academics" actions={<span className="pill mint">Admin only</span>} />
     {schemaError && <div className="academic-inline-error" role="alert">{schemaError} Some lists may be incomplete; retry before making changes.</div>}
     <div className="academic-summary">
       <div><span>Academic years</span><strong>{years.length}</strong></div>
@@ -365,15 +366,14 @@ function RoomClassificationPanel({ rooms, available, schemaError, onRefresh }) {
   return <section className="academic-card room-classification-panel">
     <CardHeading eyebrow="ACADEMIC SPACE TYPES" title="Room classification" />
     {!available ? <div className="academic-schema-state compact" role="status"><div><strong>Room classification is unavailable.</strong><p>{schemaError || 'Existing rooms are unchanged. Room names are never used to guess classroom or laboratory type.'}</p></div></div> : <>
-      <p className="academic-helper">Choose a category from verified room information. Unclassified rooms remain visible here and are excluded from classroom/laboratory availability filters.</p>
       {error && <div className="academic-inline-error" role="alert">{error}</div>}
       <div className="academic-record-list">{rooms.map((room) => <article className="academic-record" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building} · {room.capacity} seats · {room.operational_status || (room.is_active === false ? 'Inactive' : 'Operational')}</p>{!room.category && <StatusBadge status="unclassified" />}</div><label className="room-category-select"><span className="sr-only">Classify {room.code}</span><select value={room.category || ''} disabled={savingRoom === room.id} onChange={(event) => setCategory(room, event.target.value)}><option value="">Unclassified</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option></select></label></article>)}</div>
     </>}
   </section>;
 }
 
-function CardHeading({ eyebrow, title }) {
-  return <div className="academic-card-heading"><p className="eyebrow">{eyebrow}</p><h3>{title}</h3></div>;
+function CardHeading({ title }) {
+  return <div className="academic-card-heading"><h3>{title}</h3></div>;
 }
 
 function FormActions({ busy, editing, onCancel, label, submitText }) {
@@ -418,10 +418,10 @@ function AcademicTimetableView({ rooms, bookings, entries = [], academicData = {
   const visibleBookings = bookings.filter((booking) => ['confirmed', 'checked_in'].includes(booking.status)).slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
 
   return <section className="page-content academic-management">
-    <div className="page-intro"><div><p className="eyebrow">CONFLICT-AWARE PLANNING</p><h2>Weekly timetable.</h2><p>One term-specific view of scheduled classes from the same records used for availability.</p></div>{term && <StatusBadge status={scopeStatus || 'not_configured'} />}</div>
+    <PageHead title="Weekly timetable" meta={term?.name} actions={term ? <StatusBadge status={scopeStatus || 'not_configured'} /> : null} />
     {!academicSchema.available ? <div className="academic-schema-state" role="status"><div><strong>{academicSchema.schemaMissing ? 'Academic timetable migration required' : 'Academic timetable is unavailable'}</strong><p>{academicSchema.error || 'No academic-term schedule is available. Empty rows are not treated as free.'}</p></div></div> : <>
       <div className="academic-heading-row academic-timetable-filters"><label className="compact-select">Academic term<select value={termId} onChange={(event) => { setTermSelection(event.target.value); setSectionSelection(''); if (event.target.value && onScheduleQuery) onScheduleQuery(event.target.value, Number(daySelection)); }}><option value="">Choose term</option>{terms.map((item) => <option key={item.id} value={item.id}>{years.find((year) => year.id === item.academic_year_id)?.name || 'Academic year'} · {item.name}</option>)}</select></label><label className="compact-select">Loaded day<select value={daySelection} onChange={(event) => { setDaySelection(Number(event.target.value)); if (termId && onScheduleQuery) onScheduleQuery(termId, Number(event.target.value)); }}>{weekdays.map(([day, label]) => <option key={day} value={day}>{label}</option>)}</select></label><label className="compact-select">Section<select value={sectionId} onChange={(event) => setSectionSelection(event.target.value)}><option value="">All sections</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label><label className="compact-select">Room<select value={roomSelection} onChange={(event) => setRoomSelection(event.target.value)}><option value="">All rooms</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label><label className="compact-select">Faculty<select value={facultySelection} onChange={(event) => setFacultySelection(event.target.value)}><option value="">All faculty</option>{profiles.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label></div>
-      {!term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <><div className="availability-notice" role="status">{timetableLoading ? 'Loading the selected day. ' : academicSchema.timetableError ? 'The selected timetable could not be loaded. ' : 'Only the selected day is loaded; other days are not interpreted as empty. '}{isComplete ? `Completeness: ${scopeStatus}.` : 'Completeness has not been confirmed for this scope. Empty cells are marked unknown, not free.'}</div><div className="academic-grid-wrap"><div className="academic-grid"><div className="academic-grid-head">Period</div>{weekdays.map(([, label]) => <div className="academic-grid-head" key={label}>{label.slice(0, 3)}</div>)}{termPeriods.map((period) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{weekdays.map(([day]) => {
+      {!term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <><div className="availability-notice" role="status">{timetableLoading ? 'Loading the selected day.' : academicSchema.timetableError ? 'The selected timetable could not be loaded.' : 'Only the selected day is loaded; other days are unknown, not empty.'} {isComplete ? `Completeness: ${scopeStatus}.` : 'Completeness has not been confirmed; empty cells are unknown.'}</div><div className="academic-grid-wrap"><div className="academic-grid"><div className="academic-grid-head">Period</div>{weekdays.map(([, label]) => <div className="academic-grid-head" key={label}>{label.slice(0, 3)}</div>)}{termPeriods.map((period) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{weekdays.map(([day]) => {
         const dayLoaded = !timetableLoading && !academicSchema.timetableError && !academicSchema.academicDataError && Boolean(timetableSelection && timetableSelection.termId === termId && Number(timetableSelection.dayOfWeek) === day && Number(daySelection) === day);
         const entry = dayLoaded && termEntries.find((item) => Number(item.day_of_week) === day && item.academic_period_id === period.id && (!sectionId || item.section_id === sectionId) && (!roomSelection || item.room_id === roomSelection) && (!facultySelection || item.faculty_id === facultySelection));
         const room = entry && rooms.find((item) => item.id === entry.room_id);
