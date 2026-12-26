@@ -143,7 +143,7 @@ export default function StudentWorkspace({
   return <section className="page-content student-workspace">
     <div className="student-masthead">
       <div>
-        <p className="eyebrow">STUDENT WORKSPACE{term ? ` · ${yearName ? `${yearName} · ` : ''}${term.name}` : ''}</p>
+        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
         <h2>{heading}</h2>
         <p>{session?.user?.email ? `${session.user.email} · ` : ''}{subtitle}</p>
       </div>

@@ -1,15 +1,63 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Dialog } from './ui';
+import { resolveStudentIdentity } from '../domain/studentWorkspace';
+import { roleLabel } from './shell/navigation';
+import './PersonalTools.css';
 
 const labels = { note: 'Notes', reminder: 'Reminders', profile: 'Profile' };
-const empty = { body: '', due_at: '' };
+const empty = { body: '', start: '', end: '' };
+
+// Keep private fields in the existing owner-only row. Older profiles contain plain text.
+const profilePrefix = 'northstar-profile-v1:';
+function readProfile(row) {
+  if (row.body.startsWith(profilePrefix)) {
+    try {
+      const { contact, office, bio } = JSON.parse(row.body.slice(profilePrefix.length));
+      if ([contact, office, bio].every(value => typeof value === 'string')) {
+        return { ...row, contact, office, body: bio };
+      }
+    } catch { /* Preserve legacy text verbatim. */ }
+  }
+  return row;
+}
+
+function profileBody(item) {
+  const contact = item.contact?.trim() || '';
+  const office = item.office?.trim() || '';
+  const bio = item.body.trim();
+  return contact || office ? profilePrefix + JSON.stringify({ contact, office, bio }) : bio;
+}
 function localDate(value) {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-export default function PersonalTools({ account, kind, onClose }) {
+function ProfileCard({ account, academicData, academicSchema }) {
+  const student = account.role === 'student';
+  const identity = student && resolveStudentIdentity({ userId: account.id, academicData, academicSchema });
+  const term = academicData.terms?.find(item => item.status === 'active');
+  const sections = (academicData.sections || []).filter(section =>
+    identity?.sectionIds?.includes(section.id) && section.is_active !== false && section.term_id === term?.id);
+  const cohort = identity?.status === 'verified' && academicData.cohorts?.find(item =>
+    item.id === academicData.studentProfile?.admission_cohort_id);
+  const programme = academicData.programmes?.find(item => item.id === cohort?.programme_id);
+  const department = academicData.departments?.find(item => item.id === (programme?.department_id || account.departmentId));
+  const facts = [
+    ['Email', account.email], ['Role', roleLabel(account.role)],
+    ['Department', department?.name], ['Programme', programme?.name], ['Term', term?.name],
+    ['Year of study', student && ([...new Set(sections.map(item => item.year_of_study).filter(Boolean))].join(', ') || 'Unavailable')],
+    ['Section', student && (sections.map(item => item.code || item.name).filter(Boolean).join(', ') || 'Not linked')],
+    ['Staff ID', !student && account.identifier],
+  ];
+  return <section className="personal-card profile-facts">
+    <h2>Campus details</h2>
+    <dl>{facts.filter(([, value]) => value).map(([label, value]) =>
+      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  </section>;
+}
+
+export default function PersonalTools({ account, kind, academicData = {}, academicSchema = {} }) {
+  const [name, setName] = useState(account.name || '');
   const [items, setItems] = useState(null);
   const [draft, setDraft] = useState(empty);
   const [feedback, setFeedback] = useState('');
@@ -28,7 +76,7 @@ export default function PersonalTools({ account, kind, onClose }) {
         if (error) throw error;
         if (!active) return;
         setItems(data);
-        if (profile && data.length) setDraft(data[0]);
+        if (profile && data.length) setDraft(readProfile(data[0]));
       } catch {
         if (active) setFeedback('Could not load private information.');
       }
@@ -38,15 +86,44 @@ export default function PersonalTools({ account, kind, onClose }) {
   }, [account.id, kind, profile, retry]);
 
   async function change(action, item) {
+    let nameSaved = false;
+    const body = profile ? profileBody(item) : item.body.trim();
+    if (body.length > 4000) {
+      setFeedback('Shorten your profile details before saving.');
+      return;
+    }
+    if (action === 'save' && item.end && (!item.start || item.end < item.start.slice(0, 10))) {
+      setFeedback('Choose a start date on or before the end date.');
+      return;
+    }
     setBusy(true);
     setFeedback('');
     try {
+      if (profile) {
+        if (name.trim() !== account.name) {
+          const { error } = await supabase.auth.updateUser({ data: { display_name: name.trim() } });
+          if (error) throw error;
+          nameSaved = true;
+        }
+        if (body === (items[0]?.body || '')) {
+          setFeedback('Saved.');
+          return;
+        }
+        if (!body) action = 'delete';
+      }
       const table = supabase.from('personal_items');
       let query;
       if (action === 'delete') query = table.delete();
       else if (action === 'toggle') query = table.update({ done: !item.done });
       else {
-        const fields = { body: item.body.trim(), due_at: reminder ? new Date(item.due_at).toISOString() : null };
+        const fields = { body };
+        if (!profile && (item.start || item.starts_at || item.end_date)) {
+          fields.starts_at = item.start ? new Date(item.start).toISOString() : null;
+          fields.end_date = item.end || null;
+          if (reminder) {
+            fields.due_at = item.end ? new Date(item.end + 'T23:59:59.999').toISOString() : fields.starts_at;
+          }
+        }
         query = item.id ? table.update(fields) : table.insert({ ...fields, kind });
       }
       if (item.id) query = query.eq('id', item.id).eq('owner_id', account.id).eq('kind', kind);
@@ -54,37 +131,64 @@ export default function PersonalTools({ account, kind, onClose }) {
       if (error || !data) throw error;
       const rest = items.filter(row => row.id !== data.id);
       setItems(action === 'delete' ? rest : [data, ...rest]);
-      if (action === 'save' || (action === 'delete' && draft.id === data.id)) setDraft(profile ? data : empty);
-      setFeedback(action === 'delete' ? 'Deleted.' : 'Saved.');
+      if (action === 'save' || (action === 'delete' && draft.id === data.id)) setDraft(profile && action !== 'delete' ? readProfile(data) : empty);
+      setFeedback(!profile && action === 'delete' ? 'Deleted.' : 'Saved.');
     } catch {
-      setFeedback('Change not saved. Verify your connection and try again.');
+      setFeedback(nameSaved ? 'Name saved. Retry saving your personal details.' : 'Change not saved. Verify your connection and try again.');
     } finally {
       setBusy(false);
     }
   }
 
   const rows = reminder && items ? [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(a.due_at) - Date.parse(b.due_at)) : items;
-  return <Dialog eyebrow="Private to you" title={labels[kind]} onClose={onClose}>
-    {profile && <p><strong>{account.name}</strong> · {account.role}<br />{account.identifier} {account.email}</p>}
+  return <section className="page-content personal-page">
+    <div className="personal-layout">
+    {profile && <ProfileCard account={account} academicData={academicData} academicSchema={academicSchema} />}
+    <section className="personal-card">
+    <h2>{profile ? 'Edit profile' : draft.id ? 'Edit ' + kind : 'New ' + kind}</h2>
     <div role="status">{feedback || (!items && 'Loading…')}</div>
     {!items && feedback && <button className="secondary-button" onClick={() => setRetry(retry + 1)}>Retry</button>}
     {items && <form className="personal-editor" onSubmit={event => { event.preventDefault(); change('save', draft); }}>
-      <label>{profile ? 'Personal details · contact, office or bio' : reminder ? 'Reminder' : 'Note'}
-        <textarea required maxLength={4000} rows={3} value={draft.body}
+      {profile && <label>Display name<input required autoComplete="name" maxLength={100}
+        value={name} onChange={event => setName(event.target.value)} /></label>}
+      {profile && <>
+        <label>Contact<input type="tel" autoComplete="tel" maxLength={60} value={draft.contact || ''}
+          onChange={event => setDraft({ ...draft, contact: event.target.value })} /></label>
+        <label>Office or location<input maxLength={120} value={draft.office || ''}
+          onChange={event => setDraft({ ...draft, office: event.target.value })} /></label>
+      </>}
+      <label>{profile ? 'Bio' : reminder ? 'Reminder' : 'Note'}
+        <textarea required={!profile} maxLength={4000} rows={profile ? 3 : 5} value={draft.body}
           onChange={event => setDraft({ ...draft, body: event.target.value })} />
       </label>
-      {reminder && <label>Due in your local time<input type="datetime-local" required value={draft.due_at}
-        onChange={event => setDraft({ ...draft, due_at: event.target.value })} /></label>}
-      <div><button className="primary-button" disabled={busy || !draft.body.trim()}>Save {kind}</button>
+      {!profile && <div className="personal-dates">
+        <label>Start date<input type="datetime-local" required={reminder || !!draft.end} value={draft.start}
+          onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
+        <label>End date<input type="date" min={draft.start.slice(0, 10)} value={draft.end}
+          onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
+      </div>}
+      <div><button className="primary-button" disabled={busy || !(profile ? name : draft.body).trim()}>Save {kind}</button>
         {draft.id && !profile && <button type="button" className="text-button" onClick={() => setDraft(empty)}>Cancel edit</button>}</div>
     </form>}
-    {!profile && rows && !rows.length && <p>No {labels[kind].toLowerCase()} yet.</p>}
-    {!profile && rows?.map(item => <article key={item.id} className="personal-item">
-      {reminder && <strong>{item.done ? 'Completed' : Date.parse(item.due_at) < Date.now() ? 'Overdue' : 'Upcoming'} · {new Date(item.due_at).toLocaleString()}</strong>}
+    </section>
+    {!profile && <section className="personal-card personal-results">
+    <h2>{reminder ? 'Your reminders' : 'Your notes'}</h2>
+    <div className="personal-list">
+    {rows && !rows.length && <p>No {labels[kind].toLowerCase()} yet.</p>}
+    {rows?.map(item => <article key={item.id} className="personal-item">
+      {reminder && <strong>{item.done ? 'Completed' : Date.parse(item.due_at) < Date.now() ? 'Overdue'
+        : Date.parse(item.starts_at) <= Date.now() ? 'In progress' : 'Upcoming'}</strong>}
+      {(item.starts_at || item.due_at) && <div className="personal-period">
+        {new Date(item.starts_at || item.due_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+        {item.end_date && ' – ' + new Date(item.end_date + 'T12:00').toLocaleDateString(undefined, { dateStyle: 'medium' })}
+      </div>}
       <p>{item.body}</p>
       {reminder && <button disabled={busy} className="text-button" onClick={() => change('toggle', item)}>{item.done ? 'Reopen' : 'Complete'}</button>}
-      <button disabled={busy} className="text-button" onClick={() => setDraft({ ...item, due_at: reminder ? localDate(item.due_at) : '' })}>Edit</button>
+      <button disabled={busy} className="text-button" onClick={() => setDraft({ ...item, start: item.starts_at || item.due_at ? localDate(item.starts_at || item.due_at) : '', end: item.end_date || '' })}>Edit</button>
       <button disabled={busy} className="cancel-button" onClick={() => change('delete', item)}>Delete</button>
     </article>)}
-  </Dialog>;
+    </div>
+    </section>}
+    </div>
+  </section>;
 }

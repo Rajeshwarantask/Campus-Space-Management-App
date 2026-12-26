@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import CampusAvailability from './CampusAvailability';
 import BookingWorkspace from './BookingWorkspace';
-import PlanningWorkspace from './PlanningWorkspace';
 import Reservations from './Reservations';
 import TeacherOverview from './teacher/TeacherOverview';
 import TeacherTimetable from './teacher/TeacherTimetable';
@@ -25,7 +24,6 @@ const AREAS = [
   ['find', 'Find Resources'],
   ['book', 'Book Resources'],
   ['reservations', 'My Reservations'],
-  ['planning', 'Academic Planning'],
   ['sections', 'My Sections'],
 ];
 
@@ -39,7 +37,7 @@ export default function TeacherWorkspace({
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   mode = 'normal', setMode, safeTimeZone, getBookingWindowStatus,
   section: controlledSection, onSectionChange,
-  onScheduleQuery, onPlanningSearch, onReservationSearch, onReserve, onCancel, onCheckIn, onRefresh, onBookingsRefresh,
+  onScheduleQuery, onReservationSearch, onReserve, onCancel, onCheckIn, onRefresh, onBookingsRefresh,
   onNavigatePage, onOpenSectionTimetable,
 }) {
   const userId = session?.user?.id || '';
@@ -176,7 +174,6 @@ export default function TeacherWorkspace({
         <p className="teacher-gate-note">Faculty access requires an institution administrator to link your sign-in to a faculty profile. Booking stays limited by your role and the database authorization.</p>
         <div className="teacher-gate-actions">
           {onNavigatePage && <button type="button" className="secondary-button" onClick={() => onNavigatePage('rooms')}>Search campus resources</button>}
-          {onNavigatePage && <button type="button" className="secondary-button" onClick={() => onNavigatePage('plan')}>Open planning</button>}
           {onRefresh && <button type="button" className="primary-button" onClick={onRefresh}>Refresh account data</button>}
         </div>
       </div>
@@ -197,7 +194,7 @@ export default function TeacherWorkspace({
   return <section className="page-content teacher-workspace">
     <div className="teacher-masthead">
       <div>
-        <p className="eyebrow">TEACHER WORKSPACE{term ? ` · ${yearName ? `${yearName} · ` : ''}${term.name}` : ''}</p>
+        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
         <h2>{resolvedIdentity.displayName}</h2>
         <p>{fieldSummary}</p>
       </div>
@@ -343,25 +340,6 @@ export default function TeacherWorkspace({
         onCancel={onCancel}
         onCheckIn={onCheckIn}
       />}
-      {area === 'planning' && <div className="teacher-planning">
-        <div className="teacher-section-head">
-          <div>
-            <p className="eyebrow">ACADEMIC PLANNING</p>
-            <h2>Plan before you book.</h2>
-            <p>Planning is advisory and never creates a reservation.</p>
-          </div>
-        </div>
-        <PlanningWorkspace
-          rooms={allRooms}
-          bookings={activeBookings}
-          closures={closures}
-          academicData={academicData}
-          academicSchema={academicSchema}
-          timeZone={timeZone}
-          onReservationSearch={onPlanningSearch || onReservationSearch}
-          onReserve={handoffToBooking}
-        />
-      </div>}
       {area === 'sections' && <TeacherSections
         academicData={academicData}
         identity={resolvedIdentity}

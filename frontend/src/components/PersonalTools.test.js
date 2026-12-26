@@ -31,3 +31,70 @@ test('personal notes use the signed-in owner and reflect only confirmed changes'
   expect(await screen.findByText('Deleted.')).toBeInTheDocument();
   expect(screen.queryByText('Edit')).toBeNull();
 });
+
+test('profile shows the signed-in student’s active section and edits private details separately from the name', async () => {
+  const row = { id: 'p', kind: 'profile', body: 'Existing bio' };
+  const query = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn().mockResolvedValue({ data: [row] }),
+    update: jest.fn().mockReturnThis(), single: jest.fn(async () => ({ data: { ...row, ...query.update.mock.calls[0][0] } })),
+  };
+  jest.spyOn(supabase, 'from').mockReturnValue(query);
+  const update = jest.spyOn(supabase.auth, 'updateUser').mockResolvedValue({ error: null });
+  render(<PersonalTools kind="profile" account={{ id: 'u', name: 'Student', role: 'student' }}
+    academicSchema={{ available: true }} academicData={{
+      terms: [{ id: 'term', status: 'active' }], studentProfile: { id: 'u' },
+      studentEnrollments: [{ student_id: 'u', section_id: 'a' }, { student_id: 'other', section_id: 'b' }],
+      sections: [{ id: 'a', term_id: 'term', code: 'IT-A', year_of_study: 2 }, { id: 'b', term_id: 'term', code: 'IT-B' }],
+    }} />);
+  expect(await screen.findByLabelText('Bio')).toHaveValue('Existing bio');
+  expect(screen.getByText('IT-A')).toBeVisible();
+  expect(screen.getByText('2')).toBeVisible();
+  expect(screen.queryByText('IT-B')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Alex' } });
+  fireEvent.change(screen.getByLabelText('Office or location'), { target: { value: 'East wing' } });
+  fireEvent.click(screen.getByText('Save profile'));
+  expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  expect(update).toHaveBeenCalledWith({ data: { display_name: 'Alex' } });
+  expect(query.update.mock.calls[0][0].body).toContain('East wing');
+  expect(screen.getByLabelText('Bio')).toHaveValue('Existing bio');
+});
+
+test.each(['note', 'reminder'])('%s saves and edits a local date range', async kind => {
+  const start = '2027-01-08T09:00';
+  const end = '2027-01-10';
+  const query = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn().mockResolvedValue({ data: [] }),
+    insert: jest.fn().mockReturnThis(),
+    single: jest.fn(async () => ({ data: { id: '1', ...query.insert.mock.calls[0][0] } })),
+  };
+  jest.spyOn(supabase, 'from').mockReturnValue(query);
+  render(<PersonalTools kind={kind} account={{ id: 'owner' }} />);
+  fireEvent.change(await screen.findByLabelText(/^(Note|Reminder)$/), { target: { value: 'Lab keys' } });
+  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: start } });
+  const finish = screen.getByLabelText('End date');
+  fireEvent.change(finish, { target: { value: '2027-01-07' } });
+  expect(finish.validity.rangeUnderflow).toBe(true);
+  fireEvent.change(finish, { target: { value: end } });
+  fireEvent.click(screen.getByText('Save ' + kind));
+  fireEvent.click(await screen.findByText('Edit'));
+  expect(query.insert).toHaveBeenCalledWith({
+    body: 'Lab keys', kind, starts_at: new Date(start).toISOString(), end_date: end,
+    ...(kind === 'reminder' && { due_at: new Date(end + 'T23:59:59.999').toISOString() }),
+  });
+  expect(screen.getByLabelText('Start date').value).toBe(start);
+  expect(finish.value).toBe(end);
+});
+
+test('existing reminders retain their local due time when editing', async () => {
+  const due = '2027-03-10T14:00';
+  jest.spyOn(supabase, 'from').mockReturnValue({
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn().mockResolvedValue({ data: [{ id: 'old', body: 'Keys', due_at: new Date(due).toISOString() }] }),
+  });
+  render(<PersonalTools kind="reminder" account={{ id: 'owner' }} />);
+  fireEvent.click(await screen.findByText('Edit'));
+  expect(screen.getByLabelText('Start date').value).toBe(due);
+  expect(screen.getByLabelText('End date').value).toBe('');
+});

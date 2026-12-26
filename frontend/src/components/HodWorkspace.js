@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import PlanningWorkspace from './PlanningWorkspace';
 import HodOverview from './hod/HodOverview';
 import HodMonitor from './hod/HodMonitor';
 import HodFaculty from './hod/HodFaculty';
@@ -25,10 +24,9 @@ export default function HodWorkspace({
   academicData = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   section: controlledSection, onSectionChange,
-  loadWeek, onScheduleQuery, onPlanningSearch, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh, onToast,
+  loadWeek, onScheduleQuery, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh, onToast,
 }) {
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
-  const activeBookings = useMemo(() => bookings.filter((booking) => booking.status !== 'cancelled'), [bookings]);
   const [now, setNow] = useState(() => new Date());
   const [internalArea, setInternalArea] = useState(controlledSection || 'overview');
   const controlled = typeof controlledSection === 'string' && typeof onSectionChange === 'function';
@@ -106,7 +104,6 @@ export default function HodWorkspace({
         <p>{WORKSPACE_UNAVAILABLE}</p>
         <div className="hod-gate-actions">
           {onNavigatePage && <button type="button" className="secondary-button" onClick={() => onNavigatePage('rooms')}>Search campus resources</button>}
-          {onNavigatePage && <button type="button" className="secondary-button" onClick={() => onNavigatePage('plan')}>Open planning</button>}
           {onRefresh && <button type="button" className="primary-button" onClick={onRefresh}>Refresh account data</button>}
         </div>
         <div className="hod-gate-dependencies">
@@ -143,7 +140,7 @@ export default function HodWorkspace({
   return <section className="page-content hod-workspace">
     <div className="hod-masthead">
       <div>
-        <p className="eyebrow">HOD WORKSPACE · {yearName ? `${yearName} · ` : ''}{term ? term.name : 'No term selected'}</p>
+        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
         <h2>{departmentScope.departmentName}</h2>
         <p>Head of Department: {departmentScope.hodDisplayName}{session?.user?.email ? ` · ${session.user.email}` : ''}</p>
       </div>
@@ -278,23 +275,6 @@ export default function HodWorkspace({
         onOpenRooms={() => changeArea('rooms')}
         onOpenMonitor={() => changeArea('monitor')}
       />}
-      {area === 'planning' && <div className="hod-planning">
-        <div className="hod-section-head">
-          <div>
-            <h2>Plan department activities.</h2>
-            <p>Advisory only: it never reserves a room, changes a timetable or grants booking privileges from HOD status.</p>
-          </div>
-        </div>
-        <PlanningWorkspace
-          rooms={allRooms}
-          bookings={activeBookings}
-          closures={closures}
-          academicData={academicData}
-          academicSchema={academicSchema}
-          timeZone={timeZone}
-          onReservationSearch={onPlanningSearch || onReservationSearch}
-        />
-      </div>}
       {area === 'institution' && <HodInstitutionOverview
         mode={institutionMode}
         rooms={allRooms}

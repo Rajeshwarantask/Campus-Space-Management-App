@@ -10,7 +10,6 @@ import { buildNavigation, tabsForPage } from '../components/shell/navigation';
 import Monitor from '../components/Monitor';
 import BookingWorkspace from '../components/BookingWorkspace';
 import CampusAvailability from '../components/CampusAvailability';
-import PlanningWorkspace from '../components/PlanningWorkspace';
 import Reservations from '../components/Reservations';
 import AcademicManagement, { AcademicTimetableView, RoomClassificationPanel } from '../components/AcademicManagement';
 import { AdminConsole, RoomManagement, UsersPermissions } from '../App';
@@ -159,19 +158,6 @@ export default function PreviewApp() {
           timeZone={TIME_ZONE}
           onScheduleQuery={() => {}}
           onNavigate={(next) => navigate(next)}
-        />
-      )}
-
-      {page === 'plan' && (
-        <PlanningWorkspace
-          rooms={previewRooms}
-          bookings={activeBookings}
-          closures={previewClosures}
-          academicData={previewAcademicData}
-          academicSchema={previewAcademicSchema}
-          timeZone={TIME_ZONE}
-          onReservationSearch={onReservationSearch}
-          onReserve={() => announce('Preview: reservation dialog is disabled.')}
         />
       )}
 

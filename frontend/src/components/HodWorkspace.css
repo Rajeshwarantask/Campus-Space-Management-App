@@ -17,7 +17,7 @@
 .hod-tabs button.active{background:var(--deep);color:var(--surface)}
 .hod-tabs button:focus-visible,.hod-link:focus-visible,.hod-toolbar select:focus-visible,.hod-toolbar input:focus-visible,.hod-context select:focus-visible,.hod-tag-button:focus-visible,.hod-card button:focus-visible{outline:2px solid var(--sage-ink);outline-offset:2px}
 .hod-panel{display:flex;flex-direction:column;gap:18px}
-.hod-overview,.hod-faculty,.hod-sections,.hod-resources,.hod-monitor,.hod-reservations,.hod-institution,.hod-planning{display:flex;flex-direction:column;gap:18px}
+.hod-overview,.hod-faculty,.hod-sections,.hod-resources,.hod-monitor,.hod-reservations,.hod-institution{display:flex;flex-direction:column;gap:18px}
 .hod-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .hod-section-head h2{font-size:26px;letter-spacing:-.04em;margin:4px 0 6px}
 .hod-section-head p:not(.eyebrow){margin:0;color:var(--ink-muted);font-size:13px;line-height:1.55;max-width:780px}
@@ -111,8 +111,8 @@
 .hod-upcoming-date{font:500 12px var(--font-mono);color:var(--ink-muted)}
 .hod-upcoming-list span:last-child{font-size: 12px;color:var(--ink-muted)}
 .hod-resource-card .hod-facts{margin-top:6px}
-.hod-planning .page-content,.hod-institution .page-content{padding:0;animation:none}
-.hod-planning .planning-workspace,.hod-institution .monitor-page{max-width:none}
+.hod-institution .page-content{padding:0;animation:none}
+.hod-institution .monitor-page{max-width:none}
 @media (max-width:980px){
   .hod-grid{grid-template-columns:1fr}
   .hod-restriction-grid{grid-template-columns:1fr}

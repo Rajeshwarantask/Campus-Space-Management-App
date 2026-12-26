@@ -151,8 +151,6 @@ test('unverified faculty identity blocks the workspace, explains missing persona
   expect(academicService.loadTermTimetableEntries).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Search campus resources' }));
   expect(input.onNavigatePage).toHaveBeenCalledWith('rooms');
-  fireEvent.click(screen.getByRole('button', { name: 'Open planning' }));
-  expect(input.onNavigatePage).toHaveBeenCalledWith('plan');
 });
 
 test('unavailable directory data prevents false verification and allows a retry', () => {
@@ -319,28 +317,6 @@ test('my reservations reuses personal management and only lists owned reservatio
   expect(input.onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }));
 });
 
-test('academic planning reuses the shared plan workspace and hands off canonical periods without booking', async () => {
-  const { input } = renderWorkspace({ section: 'planning' });
-  expect(screen.getByRole('heading', { name: 'Plan before you book.' })).toBeInTheDocument();
-  expect(screen.getAllByText(/Planning is advisory/i).length).toBeGreaterThan(0);
-  fireEvent.change(screen.getByLabelText('Start period'), { target: { value: '1' } });
-  fireEvent.change(screen.getByLabelText('End period'), { target: { value: '1' } });
-  fireEvent.click(screen.getByRole('button', { name: /Find options/i }));
-  const continueButton = await screen.findByRole('button', { name: 'Continue to booking' });
-  expect(input.onReserve).not.toHaveBeenCalled();
-  expect(supabase.rpc.mock.calls.some(([name]) => name === 'reserve_booking')).toBe(false);
-  fireEvent.click(continueButton);
-  expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
-  expect(screen.queryByText(/Room selected in search/i)).not.toBeInTheDocument();
-  const reserveButton = await screen.findByRole('button', { name: 'Reserve this room' });
-  expect(input.onReserve).not.toHaveBeenCalled();
-  fireEvent.click(reserveButton);
-  expect(input.onReserve).toHaveBeenCalledWith(
-    expect.objectContaining({ id: 'r1' }),
-    expect.objectContaining({ date: TODAY, start: '09:00:00', end: '10:00:00', startPeriodNumber: 1, endPeriodNumber: 1 }),
-  );
-});
-
 test('shows loading, retryable timetable errors and empty-data states without fabricating records', async () => {
   academicService.loadTermTimetableEntries.mockReturnValueOnce(new Promise(() => {}));
   const loading = renderWorkspace({ section: 'timetable' });
@@ -380,13 +356,11 @@ test('does not expose administrative, timetable-editing or student-record contro
   expect(screen.queryByRole('button', { name: /student|approve|delete/i })).not.toBeInTheDocument();
 });
 
-test('navigates between all seven teacher workspace areas using the shared shell', async () => {
+test('navigates between all six teacher workspace areas using the shared shell', async () => {
   const { input } = renderWorkspace();
   await screen.findByText(/Data Structures · Period 1/);
-  const expected = ['Overview', 'My Timetable', 'Find Resources', 'Book Resources', 'My Reservations', 'Academic Planning', 'My Sections'];
+  const expected = ['Overview', 'My Timetable', 'Find Resources', 'Book Resources', 'My Reservations', 'My Sections'];
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(expected);
-  fireEvent.click(screen.getByRole('tab', { name: 'Academic Planning' }));
-  expect(screen.getByRole('heading', { name: 'Plan before you book.' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Book Resources' }));
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'My Reservations' }));

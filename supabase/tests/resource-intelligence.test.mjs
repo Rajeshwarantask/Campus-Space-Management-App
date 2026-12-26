@@ -37,7 +37,7 @@ try {
     create table priority_allocations(id uuid,room_id uuid,claimed_booking_id uuid,release_at timestamptz,starts_at timestamptz,ends_at timestamptz,eligible_role text);
     create table faculty_profiles(id uuid,department_id uuid);
   `);
-  for (const file of ['20261229000100_resource_intelligence','20261230000100_room_requests']) {
+  for (const file of ['20261229000100_resource_intelligence','20261230000100_room_requests','20261231000100_personal_dates']) {
     await run(await readFile(new URL('../migrations/'+file+'.sql',import.meta.url),'utf8'));
   }
   await run(`
@@ -51,7 +51,7 @@ try {
     insert into academic_periods values (${id(9)},${id(7)},1,true,'09:00','10:00'),(${id(10)},${id(8)},1,true,'09:00','10:00');
     insert into timetable_entries values (${id(5)},${id(9)},${id(7)},true,extract(isodow from current_date+1),'09:00','10:00');
     set test.role='student'; set role authenticated;
-    insert into personal_items(kind,body) values ('note','private');
+    insert into personal_items(kind,body,starts_at,end_date) values ('note','private',now(),current_date+1);
     set test.uid=${id(2)};
   `);
   assert.equal((await one('select count(*) as n from personal_items')).n,0);
