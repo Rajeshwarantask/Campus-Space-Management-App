@@ -88,6 +88,28 @@ const HOD = { email: 'hod.it@northstar.dev', name: 'Dr. Meera Krishnan', staff: 
 const STUDENT = { email: 'student.it@northstar.dev', name: 'Aarav Sharma', registration: 'NSIT-2026-IT-0001', department: 'IT', year: 1, sectionLetter: 'A' };
 const ADMIN_EMAIL = 'admin@northstar.dev';
 
+// Head of Department appointments: each uses an existing authoritative faculty identity.
+const HOD_APPOINTMENTS = [
+  { department: 'IT', email: HOD.email },
+  { department: 'CSE', email: 'fac-cse-01@northstar.dev' },
+  { department: 'ECE', email: 'fac-ece-01@northstar.dev' },
+];
+
+// Development students across departments, years and sections. Each has an Auth identity so the
+// personal timetable and section-scoped access can be verified with real signed-in accounts.
+const STUDENTS = [
+  { ...STUDENT, cohortYear: 1 },
+  { email: 'student.it.b@northstar.dev', name: 'Isha Nair', registration: 'NSIT-2026-IT-0002', department: 'IT', year: 1, sectionLetter: 'B', cohortYear: 1 },
+  { email: 'student.it.y2@northstar.dev', name: 'Rohan Verma', registration: 'NSIT-2025-IT-0001', department: 'IT', year: 2, sectionLetter: 'A', cohortYear: 2 },
+  { email: 'student.cse@northstar.dev', name: 'Ananya Iyer', registration: 'NSIT-2025-CSE-0001', department: 'CSE', year: 2, sectionLetter: 'A', cohortYear: 2 },
+  { email: 'student.cse.b@northstar.dev', name: 'Kabir Singh', registration: 'NSIT-2026-CSE-0001', department: 'CSE', year: 1, sectionLetter: 'B', cohortYear: 1 },
+  { email: 'student.ece@northstar.dev', name: 'Meera Das', registration: 'NSIT-2026-ECE-0001', department: 'ECE', year: 1, sectionLetter: 'B', cohortYear: 1 },
+];
+
+// Development accounts for access-denial testing.
+const SUSPENDED_FACULTY = { email: 'suspended.faculty@northstar.dev', name: 'Prof. Tarun Malhotra', staff: 'FAC-IT-SUSP', department: 'IT' };
+const UNASSIGNED_ACCOUNT = { email: 'unassigned@northstar.dev', name: 'Unassigned Account' };
+
 const facultyEmail = (department, index) => `fac-${department.toLowerCase()}-${String(index).padStart(2, '0')}@northstar.dev`;
 const facultyStaff = (department, index) => `FAC-${department}-${String(index).padStart(2, '0')}`;
 
@@ -361,42 +383,88 @@ JOIN public.academic_programmes p ON p.code = v.programme_code
 JOIN public.admission_cohorts c ON c.programme_id = p.id AND c.label = v.cohort_label
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.faculty_profiles (id, display_name, staff_identifier, department, department_id)
-SELECT u.id, v.display_name, v.staff_identifier, v.department, d.id
+INSERT INTO public.faculty_profiles (id, display_name, staff_identifier, department, department_id, institution_id)
+SELECT u.id, v.display_name, v.staff_identifier, v.department, d.id, d.institution_id
 FROM (VALUES
-${valuesList([...timetable.faculty.map((member) => [member.email, member.name, member.staff, member.department]), [HOD.email, HOD.name, HOD.staff, HOD.department]])}
+${valuesList([...timetable.faculty.map((member) => [member.email, member.name, member.staff, member.department]), [HOD.email, HOD.name, HOD.staff, HOD.department], [SUSPENDED_FACULTY.email, SUSPENDED_FACULTY.name, SUSPENDED_FACULTY.staff, SUSPENDED_FACULTY.department]])}
 ) AS v(email, display_name, staff_identifier, department)
 JOIN auth.users u ON lower(u.email) = v.email
 JOIN public.departments d ON d.code = v.department
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.user_roles (user_id, role, granted_by)
-SELECT u.id, 'admin', u.id
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT u.id, 'admin', i.id, 'active', u.id, now()
 FROM auth.users u
-WHERE lower(u.email) = ${quote('admin@northstar.dev')}
+CROSS JOIN public.institutions i
+WHERE lower(u.email) = ${quote(ADMIN_EMAIL)} AND i.code = ${quote(INSTITUTION.code)}
+ON CONFLICT (user_id) DO NOTHING;
+
+-- Every authoritative faculty profile receives the Faculty role. Suspended development accounts
+-- are seeded separately below with account_status = 'suspended'.
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT u.id, 'faculty', d.institution_id, 'active', u.id, now()
+FROM public.faculty_profiles fp
+JOIN auth.users u ON u.id = fp.id
+JOIN public.departments d ON d.id = fp.department_id
+WHERE lower(u.email) <> ${quote(SUSPENDED_FACULTY.email)}
+ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT u.id, 'faculty', d.institution_id, 'suspended', u.id, now()
+FROM auth.users u
+JOIN public.faculty_profiles fp ON fp.id = u.id
+JOIN public.departments d ON d.id = fp.department_id
+WHERE lower(u.email) = ${quote(SUSPENDED_FACULTY.email)}
+ON CONFLICT (user_id) DO UPDATE SET account_status = 'suspended' WHERE public.user_roles.account_status <> 'suspended';
+
+-- HOD appointments: one active assignment per department, never duplicated on re-run.
+INSERT INTO public.department_hod_assignments (department_id, hod_user_id, is_active)
+SELECT d.id, u.id, true
+FROM (VALUES
+${valuesList(HOD_APPOINTMENTS.map((appointment) => [appointment.department, appointment.email]))}
+) AS v(department_code, email)
+JOIN public.departments d ON d.code = v.department_code
+JOIN auth.users u ON lower(u.email) = v.email
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.department_hod_assignments a WHERE a.department_id = d.id AND a.is_active
+)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.department_hod_assignments (department_id, hod_user_id)
-SELECT d.id, u.id
-FROM auth.users u
-JOIN public.departments d ON d.code = ${quote(HOD.department)}
-WHERE lower(u.email) = ${quote(HOD.email)}
-ON CONFLICT DO NOTHING;
+UPDATE public.user_roles ur
+   SET role = 'hod', updated_at = now()
+  FROM auth.users u
+ WHERE u.id = ur.user_id
+   AND lower(u.email) IN (${HOD_APPOINTMENTS.map((appointment) => quote(appointment.email)).join(', ')})
+   AND ur.role <> 'hod'
+   AND EXISTS (SELECT 1 FROM public.department_hod_assignments a WHERE a.hod_user_id = u.id AND a.is_active);
 
 INSERT INTO public.student_profiles (id, display_name, registration_number, admission_cohort_id)
-SELECT u.id, ${quote(STUDENT.name)}, ${quote(STUDENT.registration)}, c.id
-FROM auth.users u
-JOIN public.academic_programmes p ON p.code = ${quote(`${DEPARTMENTS.find((department) => department.code === STUDENT.department).programmeCode}`)}
-JOIN public.admission_cohorts c ON c.programme_id = p.id AND c.label = ${quote(COHORTS_BY_YEAR[STUDENT.year - 1][1])}
-WHERE lower(u.email) = ${quote(STUDENT.email)}
+SELECT u.id, v.display_name, v.registration_number, c.id
+FROM (VALUES
+${valuesList(STUDENTS.map((student) => [student.email, student.name, student.registration, DEPARTMENTS.find((department) => department.code === student.department).programmeCode, COHORTS_BY_YEAR[student.cohortYear - 1][1]]))}
+) AS v(email, display_name, registration_number, programme_code, cohort_label)
+JOIN auth.users u ON lower(u.email) = v.email
+JOIN public.academic_programmes p ON p.code = v.programme_code
+JOIN public.admission_cohorts c ON c.programme_id = p.id AND c.label = v.cohort_label
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.section_enrollments (section_id, term_id, student_id)
-SELECT s.id, s.term_id, sp.id
-FROM public.academic_sections s
-JOIN public.student_profiles sp ON sp.registration_number = ${quote(STUDENT.registration)}
-WHERE s.code = ${quote(`${STUDENT.department}-Y${STUDENT.year}-${STUDENT.sectionLetter}`)}
+INSERT INTO public.section_enrollments (section_id, term_id, student_id, is_active)
+SELECT s.id, s.term_id, sp.id, true
+FROM (VALUES
+${valuesList(STUDENTS.map((student) => [student.registration, `${student.department}-Y${student.year}-${student.sectionLetter}`]))}
+) AS v(registration_number, section_code)
+JOIN public.student_profiles sp ON sp.registration_number = v.registration_number
+JOIN public.academic_terms t ON t.status = 'active'
+JOIN public.academic_sections s ON s.code = v.section_code AND s.term_id = t.id
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT sp.id, 'student', d.institution_id, 'active', sp.id, now()
+FROM public.student_profiles sp
+JOIN public.admission_cohorts c ON c.id = sp.admission_cohort_id
+JOIN public.academic_programmes p ON p.id = c.programme_id
+JOIN public.departments d ON d.id = p.department_id
+ON CONFLICT (user_id) DO NOTHING;
 
 `);
 
@@ -468,10 +536,12 @@ const output = join(here, 'development_seed.sql');
 writeFileSync(output, sql.join('\n'));
 
 const accounts = [
-  { email: 'admin@northstar.dev', displayName: 'Northstar Administrator' },
+  { email: ADMIN_EMAIL, displayName: 'Northstar Administrator' },
   { email: HOD.email, displayName: HOD.name },
-  { email: STUDENT.email, displayName: STUDENT.name },
+  ...STUDENTS.map((student) => ({ email: student.email, displayName: student.name })),
   ...timetable.faculty.map((member) => ({ email: member.email, displayName: member.name })),
+  { email: SUSPENDED_FACULTY.email, displayName: SUSPENDED_FACULTY.name },
+  { email: UNASSIGNED_ACCOUNT.email, displayName: UNASSIGNED_ACCOUNT.name },
 ];
 writeFileSync(join(here, 'development_accounts.json'), `${JSON.stringify(accounts, null, 2)}\n`);
 console.log(`wrote ${output}`);

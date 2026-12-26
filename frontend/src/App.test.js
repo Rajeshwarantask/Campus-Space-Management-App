@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import App, { campusLocalToUtc, getBookingWindowStatus, isValidDate, safeTimeZone } from './App';
 
-test('renders the Northstar authentication screen', async () => {
+test('renders the institutional sign-in screen without public self-registration', async () => {
   render(<App />);
-  expect(await screen.findByText(/Sign in to Northstar/i)).toBeInTheDocument();
-  expect(screen.getByLabelText(/Email/i)).toBeInTheDocument();
+  expect(await screen.findByText(/Sign in as a student/i)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Registration number/i)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Department/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Create account/i)).not.toBeInTheDocument();
 });
 
 test('converts campus-local intervals to UTC and rejects invalid dates', () => {

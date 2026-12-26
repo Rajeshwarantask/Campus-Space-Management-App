@@ -19,7 +19,7 @@ export const STUDENT_AREAS = [
 export const STUDENT_WORKSPACE_LIMITS = [
   'The Student Workspace is read-only: reservations, approval requests and priority claims are never submitted from here.',
   'Booking and administrative workflows stay in their own screens and remain limited by your verified account role and the existing database policies and functions.',
-  'Northstar stores no student registry, registration-number mapping, attendance or grade records, so personal identity, personal timetable and section membership are not invented for this account.',
+  'Student identity, registration number, personal timetable and section membership come only from your authoritative student profile and enrolment records. Attendance, grades and performance data are not stored or inferred for this account.',
 ];
 
 const EMPTY_IDENTITY = {
@@ -63,16 +63,16 @@ export function resolveStudentIdentity({ userId, academicSchema = {}, academicDa
   };
 }
 
-// The Student Workspace belongs to ordinary authenticated accounts. Verified faculty, administrators
-// and event organizers keep their own workspaces; the role comes from the verified current_role RPC.
+// The Student Workspace belongs to accounts with the authoritative Student role only.
 export function studentWorkspaceAccess({ role, roleVerified = false, facultyStatus = 'unverified' } = {}) {
   if (!roleVerified) return { allowed: false, reason: 'Your account role could not be verified.' };
-  if (facultyStatus === 'verified') return { allowed: false, reason: 'This account is linked to a faculty profile; use the Teacher Workspace.' };
-  if (role === 'user') return { allowed: true, reason: '' };
-  if (role === 'admin') return { allowed: false, reason: 'Administrator accounts use the administrative workspaces.' };
-  if (role === 'event_organizer') return { allowed: false, reason: 'Event organizer accounts use the shared operations workspaces.' };
-  if (role === 'blocked') return { allowed: false, reason: 'This account is not permitted to use the Student Workspace.' };
-  return { allowed: false, reason: 'This account role does not include a Student Workspace.' };
+  if (role !== 'student') {
+    if (role === 'suspended') return { allowed: false, reason: 'This account is suspended.' };
+    if (role === 'unassigned') return { allowed: false, reason: 'No institutional role is assigned to this account.' };
+    return { allowed: false, reason: 'This account role does not include a Student Workspace.' };
+  }
+  if (facultyStatus === 'verified') return { allowed: false, reason: 'This account is linked to a faculty profile.' };
+  return { allowed: true, reason: '' };
 }
 
 export function defaultStudentTerm(academicData = {}, date) {

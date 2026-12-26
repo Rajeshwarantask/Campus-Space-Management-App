@@ -47,7 +47,7 @@ const otherPending = { id: 'q2', user_id: 'another-user', room_id: 'r1', title: 
 const props = (overrides = {}) => ({
   session: { user: { id: USER_ID, email: 'jp@campus.edu' } },
   identity,
-  role: 'user',
+  role: 'faculty',
   roleVerified: true,
   rooms,
   availabilityRooms: rooms,
@@ -140,7 +140,7 @@ test('overview surfaces operational restrictions affecting classes and reservati
 test('unverified faculty identity blocks the workspace, explains missing personal data and offers only non-personalized tools', () => {
   const blockedIdentity = { status: 'unverified', facultyId: null, displayName: null, staffIdentifier: null, department: null, profileFields: 'unavailable', reason: 'No authoritative faculty profile is linked to this sign-in.' };
   const { input } = renderWorkspace({ identity: blockedIdentity });
-  expect(screen.getByRole('heading', { name: 'Teacher Workspace is not available for this account' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Faculty Workspace is not available for this account' })).toBeInTheDocument();
   expect(screen.getByText('No authoritative faculty profile is linked to this sign-in.')).toBeInTheDocument();
   expect(screen.getByText(/Northstar did not select or infer a faculty member/i)).toBeInTheDocument();
   expect(screen.getByText(/Personalized teaching information is unavailable: today.s classes, next scheduled class, free academic periods, your timetable and your sections/i)).toBeInTheDocument();
@@ -156,7 +156,7 @@ test('unverified faculty identity blocks the workspace, explains missing persona
 
 test('unavailable directory data prevents false verification and allows a retry', () => {
   const { input } = renderWorkspace({ identity: undefined, academicSchema: { available: true, academicDataError: 'Academic reference data could not be loaded.' } });
-  expect(screen.getByRole('heading', { name: 'Teacher identity could not be verified' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Faculty identity could not be verified' })).toBeInTheDocument();
   expect(screen.getByText('Academic reference data could not be loaded.')).toBeInTheDocument();
   expect(screen.getByText(/Personalized teaching information is unavailable/i)).toBeInTheDocument();
   expect(screen.queryByRole('tab')).not.toBeInTheDocument();

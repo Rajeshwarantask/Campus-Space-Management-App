@@ -104,6 +104,7 @@ test('renders the HOD Workspace shell with department identity, clock and all ei
     'Department Overview',
     'Live Department Monitor',
     'Faculty',
+    'Students',
     'Academic Sections',
     'Rooms and Laboratories',
     'Reservations',
@@ -241,13 +242,13 @@ test('faculty directory reuses authorized faculty records and offers no speculat
   expect(screen.queryByRole('heading', { name: 'Dr. Ada Lovelace' })).not.toBeInTheDocument();
   expect(screen.getByText(/Staff identifier/i)).toBeInTheDocument();
   expect(screen.getByText('Not available to your account')).toBeInTheDocument();
-  expect(screen.getByText(/Not verified — no authoritative faculty-to-department relationship/i)).toBeInTheDocument();
+  expect(screen.getAllByText(/Computer Science/).length).toBeGreaterThan(0);
   expect(screen.getAllByText('CS101 · Data Structures').length).toBeGreaterThan(0);
   expect(screen.getByRole('button', { name: 'IT-A · Section A' })).toBeInTheDocument();
   expect((await screen.findAllByText(/Academically free period —/)).length).toBeGreaterThan(0);
   expect(screen.getAllByText('Teaching today').length).toBeGreaterThan(0);
   expect(screen.queryByRole('button', { name: /Provision|Suspend|Activate|Edit profile|Deactivate/i })).not.toBeInTheDocument();
-  expect(screen.getByText(/Faculty account provisioning, profile management, department assignment/i)).toBeInTheDocument();
+  expect(screen.getByText(/Faculty account provisioning, profile changes, department assignment and account suspension are administrator operations/i)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Open faculty timetable →' }));
   expect(input.onOpenTimetable).toHaveBeenCalledWith(expect.objectContaining({ termId: 't1', facultyId: 'f1' }));
@@ -268,7 +269,7 @@ test('academic sections show section timetables without inventing student record
   expect(screen.getByText('Timetable complete')).toBeInTheDocument();
   expect(screen.getByText('Academically free periods today: 1 · unknown: 0.')).toBeInTheDocument();
   expect(screen.getByText('Upcoming today: Period 2 at 10:15')).toBeInTheDocument();
-  expect(screen.getByText(/No student roster, student count, registration number, attendance, performance metric/i)).toBeInTheDocument();
+  expect(screen.getAllByText(/Student identities are listed in the Students area/i).length).toBeGreaterThan(0);
 
   fireEvent.click(screen.getByRole('button', { name: 'Open section timetable →' }));
   expect(input.onOpenTimetable).toHaveBeenCalledWith(expect.objectContaining({ termId: 't1', sectionId: 's1' }));

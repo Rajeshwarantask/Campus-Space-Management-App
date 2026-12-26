@@ -125,14 +125,16 @@ describe('HOD identity, scope and access', () => {
     ]);
   });
 
-  test('HOD access fails closed without a verified role and an authoritative assignment', () => {
+  test('HOD access fails closed without the HOD role and an authoritative assignment', () => {
     const identity = verifiedIdentity();
-    expect(hodWorkspaceAccess({ role: 'user', roleVerified: true, identity })).toEqual({ allowed: true, reason: '' });
-    expect(hodWorkspaceAccess({ role: 'user', roleVerified: false, identity }).allowed).toBe(false);
-    expect(hodWorkspaceAccess({ role: 'blocked', roleVerified: true, identity }).allowed).toBe(false);
+    expect(hodWorkspaceAccess({ role: 'hod', roleVerified: true, identity })).toEqual({ allowed: true, reason: '' });
+    expect(hodWorkspaceAccess({ role: 'hod', roleVerified: false, identity }).allowed).toBe(false);
+    expect(hodWorkspaceAccess({ role: 'faculty', roleVerified: true, identity }).allowed).toBe(false);
+    expect(hodWorkspaceAccess({ role: 'admin', roleVerified: true, identity }).allowed).toBe(false);
+    expect(hodWorkspaceAccess({ role: 'suspended', roleVerified: true, identity }).allowed).toBe(false);
     const unverified = resolveHodIdentity({ userId: USER_ID, role: 'admin', roleVerified: true, departmentAssignments: [], departments: [] });
     expect(hodWorkspaceAccess({ role: 'admin', roleVerified: true, identity: unverified }).allowed).toBe(false);
-    expect(hodWorkspaceAccess({ role: 'user', roleVerified: true, identity: { status: 'unverified', reason: 'No assignment' } })).toEqual({ allowed: false, reason: 'No assignment' });
+    expect(hodWorkspaceAccess({ role: 'hod', roleVerified: true, identity: { status: 'unverified', reason: 'No assignment' } })).toEqual({ allowed: false, reason: 'No assignment' });
   });
 });
 

@@ -3,6 +3,7 @@ import PlanningWorkspace from './PlanningWorkspace';
 import HodOverview from './hod/HodOverview';
 import HodMonitor from './hod/HodMonitor';
 import HodFaculty from './hod/HodFaculty';
+import HodStudents from './hod/HodStudents';
 import HodSections from './hod/HodSections';
 import HodResources from './hod/HodResources';
 import HodReservations from './hod/HodReservations';
@@ -23,7 +24,7 @@ export default function HodWorkspace({
   academicData = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   section: controlledSection, onSectionChange,
-  onScheduleQuery, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh,
+  onScheduleQuery, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh, onToast,
 }) {
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
   const activeBookings = useMemo(() => bookings.filter((booking) => booking.status !== 'cancelled'), [bookings]);
@@ -223,6 +224,12 @@ export default function HodWorkspace({
         onOpenTimetable={onOpenTimetable}
         onOpenResourceDiscovery={() => onNavigatePage && onNavigatePage('rooms')}
         onRetry={retryTimetable}
+      />}
+      {area === 'students' && <HodStudents
+        scope={departmentScope}
+        academicData={academicData}
+        onToast={onToast || (() => {})}
+        onRefresh={onRefresh}
       />}
       {area === 'sections' && <HodSections
         scope={departmentScope}

@@ -1,0 +1,15 @@
+# Supabase Edge Function configuration for Northstar institutional identity.
+#
+# identifier-sign-in is called before a session exists: it resolves the institutional identifier
+# to the Auth identity with the service role, performs the password grant server-side and returns
+# only the session. It never returns identifier-to-email mappings.
+#
+# institutional-accounts requires the caller's own JWT; it additionally checks the caller's
+# authoritative role before creating an Auth identity and delegates all data writes to the
+# database RPC admin_provision_identity.
+
+[functions.identifier-sign-in]
+verify_jwt = false
+
+[functions.institutional-accounts]
+verify_jwt = true

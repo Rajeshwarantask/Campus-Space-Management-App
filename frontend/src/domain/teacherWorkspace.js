@@ -86,16 +86,26 @@ export function resolveFacultyIdentity({ userId, academicData = {}, academicSche
   };
 }
 
-// Booking permission is derived from the verified account role contract, never from
-// faculty status. Availability remains independent from booking eligibility.
+// Booking permission is derived from the verified institutional role, never from
+// faculty status. Students, suspended and unassigned accounts cannot submit reservations.
 export function bookingEligibility({ role, roleVerified = false } = {}) {
   if (!roleVerified) {
     return { status: 'unknown', allowed: false, priorityAllowed: false, reason: 'Your account role could not be verified, so reservation submission stays unavailable. Resource availability can still be inspected in Find Resources.' };
   }
-  if (role === 'blocked') {
+  if (['student', 'suspended', 'unassigned', 'blocked'].includes(role)) {
+    return {
+      status: role === 'student' ? 'read-only' : 'blocked',
+      allowed: false,
+      priorityAllowed: false,
+      reason: role === 'student'
+        ? 'Student accounts cannot reserve institutional resources. Resource availability can still be inspected in Search.'
+        : 'Your account is not permitted to submit reservations. Resource availability can still be inspected in Find Resources.',
+    };
+  }
+  if (!['faculty', 'hod', 'admin'].includes(role)) {
     return { status: 'blocked', allowed: false, priorityAllowed: false, reason: 'Your account is not permitted to submit reservations. Resource availability can still be inspected in Find Resources.' };
   }
-  return { status: 'eligible', allowed: true, priorityAllowed: role === 'event_organizer' || role === 'admin', reason: '' };
+  return { status: 'eligible', allowed: true, priorityAllowed: role === 'admin', reason: '' };
 }
 
 export function currentPeriodState({ periods = [], now = new Date(), timeZone } = {}) {

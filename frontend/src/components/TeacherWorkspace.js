@@ -158,7 +158,7 @@ export default function TeacherWorkspace({
       <div className="teacher-gate" role="alert">
         <p className="eyebrow">TEACHER WORKSPACE</p>
         <h2>Sign in required</h2>
-        <p>Sign in with an account linked to an institutional faculty profile to use the Teacher Workspace.</p>
+        <p>Sign in with an account linked to an institutional faculty profile to use the Faculty Workspace.</p>
       </div>
     </section>;
   }
@@ -168,11 +168,11 @@ export default function TeacherWorkspace({
     return <section className="page-content teacher-workspace" aria-labelledby="teacher-gate-title">
       <div className="teacher-gate" role={unverified ? 'status' : 'alert'}>
         <p className="eyebrow">TEACHER WORKSPACE</p>
-        <h2 id="teacher-gate-title">{unverified ? 'Teacher Workspace is not available for this account' : 'Teacher identity could not be verified'}</h2>
+        <h2 id="teacher-gate-title">{unverified ? 'Faculty Workspace is not available for this account' : 'Faculty identity could not be verified'}</h2>
         <p>{resolvedIdentity.reason}</p>
         {unverified && <p>Northstar did not select or infer a faculty member for this sign-in.</p>}
         <p>{PERSONAL_UNAVAILABLE} No other user’s private reservation details are accessible.</p>
-        <p className="teacher-gate-note">Teacher access requires an institution administrator to link your sign-in to a faculty profile. This workspace does not grant booking or administrative permissions.</p>
+        <p className="teacher-gate-note">Faculty access requires an institution administrator to link your sign-in to a faculty profile. Booking stays limited by your role and the database authorization.</p>
         <div className="teacher-gate-actions">
           {onNavigatePage && <button type="button" className="secondary-button" onClick={() => onNavigatePage('rooms')}>Search campus resources</button>}
           {onNavigatePage && <button type="button" className="secondary-button" onClick={() => onNavigatePage('plan')}>Open planning</button>}
@@ -206,7 +206,7 @@ export default function TeacherWorkspace({
         <small>{timeZone} · campus time</small>
       </div>
     </div>
-    <div className="teacher-tabs" role="tablist" aria-label="Teacher workspace areas">
+    <div className="teacher-tabs" role="tablist" aria-label="Faculty workspace areas">
       {AREAS.map(([key, label]) => <button
         key={key}
         type="button"

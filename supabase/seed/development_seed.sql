@@ -164,8 +164,8 @@ JOIN public.academic_programmes p ON p.code = v.programme_code
 JOIN public.admission_cohorts c ON c.programme_id = p.id AND c.label = v.cohort_label
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.faculty_profiles (id, display_name, staff_identifier, department, department_id)
-SELECT u.id, v.display_name, v.staff_identifier, v.department, d.id
+INSERT INTO public.faculty_profiles (id, display_name, staff_identifier, department, department_id, institution_id)
+SELECT u.id, v.display_name, v.staff_identifier, v.department, d.id, d.institution_id
 FROM (VALUES
     ('fac-it-01@northstar.dev', 'Prof. Anil Kumar', 'FAC-IT-01', 'IT'),
     ('fac-it-02@northstar.dev', 'Prof. Divya Nair', 'FAC-IT-02', 'IT'),
@@ -191,39 +191,98 @@ FROM (VALUES
     ('fac-ece-06@northstar.dev', 'Prof. Neha Tiwari', 'FAC-ECE-06', 'ECE'),
     ('fac-ece-07@northstar.dev', 'Dr. Girish Prasad', 'FAC-ECE-07', 'ECE'),
     ('fac-ece-08@northstar.dev', 'Prof. Shalini Nambiar', 'FAC-ECE-08', 'ECE'),
-    ('hod.it@northstar.dev', 'Dr. Meera Krishnan', 'FAC-IT-HOD', 'IT')
+    ('hod.it@northstar.dev', 'Dr. Meera Krishnan', 'FAC-IT-HOD', 'IT'),
+    ('suspended.faculty@northstar.dev', 'Prof. Tarun Malhotra', 'FAC-IT-SUSP', 'IT')
 ) AS v(email, display_name, staff_identifier, department)
 JOIN auth.users u ON lower(u.email) = v.email
 JOIN public.departments d ON d.code = v.department
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.user_roles (user_id, role, granted_by)
-SELECT u.id, 'admin', u.id
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT u.id, 'admin', i.id, 'active', u.id, now()
 FROM auth.users u
-WHERE lower(u.email) = 'admin@northstar.dev'
+CROSS JOIN public.institutions i
+WHERE lower(u.email) = 'admin@northstar.dev' AND i.code = 'NSIT'
+ON CONFLICT (user_id) DO NOTHING;
+
+-- Every authoritative faculty profile receives the Faculty role. Suspended development accounts
+-- are seeded separately below with account_status = 'suspended'.
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT u.id, 'faculty', d.institution_id, 'active', u.id, now()
+FROM public.faculty_profiles fp
+JOIN auth.users u ON u.id = fp.id
+JOIN public.departments d ON d.id = fp.department_id
+WHERE lower(u.email) <> 'suspended.faculty@northstar.dev'
+ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT u.id, 'faculty', d.institution_id, 'suspended', u.id, now()
+FROM auth.users u
+JOIN public.faculty_profiles fp ON fp.id = u.id
+JOIN public.departments d ON d.id = fp.department_id
+WHERE lower(u.email) = 'suspended.faculty@northstar.dev'
+ON CONFLICT (user_id) DO UPDATE SET account_status = 'suspended' WHERE public.user_roles.account_status <> 'suspended';
+
+-- HOD appointments: one active assignment per department, never duplicated on re-run.
+INSERT INTO public.department_hod_assignments (department_id, hod_user_id, is_active)
+SELECT d.id, u.id, true
+FROM (VALUES
+    ('IT', 'hod.it@northstar.dev'),
+    ('CSE', 'fac-cse-01@northstar.dev'),
+    ('ECE', 'fac-ece-01@northstar.dev')
+) AS v(department_code, email)
+JOIN public.departments d ON d.code = v.department_code
+JOIN auth.users u ON lower(u.email) = v.email
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.department_hod_assignments a WHERE a.department_id = d.id AND a.is_active
+)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.department_hod_assignments (department_id, hod_user_id)
-SELECT d.id, u.id
-FROM auth.users u
-JOIN public.departments d ON d.code = 'IT'
-WHERE lower(u.email) = 'hod.it@northstar.dev'
-ON CONFLICT DO NOTHING;
+UPDATE public.user_roles ur
+   SET role = 'hod', updated_at = now()
+  FROM auth.users u
+ WHERE u.id = ur.user_id
+   AND lower(u.email) IN ('hod.it@northstar.dev', 'fac-cse-01@northstar.dev', 'fac-ece-01@northstar.dev')
+   AND ur.role <> 'hod'
+   AND EXISTS (SELECT 1 FROM public.department_hod_assignments a WHERE a.hod_user_id = u.id AND a.is_active);
 
 INSERT INTO public.student_profiles (id, display_name, registration_number, admission_cohort_id)
-SELECT u.id, 'Aarav Sharma', 'NSIT-2026-IT-0001', c.id
-FROM auth.users u
-JOIN public.academic_programmes p ON p.code = 'BTECH-IT'
-JOIN public.admission_cohorts c ON c.programme_id = p.id AND c.label = '2026 Intake'
-WHERE lower(u.email) = 'student.it@northstar.dev'
+SELECT u.id, v.display_name, v.registration_number, c.id
+FROM (VALUES
+    ('student.it@northstar.dev', 'Aarav Sharma', 'NSIT-2026-IT-0001', 'BTECH-IT', '2026 Intake'),
+    ('student.it.b@northstar.dev', 'Isha Nair', 'NSIT-2026-IT-0002', 'BTECH-IT', '2026 Intake'),
+    ('student.it.y2@northstar.dev', 'Rohan Verma', 'NSIT-2025-IT-0001', 'BTECH-IT', '2025 Intake'),
+    ('student.cse@northstar.dev', 'Ananya Iyer', 'NSIT-2025-CSE-0001', 'BTECH-CSE', '2025 Intake'),
+    ('student.cse.b@northstar.dev', 'Kabir Singh', 'NSIT-2026-CSE-0001', 'BTECH-CSE', '2026 Intake'),
+    ('student.ece@northstar.dev', 'Meera Das', 'NSIT-2026-ECE-0001', 'BTECH-ECE', '2026 Intake')
+) AS v(email, display_name, registration_number, programme_code, cohort_label)
+JOIN auth.users u ON lower(u.email) = v.email
+JOIN public.academic_programmes p ON p.code = v.programme_code
+JOIN public.admission_cohorts c ON c.programme_id = p.id AND c.label = v.cohort_label
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.section_enrollments (section_id, term_id, student_id)
-SELECT s.id, s.term_id, sp.id
-FROM public.academic_sections s
-JOIN public.student_profiles sp ON sp.registration_number = 'NSIT-2026-IT-0001'
-WHERE s.code = 'IT-Y1-A'
+INSERT INTO public.section_enrollments (section_id, term_id, student_id, is_active)
+SELECT s.id, s.term_id, sp.id, true
+FROM (VALUES
+    ('NSIT-2026-IT-0001', 'IT-Y1-A'),
+    ('NSIT-2026-IT-0002', 'IT-Y1-B'),
+    ('NSIT-2025-IT-0001', 'IT-Y2-A'),
+    ('NSIT-2025-CSE-0001', 'CSE-Y2-A'),
+    ('NSIT-2026-CSE-0001', 'CSE-Y1-B'),
+    ('NSIT-2026-ECE-0001', 'ECE-Y1-B')
+) AS v(registration_number, section_code)
+JOIN public.student_profiles sp ON sp.registration_number = v.registration_number
+JOIN public.academic_terms t ON t.status = 'active'
+JOIN public.academic_sections s ON s.code = v.section_code AND s.term_id = t.id
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.user_roles (user_id, role, institution_id, account_status, granted_by, updated_at)
+SELECT sp.id, 'student', d.institution_id, 'active', sp.id, now()
+FROM public.student_profiles sp
+JOIN public.admission_cohorts c ON c.id = sp.admission_cohort_id
+JOIN public.academic_programmes p ON p.id = c.programme_id
+JOIN public.departments d ON d.id = p.department_id
+ON CONFLICT (user_id) DO NOTHING;
 
 
 INSERT INTO public.rooms (code, name, building, floor, capacity, equipment, category, operational_status, is_active)
