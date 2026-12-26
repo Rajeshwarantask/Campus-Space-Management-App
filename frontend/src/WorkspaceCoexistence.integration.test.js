@@ -156,7 +156,7 @@ test('verified faculty receive the Faculty navigation and faculty workspace by d
   });
   render(<App />);
   await screen.findByRole('heading', { level: 1, name: 'Faculty Workspace' });
-  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']);
+  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable']);
   expect(primaryNav().queryByRole('button', { name: 'Manage' })).not.toBeInTheDocument();
   expect(primaryNav().queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
   expect((await screen.findAllByText('Dr. John Peter')).length).toBeGreaterThan(0);
@@ -195,7 +195,7 @@ test('administrators receive every shared destination plus Manage and the instit
   });
   render(<App />);
   const adminNav = await screen.findByRole('button', { name: 'Manage' });
-  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Manage']);
+  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Manage']);
   expect(primaryNav().getByRole('button', { name: /^Book/ })).toBeInTheDocument();
   expect(await screen.findByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
   expect(await screen.findByText('IT · Information Technology')).toBeInTheDocument();
@@ -272,7 +272,7 @@ test('a verified HOD receives the Department destination and department-scoped w
   });
   render(<App />);
   await screen.findByRole('heading', { level: 1, name: 'HOD Workspace' });
-  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Department']);
+  expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Department']);
   expect(await screen.findByRole('heading', { name: 'Information Technology' })).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Department Overview' })).toHaveAttribute('aria-selected', 'true');
 

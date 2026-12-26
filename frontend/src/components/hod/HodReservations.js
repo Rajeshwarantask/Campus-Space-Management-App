@@ -26,7 +26,7 @@ export default function HodReservations({ scope, onOpenMyBookings, onOpenRooms, 
           <ul className="hod-limits">
             <li>Your own reservations and approval requests in My bookings, filtered to your signed-in account exactly as before.</li>
             <li>Room-level reservation evidence in the Live Department Monitor and Rooms and Laboratories, limited to records visible to your account and the existing availability search.</li>
-            <li>Shared availability search and booking in Book a room, Search resources and Academic Planning.</li>
+            <li>Shared availability search and booking in Book a room and Search resources.</li>
           </ul>
         </div>
         <div>

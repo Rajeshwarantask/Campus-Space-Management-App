@@ -125,7 +125,7 @@
 .teacher-section-schedule{margin-top:15px}
 .teacher-section-actions{margin-top:14px}
 .teacher-section-card .teacher-class-time{flex-basis:120px}
-.teacher-book .page-content,.teacher-planning .page-content,.teacher-book .reservation-workspace{padding:0;animation:none}
+.teacher-book .page-content,.teacher-book .reservation-workspace{padding:0;animation:none}
 .teacher-find .page-content{padding:0}
 @media (max-width:980px){
   .teacher-overview-grid{grid-template-columns:1fr}
