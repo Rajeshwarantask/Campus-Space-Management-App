@@ -4,7 +4,8 @@ const STUDENT_ID = '22222222-2222-4222-8222-222222222222';
 jest.mock('./hooks/useAuth', () => {
   const session = { user: { id: '11111111-1111-4111-8111-111111111111', email: 'member@campus.edu' } };
   const signOut = jest.fn();
-  return { useAuth: () => ({ session, loading: false, signOut }) };
+  const auth = { session, loading: false, signOut };
+  return { useAuth: () => auth };
 });
 
 jest.mock('./lib/supabase', () => {
@@ -320,5 +321,36 @@ test('confirmed email without an institutional role opens the directory without 
     expect(screen.getByText('No matching spaces.')).toBeInTheDocument();
   } finally {
     delete session.user.email_confirmed_at;
+  }
+});
+
+
+test('same-account session refresh preserves classroom filters, account switches reset them', async () => {
+  const { useAuth } = require('./hooks/useAuth');
+  const auth = useAuth();
+  const original = auth.session;
+  mockRole('admin');
+  const view = render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Book' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+  const capacity = screen.getByLabelText('Minimum capacity');
+  fireEvent.change(capacity, { target: { value: '25' } });
+  const roleChecks = () => supabase.rpc.mock.calls.filter(([name]) => name === 'current_role').length;
+  const checks = roleChecks();
+  auth.session = { user: { ...original.user }, access_token: 'refreshed' };
+  view.rerender(<App />);
+  expect(screen.getByLabelText('Minimum capacity')).toBe(capacity);
+  expect(capacity).toHaveValue(25);
+  expect(roleChecks()).toBe(checks);
+
+  mockRole('student');
+  auth.session = { user: { id: STUDENT_ID } };
+  try {
+    view.rerender(<App />);
+    expect(screen.queryByLabelText('Minimum capacity')).not.toBeInTheDocument();
+    await waitFor(() => expect(roleChecks()).toBe(checks + 1));
+    expect(academicService.loadAcademicData).toHaveBeenCalledWith(false, STUDENT_ID, false);
+  } finally {
+    auth.session = original;
   }
 });
