@@ -16,6 +16,7 @@ import ResourceBookingWorkspace from './components/BookingWorkspace';
 import PlanningWorkspace from './components/PlanningWorkspace';
 import Monitor from './components/Monitor';
 import Reservations from './components/Reservations';
+import RoomDirectory from './components/RoomDirectory';
 import AccountRestricted from './components/AccountRestricted';
 import { bookingEligibility, resolveFacultyIdentity } from './domain/teacherWorkspace';
 import { studentWorkspaceAccess } from './domain/studentWorkspace';
@@ -49,11 +50,7 @@ function App() {
   const [bookingSelection, setBookingSelection] = useState(null);
   const [bookingMode, setBookingMode] = useState('normal');
   const [toast, setToast] = useState('');
-  const [authMode, setAuthMode] = useState('student');
-  const [authForm, setAuthForm] = useState({ identifier: '', departmentCode: '', email: '', password: '' });
-  const [loginDepartments, setLoginDepartments] = useState([]);
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState('');
+
   const [roleResolved, setRoleResolved] = useState(false);
   const [ownStaffProfile, setOwnStaffProfile] = useState(null);
   const [dataError, setDataError] = useState('');
@@ -126,14 +123,20 @@ function App() {
   }, []);
 
   const loadData = useCallback(async () => {
-    const [roomsResult, roleResult, policyResult, operational] = await Promise.all([
+    const roleResult = await supabase.rpc('current_role');
+    const resolvedRole = roleResult.error ? null : roleResult.data;
+    if (!['student', 'faculty', 'hod', 'admin'].includes(resolvedRole)) {
+      setRole(resolvedRole || 'unassigned');
+      setRoleVerified(Boolean(resolvedRole));
+      setRoleResolved(true);
+      return;
+    }
+    const [roomsResult, policyResult, operational] = await Promise.all([
       loadRoomsWithCategory(),
-      supabase.rpc('current_role'),
       supabase.from('booking_policies').select('timezone,operating_days,normal_submission_open_time,normal_submission_close_time,normal_horizon_days,eligible_roles').eq('id', true).single(),
       refreshOperationalData(),
     ]);
     const { bookingsResult, requestsResult, closuresResult, allocationsResult } = operational;
-    const resolvedRole = roleResult.error ? null : roleResult.data;
     const managesPeople = resolvedRole === 'admin' || resolvedRole === 'hod';
     const academicResult = await loadAcademicData(managesPeople, session?.user?.id || null, managesPeople);
     if (resolvedRole === 'faculty' && session?.user?.id) {
@@ -207,56 +210,9 @@ function App() {
     setOwnStaffProfile(null);
     setBookings([]);
     setBookingRequests([]);
-    if (!session) {
-      setAuthForm({ identifier: '', departmentCode: '', email: '', password: '' });
-      setAuthError('');
-      setAuthMode('student');
-    }
+    setAvailabilityRooms([]);
+    setRooms([]);
   }, [session]);
-
-  useEffect(() => {
-    if (session) return undefined;
-    let active = true;
-    supabase.rpc('public_login_departments').then(({ data, error }) => {
-      if (active && !error && Array.isArray(data)) setLoginDepartments(data);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [session]);
-
-  async function authenticate(event) {
-    event.preventDefault();
-    setAuthBusy(true);
-    setAuthError('');
-    if (authMode === 'administrator') {
-      const { error } = await supabase.auth.signInWithPassword({ email: authForm.email.trim(), password: authForm.password });
-      if (error) {
-        const message = error.message.toLowerCase();
-        if (message.includes('invalid login credentials') || message.includes('invalid email or password')) setAuthError('Invalid email or password.');
-        else if (message.includes('email not confirmed')) setAuthError('This institutional account is not confirmed yet. Contact your administrator.');
-        else if (message.includes('rate limit')) setAuthError('Too many attempts. Try again in a few minutes.');
-        else setAuthError('Authentication could not be completed. Please try again.');
-      }
-    } else {
-      const body = {
-        mode: authMode === 'student' ? 'student' : 'faculty',
-        identifier: authForm.identifier.trim(),
-        departmentCode: authMode === 'student' ? authForm.departmentCode : undefined,
-        password: authForm.password,
-      };
-      const { data, error } = await supabase.functions.invoke('identifier-sign-in', { body });
-      if (error || !data?.access_token) {
-        let code = '';
-        try { code = (await error?.context?.json())?.error || ''; } catch { code = ''; }
-        if (code === 'Choose your department.') setAuthError('Choose your department.');
-        else if (code.startsWith('Too many sign-in attempts')) setAuthError('Too many sign-in attempts. Try again in a few minutes.');
-        else setAuthError('Invalid identifier or password.');
-      } else {
-        const { error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
-        if (sessionError) setAuthError('Authentication could not be completed. Please try again.');
-      }
-    }
-    setAuthBusy(false);
-  }
 
   const returnAfterReservation = () => { if (page === 'teacher') setTeacherSection('reservations'); else setPage('bookings'); };
 
@@ -309,8 +265,12 @@ function App() {
   }
 
   if (loading) return <LoadingScreen />;
-  if (!session) return <AuthScreen mode={authMode} setMode={(next) => { setAuthMode(next); setAuthError(''); }} form={authForm} setForm={setAuthForm} departments={loginDepartments} onSubmit={authenticate} busy={authBusy} error={authError} />;
+  if (!session) return <AuthScreen />;
   if (!roleResolved) return <LoadingScreen />;
+
+  if (roleVerified && role === 'unassigned' && session.user.email_confirmed_at && session.user.email) {
+    return <RoomDirectory key={session.user.id} email={session.user.email} onSignOut={signOut} onRefresh={loadData} />;
+  }
 
   const resourceFeatures = academicSchema.resourceFeatures;
   const roomSearch = resourceFeatures ? discoverRooms : searchReservationAvailability;
