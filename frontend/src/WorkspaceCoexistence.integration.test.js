@@ -40,7 +40,7 @@ import * as academicService from './services/academicService';
 
 const primaryNav = () => within(screen.getByRole('complementary', { name: 'Primary navigation' }));
 const primaryLabels = () => primaryNav().getAllByRole('button')
-  .filter((button) => button.className.includes('shell-link') && !button.hasAttribute('aria-haspopup'))
+  .filter((button) => button.className.includes('shell-link') && !button.closest('[aria-label="Personal"]'))
   .map((button) => button.textContent.replace(/\d+$/, ''));
 
 const weekdayForToday = () => {
@@ -183,7 +183,7 @@ test('administrators receive every shared destination plus Manage and the instit
     data: baseAcademicData(
       [{ id: FACULTY_ID, display_name: 'Dr. John Peter', department_id: 'dept-it', staff_identifier: 'JPIT01' }],
       {
-        schools: [],
+        schools: [], structure: { available: true },
         departments: [{ id: 'dept-it', code: 'IT', name: 'Information Technology', is_active: true }],
         programmes: [{ id: 'prog-it', department_id: 'dept-it', code: 'BTECH-IT', name: 'B.Tech IT', is_active: true }],
         cohorts: [{ id: 'coh-1', programme_id: 'prog-it', label: '2026 Intake' }],
@@ -197,15 +197,16 @@ test('administrators receive every shared destination plus Manage and the instit
   const adminNav = await screen.findByRole('button', { name: 'Manage' });
   expect(primaryLabels()).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Manage']);
   expect(primaryNav().getByRole('button', { name: /^Book/ })).toBeInTheDocument();
-  expect(await screen.findByRole('heading', { name: 'Institution overview' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
   expect(await screen.findByText('IT · Information Technology')).toBeInTheDocument();
-  expect(screen.getByText('Registered student identities')).toBeInTheDocument();
+  expect(screen.getByRole('group', { name: 'Institutional totals' })).toHaveTextContent('Students');
+  expect(screen.queryByText('Institution overview')).not.toBeInTheDocument();
 
   fireEvent.click(adminNav);
   expect(await screen.findByRole('heading', { name: 'Academics' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'People' }));
   expect(await screen.findByRole('heading', { name: 'People' })).toBeInTheDocument();
-  expect(screen.getByRole('tab', { name: 'Students' })).toHaveAttribute('aria-selected', 'true');
+  expect(await screen.findByRole('tab', { name: 'Students' })).toHaveAttribute('aria-selected', 'true');
   expect(await screen.findByText('NSIT-2026-IT-0001')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Faculty' }));
   expect(await screen.findByText('JPIT01')).toBeInTheDocument();
@@ -353,4 +354,18 @@ test('same-account session refresh preserves classroom filters, account switches
   } finally {
     auth.session = original;
   }
+});
+
+test('personal navigation opens full pages and returns to the previous workspace navigation', async () => {
+  render(<App />);
+  await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
+  for (const name of ['Profile', 'Notes', 'Reminders']) {
+    fireEvent.click(primaryNav().getByRole('button', { name }));
+    expect(screen.getByRole('heading', { level: 1, name })).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(primaryNav().getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('button', { name: 'Campus overview' })).not.toBeInTheDocument();
+  }
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));
+  expect(await screen.findByRole('heading', { level: 1, name: 'Student Workspace' })).toBeVisible();
 });

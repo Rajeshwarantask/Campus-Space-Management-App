@@ -1,0 +1,30 @@
+.personal-page { container-type: inline-size; }
+.personal-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; align-items: start; }
+.personal-card {
+  padding: clamp(16px, 2cqi, 26px);
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.personal-card h2 { margin: 0 0 16px; font-size: 18px; letter-spacing: -.03em; }
+.personal-card [role=status]:not(:empty) { font-size: 13px; margin-bottom: 10px; }
+.personal-editor :is(input, textarea) {
+  width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px;
+  color: var(--ink); background: var(--surface); font: inherit; font-weight: 400;
+}
+.personal-card .personal-editor label { font-size: 14px; font-weight: 600; gap: 6px; }
+.personal-list { max-height: 65dvh; overflow-y: auto; scrollbar-width: thin; }
+.personal-list .personal-item:first-child { margin-top: 0; }
+.personal-item { font-size: 14px; }
+.profile-facts { background: linear-gradient(135deg, #f2edff, #f7f9ff); }
+.profile-facts dl { margin: 0; }
+.profile-facts dl > div {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between;
+  padding: 13px 0; border-top: 1px solid #ded9ee; font-size: 14px;
+}
+.profile-facts dt { color: #605770; }
+.profile-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+@container (max-width: 700px) {
+  .personal-layout { grid-template-columns: 1fr; }
+}

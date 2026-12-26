@@ -6,7 +6,6 @@ import { explainAcademicError, validateDateRange, validatePeriod, validateSectio
 import { weekdayForDate } from '../domain/bookingWindow';
 import { isCompleteTimetableScope } from '../domain/timetable';
 import { invalidateTimetableCache } from '../services/academicService';
-import { PageHead } from './ui';
 import { shortTime } from './shared/format';
 import useTermTimetable from '../hooks/useTermTimetable';
 import './AcademicManagement.css';
@@ -228,13 +227,13 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
 
   if (!available) {
     return <section className="page-content academic-management">
-      <PageHead title="Academics" actions={<span className="pill">Admin only</span>} />
+
       <div className="academic-schema-state" role="status"><span className="academic-state-icon">!</span><div><strong>{schemaMissing ? 'Academic database migration required' : 'Academic data is unavailable'}</strong><p>{schemaError || 'The academic schema could not be read. No academic records have been created or changed.'}</p><small>{schemaMissing ? 'Deploy the academic database migration before using these administration forms.' : 'Check database permissions and retry before using these administration forms.'}</small></div></div>
     </section>;
   }
 
   return <section className="page-content academic-management">
-    <PageHead title="Academics" actions={<span className="pill mint">Admin only</span>} />
+
     {schemaError && <div className="academic-inline-error" role="alert">{schemaError} Some lists may be incomplete; retry before making changes.</div>}
     <div className="academic-summary">
       <div><span>Academic years</span><strong>{years.length}</strong></div>

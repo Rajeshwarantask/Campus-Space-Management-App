@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Button, Dialog, Field, PageHead } from '../ui';
+import { Button, Dialog, Field } from '../ui';
 import useIncrementalList from '../ui/useIncrementalList';
 import {
   accountStatusTone,
@@ -239,7 +239,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
 
   return (
     <section className="page-content people-management" aria-label="People management">
-      <PageHead title="People" actions={<span className="pill mint">Institution-wide</span>} />
+
 
       {!academicSchema.available && (
         <p className="people-alert" role="alert">{academicSchema.error || 'Institutional records could not be loaded.'}</p>

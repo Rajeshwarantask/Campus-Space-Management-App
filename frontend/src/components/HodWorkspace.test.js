@@ -326,8 +326,8 @@ test('academic planning reuses the shared planning engine as advisory-only with 
   fireEvent.click(screen.getByRole('tab', { name: 'Academic Planning' }));
 
   expect(await screen.findByRole('heading', { name: 'Plan department activities.' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Find options' })).toBeInTheDocument();
-  expect(screen.getByText('Planning is advisory')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Requirements' })).toBeInTheDocument();
+  expect(screen.getByText(/Planning is advisory/i)).toBeInTheDocument();
   expect(screen.getByText(/never reserves a room, changes a timetable or grants booking privileges/i)).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Start period'), { target: { value: '1' } });
@@ -344,13 +344,12 @@ test('institution overview reuses the existing Monitor in a read-only context', 
   await screen.findByRole('heading', { name: 'Computer Science at a glance.' });
   fireEvent.click(screen.getByRole('tab', { name: 'Institution Overview' }));
 
-  expect(await screen.findByRole('heading', { name: 'Institution-wide campus operations.' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
-  expect(screen.getByText(/not department-filtered/i)).toBeInTheDocument();
+  expect(screen.getByText('Institution-wide · Read-only')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
   expect(await screen.findByRole('heading', { name: 'Analytics' })).toBeInTheDocument();
-  expect(screen.getByText('Metric definitions')).toBeInTheDocument();
+  expect(screen.getByText('Not measured')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Open timetable →' }));
   expect(input.onNavigatePage).toHaveBeenCalledWith('timetable', expect.objectContaining({ termId: 't1' }));

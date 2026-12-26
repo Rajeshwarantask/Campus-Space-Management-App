@@ -82,6 +82,9 @@ const LABEL_BY_ID = {
 };
 
 export const PAGE_META = {
+  note: { title: 'Notes', group: 'Personal' },
+  reminder: { title: 'Reminders', group: 'Personal' },
+  profile: { title: 'Profile', group: 'Personal' },
   overview: { title: 'Overview', group: 'Campus workspace' },
   analytics: { title: 'Overview', group: 'Campus workspace' },
   book: { title: 'Book', group: 'Campus workspace' },
@@ -113,6 +116,9 @@ const MANAGE_VIEWS = ['academic', 'rooms-admin', 'users', 'admin'];
 const OVERVIEW_VIEWS = ['overview', 'analytics'];
 
 const NAV_BY_PAGE = {
+  note: 'note',
+  reminder: 'reminder',
+  profile: 'profile',
   ...Object.fromEntries(OVERVIEW_VIEWS.map((id) => [id, 'overview'])),
   ...Object.fromEntries(BOOK_VIEWS.map((id) => [id, 'book'])),
   ...Object.fromEntries(SEARCH_VIEWS.map((id) => [id, 'search'])),

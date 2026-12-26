@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RequestInbox } from '../RoomRequests';
 import { MessageSquare, Bell, CalendarDays, NotebookPen, UserRound, LogOut, Menu, Sparkle, X } from 'lucide-react';
-import PersonalTools from '../PersonalTools';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { navItemForPage, pageMeta, roleLabel } from './navigation';
@@ -127,7 +126,7 @@ export function AppShell({
                 ['reminder', 'Reminders', Bell],
                 ['profile', 'Profile', UserRound],
               ].map(([id, label, Icon]) => <li key={id}>
-                <button type="button" className="shell-link" title={label} aria-haspopup="dialog" onClick={() => { closeNav(); setTool(id); }}>
+                <button type="button" className="shell-link" title={label} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
                   <Icon className="icon shell-link-icon" size={18} strokeWidth={1.75} aria-hidden="true" />
                   <span className="shell-link-label">{label}</span>
                 </button>
@@ -159,8 +158,7 @@ export function AppShell({
             aria-controls="app-navigation"
             onClick={() => setNavOpen((open) => !open)}
           />
-          <PageHeader eyebrow={meta.group} title={['book', 'book-labs', 'book-halls', 'bookings', 'analytics', 'rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(activeTab)
-            ? tabs.find(tab => tab.id === activeTab)?.label || meta.title : meta.title} />
+          <PageHeader eyebrow={meta.group} title={tabs.find(tab => tab.id === activeTab)?.label || meta.title} />
 
           {tabs.length > 1 ? (
             <nav className="topbar-tabs" aria-label={`${meta.title} views`}>
@@ -205,7 +203,6 @@ export function AppShell({
       </div>
 
       {tool === 'messages' && messagesTimeZone && <RequestInbox timeZone={messagesTimeZone} onClose={() => setTool('')} />}
-      {tool && tool !== 'messages' && account.id && <PersonalTools key={account.id + tool} account={account} kind={tool} onClose={() => setTool('')} />}
       <ToastRegion message={toast} />
     </div>
   );

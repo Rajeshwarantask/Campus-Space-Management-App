@@ -9,13 +9,6 @@ export default function HodInstitutionOverview({
   bookingsLoading, bookingsError, timeZone, onScheduleQuery, onNavigate,
 }) {
   return <div className="hod-institution">
-    <div className="hod-section-head">
-      <div>
-        <p className="eyebrow">INSTITUTION OVERVIEW · READ-ONLY</p>
-        <h2>Institution-wide campus operations.</h2>
-        <p>Institution-wide, not department-filtered. No administrator controls.</p>
-      </div>
-    </div>
     <Monitor
       embedded
       analytics={mode === 'analytics'}
