@@ -160,7 +160,7 @@ test('reuses shared resource discovery without offering a restricted booking han
   fireEvent.click(screen.getByRole('tab', { name: 'Find Resources' }));
   expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
   expect(screen.getByText(/never submits a reservation/i)).toBeInTheDocument();
-  expect((await screen.findAllByText(/Academic availability: free/i)).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText('Free', { selector: '.booking-state' })).length).toBeGreaterThan(0);
   await waitFor(() => expect(input.onReservationSearch).toHaveBeenCalled());
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
   const openTimetable = await screen.findAllByRole('button', { name: /Open timetable/i });

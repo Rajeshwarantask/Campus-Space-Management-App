@@ -1,51 +1,34 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookmarkCheck, Building2, CalendarClock, ChevronDown, ShieldAlert } from 'lucide-react';
 import { campusDate, weekdayForDate } from '../domain/bookingWindow';
-import { resolveSearchInterval, filterSearchRooms } from '../domain/resourceSearch';
+import { resolveSearchInterval } from '../domain/resourceSearch';
 import { monitorSnapshot } from '../domain/monitor';
 import { PageHead } from './ui';
-import { shortTime as short } from './shared/format';
+
 import './Monitor.css';
 
 export default function Monitor({ analytics, embedded = false, rooms, bookings, closures, academicData, academicSchema, timetableSelection, timetableLoading, entries, bookingsLoading, bookingsError, closuresError, timeZone, onScheduleQuery, onNavigate }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(timer); }, []);
-  const [date, setDate] = useState(() => campusDate(now, timeZone));
-  const [termChoice, setTermChoice] = useState('');
-  const [periodId, setPeriodId] = useState('');
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
-  const [building, setBuilding] = useState('');
-  const [floor, setFloor] = useState('');
-  const [category, setCategory] = useState('all');
-  const [status, setStatus] = useState('all');
-  const [reservationStatus, setReservationStatus] = useState('all');
+  const date = campusDate(now, timeZone);
   const terms = academicData.terms || [];
-  const term = terms.find((item) => item.id === termChoice) || terms.find((item) => item.status === 'active') || terms[0];
-  const periods = (academicData.periods || []).filter((item) => item.term_id === term?.id && item.is_active).sort((a, b) => a.period_number - b.period_number);
-  const period = periods.find((item) => item.id === periodId);
-  const customInterval = periodId === 'custom';
-  const start = customInterval ? customStart : period?.starts_at || '00:00:00';
-  const end = customInterval ? customEnd : period?.ends_at || '24:00:00';
+  const term = terms.find(item => item.status === 'active') || terms[0];
+  const start = '00:00:00';
+  const end = '24:00:00';
   const interval = resolveSearchInterval(date, start, end, timeZone);
   const inTerm = Boolean(term && date >= term.starts_on && date <= term.ends_on);
   const matching = timetableSelection?.termId === term?.id && Number(timetableSelection?.dayOfWeek) === weekdayForDate(date);
   const academicReady = Boolean(academicSchema.available && !academicSchema.academicDataError && !academicSchema.timetableError && !timetableLoading && matching && interval);
-  const filteredRooms = useMemo(() => filterSearchRooms(rooms, { category, building, floor, includeInactive: true }).filter((room) => status === 'all' || (status === 'active' ? room.is_active === true : status === 'inactive' ? room.is_active === false : room.operational_status === status)), [rooms, category, building, floor, status]);
-  const snapshot = useMemo(() => monitorSnapshot({ rooms: filteredRooms, entries: matching ? entries : [], bookings, closures, completeness: academicData.completeness, termId: term?.id, start, end, startsAt: interval?.startsAt, endsAt: interval?.endsAt, reservationStatus, academicReady, dateInTerm: inTerm, bookingsReady: !bookingsLoading && !bookingsError, closuresReady: !closuresError && !bookingsLoading, now }), [filteredRooms, entries, bookings, closures, academicData.completeness, term?.id, start, end, interval?.startsAt, interval?.endsAt, reservationStatus, academicReady, inTerm, bookingsLoading, bookingsError, closuresError, matching, now]);
+
+  const snapshot = useMemo(() => monitorSnapshot({ rooms, entries: matching ? entries : [], bookings, closures, completeness: academicData.completeness, termId: term?.id, start, end, startsAt: interval?.startsAt, endsAt: interval?.endsAt, reservationStatus: 'all', academicReady, dateInTerm: inTerm, bookingsReady: !bookingsLoading && !bookingsError, closuresReady: !closuresError && !bookingsLoading, now }), [rooms, entries, bookings, closures, academicData.completeness, term?.id, start, end, interval?.startsAt, interval?.endsAt, academicReady, inTerm, bookingsLoading, bookingsError, closuresError, matching, now]);
   const scope = (academicData.completeness || []).find((item) => item.term_id === term?.id && item.scope_type === 'institution');
   const sectionScopes = (academicData.sections || []).filter((item) => item.term_id === term?.id && item.is_active).map((section) => ({ section, status: (academicData.completeness || []).find((item) => item.term_id === term?.id && item.scope_type === 'section' && item.section_id === section.id)?.status || 'not configured' }));
   const sectionCounts = sectionScopes.reduce((acc, item) => ({ ...acc, [item.status]: (acc[item.status] || 0) + 1 }), {});
-  const buildings = [...new Set(rooms.map((room) => room.building).filter(Boolean))].sort();
-  const floors = [...new Set(rooms.filter((room) => !building || room.building === building).map((room) => room.floor).filter((value) => value != null))].sort();
+
   const loadSelection = (nextTerm, nextDate) => { if (nextTerm && nextDate) onScheduleQuery(nextTerm, weekdayForDate(nextDate)); };
   const roomError = academicSchema.roomDataError;
   return <section className="page-content monitor-page">
-    <PageHead
-      title={analytics ? 'Analytics' : 'Campus overview'}
-      meta={analytics ? `${short(start)}–${short(end)} ${timeZone}` : undefined}
-      actions={analytics ? <button className="secondary-button" type="button" onClick={() => onNavigate('overview')}>Campus overview</button> : embedded ? <button className="text-button" type="button" onClick={() => onNavigate('analytics')}>Analytics</button> : undefined}
-    />
+    {embedded && <PageHead title={analytics ? 'Analytics' : 'Campus overview'} actions={<button className="text-button" type="button" onClick={() => onNavigate(analytics ? 'overview' : 'analytics')}>{analytics ? 'Campus overview' : 'Analytics'}</button>} />}
     <div className="stat-strip">
       <article className="stat-tile stat-tile--lavender">
         <div className="stat-tile-top"><span className="stat-icon"><Building2 size={17} aria-hidden="true" /></span></div>
@@ -68,23 +51,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
         <span className="stat-label">Closures</span>
       </article>
     </div>
-    {analytics && <details className="filter-disclosure">
-      <summary><span>Filters</span><span><ChevronDown className="filter-chevron" size={16} aria-hidden="true" /></span></summary>
-      <div className="filter-disclosure-body">
-        <div className="monitor-filters" aria-label="Monitor filters">
-          <label>Date<input type="date" value={date} onChange={(event) => { setDate(event.target.value); loadSelection(term?.id, event.target.value); }} /></label>
-          <label>Academic term<select value={term?.id || ''} onChange={(event) => { setTermChoice(event.target.value); setPeriodId(''); loadSelection(event.target.value, date); }}><option value="">No term</option>{terms.map((item) => <option key={item.id} value={item.id}>{(academicData.years || []).find((year) => year.id === item.academic_year_id)?.name} · {item.name}</option>)}</select></label>
-          <label>Time range<select value={customInterval ? 'custom' : period?.id || ''} onChange={(event) => setPeriodId(event.target.value)}><option value="">All day</option>{periods.map((item) => <option key={item.id} value={item.id}>{item.display_name} · {short(item.starts_at)}–{short(item.ends_at)}</option>)}<option value="custom">Custom interval</option></select></label>
-          {customInterval && <><label>Start time<input type="time" step="1" value={customStart} onChange={(event) => setCustomStart(event.target.value)} /></label><label>End time<input type="time" step="1" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} /></label></>}
-          <label>Building<select value={building} onChange={(event) => { setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
-          <label>Floor<select value={floor} onChange={(event) => setFloor(event.target.value)}><option value="">All floors</option>{floors.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <label>Space type<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All spaces</option><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option><option value="seminar_hall">Seminar halls</option><option value="unclassified">Unclassified</option></select></label>
-          <label>Room status<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>{[...new Set(rooms.map((room) => room.operational_status).filter(Boolean))].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <label>Reservation status<select value={reservationStatus} onChange={(event) => setReservationStatus(event.target.value)}><option value="all">All statuses</option>{[...new Set(bookings.map((booking) => booking.status).filter(Boolean))].sort().map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select></label>
-        </div>
-      </div>
-    </details>}
-    {customInterval && !interval && <div className="monitor-alert" role="alert">End time must be after the start time.</div>}
+
     {(!matching && term && !timetableLoading) && <div className="monitor-alert" role="status">The selected timetable has not been loaded. <button onClick={() => loadSelection(term.id, date)}>Load timetable</button></div>}
     {(academicSchema.error || academicSchema.timetableError || academicSchema.academicDataError || roomError || bookingsError || closuresError) && <div className="monitor-alert" role="alert">Some sources could not be loaded; affected metrics show —. {academicSchema.timetableError || academicSchema.error || bookingsError || closuresError || roomError}</div>}
     {!inTerm && <div className="monitor-alert">This date is outside the selected term. Academic status is unknown.</div>}
@@ -108,7 +75,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
     </details>
     <section className="monitor-panel">
       <div className="monitor-heading"><div><h3>Rooms in this selection</h3></div></div>
-      {roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : filteredRooms.length ? <><div className="monitor-room-list">{(analytics ? snapshot.rooms : snapshot.rooms.slice(0, 6)).map(({ room, academic, operational }) => <div className="monitor-room" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building || 'Building not recorded'} · Floor {room.floor ?? '—'} · {room.category || 'Unclassified'}</p></div><div><span>Academic: {academic.status === 'occupied' ? 'scheduled' : academic.status}</span><span>Operational: {operational.status.replaceAll('_', ' ')}</span></div><button className="text-button" onClick={() => onNavigate('rooms', { roomId: room.id, date, termId: term?.id, start, end })}>View resource →</button></div>)}</div>{!analytics && snapshot.rooms.length > 6 ? <p className="monitor-coverage-note">Showing 6 of {snapshot.rooms.length} rooms. <button className="text-button" type="button" onClick={() => onNavigate('rooms')}>Browse all rooms →</button></p> : null}</> : <p>No rooms match the selected filters.</p>}
+      {roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : rooms.length ? <><div className="monitor-room-list">{(analytics ? snapshot.rooms : snapshot.rooms.slice(0, 6)).map(({ room, academic, operational }) => <div className="monitor-room" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building || 'Building not recorded'} · Floor {room.floor ?? '—'} · {room.category || 'Unclassified'}</p></div><div><span>Academic: {academic.status === 'occupied' ? 'scheduled' : academic.status}</span><span>Operational: {operational.status.replaceAll('_', ' ')}</span></div><button className="text-button" onClick={() => onNavigate('rooms', { roomId: room.id, date, termId: term?.id, start, end })}>View resource →</button></div>)}</div>{!analytics && snapshot.rooms.length > 6 ? <p className="monitor-coverage-note">Showing 6 of {snapshot.rooms.length} rooms. <button className="text-button" type="button" onClick={() => onNavigate('rooms')}>Browse all rooms →</button></p> : null}</> : <p>No rooms match the selected filters.</p>}
     </section>
     {analytics && <details className="info-disclosure">
       <summary><span>Metric definitions</span><ChevronDown className="filter-chevron" size={16} aria-hidden="true" /></summary>

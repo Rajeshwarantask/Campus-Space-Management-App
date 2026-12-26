@@ -137,7 +137,8 @@ export function AppShell({
             aria-controls="app-navigation"
             onClick={() => setNavOpen((open) => !open)}
           />
-          <PageHeader eyebrow={meta.group} title={meta.title} />
+          <PageHeader eyebrow={meta.group} title={['book', 'book-labs', 'book-halls', 'bookings', 'analytics'].includes(activeTab)
+            ? tabs.find(tab => tab.id === activeTab)?.label || meta.title : meta.title} />
 
           {tabs.length > 1 ? (
             <nav className="topbar-tabs" aria-label={`${meta.title} views`}>

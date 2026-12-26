@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { campusDate } from '../domain/bookingWindow';
 import { reservationLifecycle } from '../domain/teacherWorkspace';
-import { PageHead } from './ui';
+import { RequestInbox } from './RoomRequests';
 import useIncrementalList from './ui/useIncrementalList';
 import './Reservations.css';
 
 const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
-const FILTERS = [['all', 'All'], ['upcoming', 'Upcoming'], ['current', 'Current'], ['pending', 'Pending'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['rejected', 'Rejected']];
+const FILTERS = [['all', 'All'], ['upcoming', 'Upcoming'], ['current', 'Current'], ['pending', 'Pending'], ['confirmed', 'Confirmed'], ['completed', 'Ended'], ['cancelled', 'Cancelled'], ['rejected', 'Rejected']];
 
 const validDate = (value) => {
   const date = value instanceof Date ? value : new Date(value);
@@ -74,18 +74,16 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
   const rangeLabel = (record) => `${formatInstant(record.starts_at, timeZone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${formatInstant(record.starts_at, timeZone, { hour: 'numeric', minute: '2-digit' })}–${formatInstant(record.ends_at, timeZone, { hour: 'numeric', minute: '2-digit' })}`;
 
   return <section className={embedded ? 'reservation-workspace embedded' : 'page-content reservation-workspace'}>
-    <PageHead
-      title={embedded ? 'Reservations' : 'My bookings'}
-      lead="Only reservations and requests owned by your signed-in account."
-      actions={onRefresh ? <button className="secondary-button" type="button" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button> : null}
-    />
+    {embedded && <h2>Reservations</h2>}
     <div className="reservation-controls" aria-label="Filter reservations">
-      <div className="reservation-filters" role="group" aria-label="Reservation status">
-        {FILTERS.map(([value, label]) => <button type="button" key={value} className={filter === value ? 'filter active' : 'filter'} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}{value !== 'all' ? ` · ${countFor(value)}` : ` · ${items.length}`}</button>)}
-      </div>
       <div className="reservation-selects">
+        <label>Status<select value={filter} onChange={event => setFilter(event.target.value)}>
+          {FILTERS.map(([value, label]) => <option key={value} value={value}>{label} · {countFor(value)}</option>)}
+        </select></label>
         <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option><option value="unclassified">Unclassified or unavailable</option></select></label>
         <label>Starts on or after<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
+        {onRefresh && <button className="secondary-button" type="button" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>}
+        <RequestInbox key={userId} timeZone={timeZone} />
         {filtersActive && <button type="button" className="text-button" onClick={clearFilters}>Clear filters</button>}
       </div>
     </div>
@@ -105,8 +103,9 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
             <div className="booking-info">
               <div className="booking-title">
                 <h3>{record.title || (isBooking ? 'Room reservation' : 'Reservation request')}</h3>
-                <span className={`status ${record.status || 'unknown'}`}>{String(record.status || 'unknown').replaceAll('_', ' ')}</span>
-                <span className="lifecycle-label">{isBooking ? (stage === 'current' ? 'in progress' : stage) : (record.status === 'pending' ? 'awaiting review' : stage)}</span>
+                <span className="booking-state" data-status={stage}>
+                  {({ current: 'In progress', completed: 'Ended', upcoming: 'Upcoming' })[stage] || stage}
+                </span>
               </div>
               <p>{nameForRoom(item)} · {rangeLabel(record)}</p>
               {isBooking

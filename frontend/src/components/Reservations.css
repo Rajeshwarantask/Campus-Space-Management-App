@@ -13,3 +13,9 @@
   .reservation-controls .filter{flex:0 0 auto}
   .reservation-selects label{flex:1 1 150px}
 }
+.reservation-row .booking-state { text-transform: capitalize; }
+.booking-state[data-status=upcoming] { background: #ede7ff; color: #51349d; }
+.booking-state[data-status=current], .booking-state[data-status=approved] { background: var(--sage-tint); color: var(--sage-ink); }
+.booking-state[data-status=completed], .booking-state[data-status=cancelled] { background: #eeeef3; color: #494655; }
+.booking-state[data-status=rejected] { background: var(--clay-tint); color: var(--clay-ink); }
+.booking-state[data-status=pending] { background: var(--sand-tint); color: var(--sand-ink); }

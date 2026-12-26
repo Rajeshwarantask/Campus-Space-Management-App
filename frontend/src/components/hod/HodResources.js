@@ -195,17 +195,11 @@ export default function HodResources({
                 <div><dt>Operational status</dt><dd>{String(room.operational_status || 'not recorded').replaceAll('_', ' ')}{room.is_active === false ? ' · inactive' : ''}</dd></div>
               </dl>
 
-              <div className="hod-evidence">
-                <span><strong>Academic:</strong> {String(availability.academic.status).replaceAll('_', ' ')} — {availability.academic.reason}</span>
-                <span><strong>Operational:</strong> {String(availability.operational.status).replaceAll('_', ' ')} — {availability.operational.reason}</span>
-                <span><strong>Reservation:</strong> {String(availability.reservation.status).replaceAll('_', ' ')} — {availability.reservation.reason}</span>
-                {availability.contradictions.map((reason) => <span role="alert" key={reason}>{reason}</span>)}
-              </div>
 
               <div className="hod-subsection">
                 <h4>Academic assignments on {dateOnlyLabel(date, { weekday: 'long', month: 'short', day: 'numeric' })}</h4>
                 {!dataReady ? <p className="hod-muted">Assignments are unavailable because the term timetable could not be loaded.</p>
-                  : dayAssignments.length === 0 ? <p className="hod-muted">{availability.academic.reason}</p>
+                  : dayAssignments.length === 0 ? <p className="hod-muted">No recorded assignments</p>
                   : <ul className="hod-assignment-list">{dayAssignments.map((entry) => <li key={entry.id}>
                     <span>{shortTime(entry.starts_at)}–{shortTime(entry.ends_at)}</span>
                     <strong>{subjectName(entry)}</strong>
