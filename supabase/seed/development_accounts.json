@@ -1,0 +1,110 @@
+[
+  {
+    "email": "admin@northstar.dev",
+    "displayName": "Northstar Administrator"
+  },
+  {
+    "email": "hod.it@northstar.dev",
+    "displayName": "Dr. Meera Krishnan"
+  },
+  {
+    "email": "student.it@northstar.dev",
+    "displayName": "Aarav Sharma"
+  },
+  {
+    "email": "fac-it-01@northstar.dev",
+    "displayName": "Prof. Anil Kumar"
+  },
+  {
+    "email": "fac-it-02@northstar.dev",
+    "displayName": "Prof. Divya Nair"
+  },
+  {
+    "email": "fac-it-03@northstar.dev",
+    "displayName": "Dr. Ramesh Iyer"
+  },
+  {
+    "email": "fac-it-04@northstar.dev",
+    "displayName": "Prof. Sneha Patil"
+  },
+  {
+    "email": "fac-it-05@northstar.dev",
+    "displayName": "Dr. Vikram Rao"
+  },
+  {
+    "email": "fac-it-06@northstar.dev",
+    "displayName": "Prof. Priya Menon"
+  },
+  {
+    "email": "fac-it-07@northstar.dev",
+    "displayName": "Dr. Suresh Babu"
+  },
+  {
+    "email": "fac-it-08@northstar.dev",
+    "displayName": "Prof. Kavitha Rangan"
+  },
+  {
+    "email": "fac-cse-01@northstar.dev",
+    "displayName": "Dr. Arjun Mehta"
+  },
+  {
+    "email": "fac-cse-02@northstar.dev",
+    "displayName": "Prof. Nisha Verma"
+  },
+  {
+    "email": "fac-cse-03@northstar.dev",
+    "displayName": "Dr. Karthik Subramanian"
+  },
+  {
+    "email": "fac-cse-04@northstar.dev",
+    "displayName": "Prof. Pooja Deshmukh"
+  },
+  {
+    "email": "fac-cse-05@northstar.dev",
+    "displayName": "Dr. Sanjay Gupta"
+  },
+  {
+    "email": "fac-cse-06@northstar.dev",
+    "displayName": "Prof. Lakshmi Narayan"
+  },
+  {
+    "email": "fac-cse-07@northstar.dev",
+    "displayName": "Dr. Rahul Bose"
+  },
+  {
+    "email": "fac-cse-08@northstar.dev",
+    "displayName": "Prof. Ananya Reddy"
+  },
+  {
+    "email": "fac-ece-01@northstar.dev",
+    "displayName": "Dr. Prakash Jha"
+  },
+  {
+    "email": "fac-ece-02@northstar.dev",
+    "displayName": "Prof. Swati Kulkarni"
+  },
+  {
+    "email": "fac-ece-03@northstar.dev",
+    "displayName": "Dr. Mohan Das"
+  },
+  {
+    "email": "fac-ece-04@northstar.dev",
+    "displayName": "Prof. Rekha Pillai"
+  },
+  {
+    "email": "fac-ece-05@northstar.dev",
+    "displayName": "Dr. Ashok Chandra"
+  },
+  {
+    "email": "fac-ece-06@northstar.dev",
+    "displayName": "Prof. Neha Tiwari"
+  },
+  {
+    "email": "fac-ece-07@northstar.dev",
+    "displayName": "Dr. Girish Prasad"
+  },
+  {
+    "email": "fac-ece-08@northstar.dev",
+    "displayName": "Prof. Shalini Nambiar"
+  }
+]

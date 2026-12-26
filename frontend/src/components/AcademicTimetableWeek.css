@@ -1,0 +1,6 @@
+.academic-week-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+.academic-week-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.academic-week-nav .secondary-button{min-height:36px;padding:0 12px;font-size:12px}
+.academic-week-range{font-size:13px;color:var(--ink);font-weight:700}
+.academic-week-term{font-size:12px;color:var(--ink-muted);font-weight:700}
+.academic-grid-head.is-today{background:var(--surface-inset);color:var(--deep)}

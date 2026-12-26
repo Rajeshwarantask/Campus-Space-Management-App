@@ -109,7 +109,8 @@ test('shows query failures and does not reuse old reservation results', async ()
   expect(await screen.findByText(/Reservation: available/i)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Minimum capacity'), { target: { value: '20' } });
   rerender(<CampusAvailability {...props} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent(/RPC unavailable/);
+  expect(await screen.findByText('Reservation availability is not shown for this selection.')).toBeInTheDocument();
+  expect(screen.getByText(/RPC unavailable/)).toBeInTheDocument();
   expect(screen.queryByText(/Reservation: available/i)).not.toBeInTheDocument();
 });
 

@@ -61,9 +61,9 @@ test('every former top-level page resolves to its destination and view tab', () 
 
 test('view tabs follow the destination and include seminar halls', () => {
   expect(tabsForPage('overview').map((tab) => tab.label)).toEqual(['Campus overview', 'Analytics']);
-  expect(tabsForPage('book').map((tab) => tab.label)).toEqual(['Classrooms', 'Laboratories', 'Seminar halls', 'My reservations']);
-  expect(tabsForPage('book-halls').map((tab) => tab.label)).toEqual(['Classrooms', 'Laboratories', 'Seminar halls', 'My reservations']);
-  expect(tabsForPage('bookings').map((tab) => tab.label)).toEqual(['Classrooms', 'Laboratories', 'Seminar halls', 'My reservations']);
+  expect(tabsForPage('book').map((tab) => tab.label)).toEqual(['Classrooms', 'Laboratories', 'Seminar halls', 'My bookings']);
+  expect(tabsForPage('book-halls').map((tab) => tab.label)).toEqual(['Classrooms', 'Laboratories', 'Seminar halls', 'My bookings']);
+  expect(tabsForPage('bookings').map((tab) => tab.label)).toEqual(['Classrooms', 'Laboratories', 'Seminar halls', 'My bookings']);
   expect(tabsForPage('labs').map((tab) => tab.label)).toEqual(['Explore', 'Classrooms', 'Laboratories', 'Seminar halls', 'Faculty', 'Sections']);
   expect(tabsForPage('halls').map((tab) => tab.label)).toEqual(['Explore', 'Classrooms', 'Laboratories', 'Seminar halls', 'Faculty', 'Sections']);
   expect(tabsForPage('academic').map((tab) => tab.label)).toEqual(['Academics', 'Resources', 'People', 'Permissions']);

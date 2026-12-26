@@ -1,6 +1,12 @@
+jest.mock('../services/academicService', () => ({
+  loadTermTimetableEntries: jest.fn(),
+}));
+jest.mock('../lib/supabase', () => ({ supabase: { rpc: jest.fn(), from: jest.fn(), auth: { getUser: jest.fn() } } }));
+
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AcademicTimetableView } from './AcademicManagement';
+import * as academicService from '../services/academicService';
 
 const props = {
   rooms: [{ id: 'r1', code: 'A101' }, { id: 'r2', code: 'B201' }],
@@ -9,30 +15,51 @@ const props = {
   academicData: {
     years: [{ id: 'y1', name: 'Year' }],
     terms: [{ id: 't1', academic_year_id: 'y1', name: 'Term', status: 'active' }],
-    periods: [{ id: 'p1', term_id: 't1', period_number: 1, display_name: 'Period 1', starts_at: '09:00', ends_at: '10:00', is_active: true }],
-    sections: [], subjects: [], facultyProfiles: [],
-    completeness: [{ term_id: 't1', scope_type: 'institution', status: 'complete' }],
+    periods: [
+      { id: 'p1', term_id: 't1', period_number: 1, display_name: 'Period 1', starts_at: '09:00', ends_at: '10:00', is_active: true },
+      { id: 'p2', term_id: 't1', period_number: 2, display_name: 'Period 2', starts_at: '10:00', ends_at: '11:00', is_active: true },
+    ],
+    sections: [{ id: 's1', term_id: 't1', code: 'IT-Y1-A', name: 'IT Year 1 Section A', is_active: true }],
+    subjects: [{ id: 'sub1', name: 'Physics' }],
+    facultyProfiles: [{ id: 'f1', display_name: 'Dr. Rao' }],
+    completeness: [{ term_id: 't1', scope_type: 'institution', status: 'published' }],
   },
-  entries: [{ id: 'e1', term_id: 't1', day_of_week: 1, academic_period_id: 'p1', room_id: 'r1', subject: 'Physics', is_active: true }],
-  timetableSelection: { termId: 't1', dayOfWeek: 1 },
-  onScheduleQuery: jest.fn(),
 };
 
-test('keeps the room and day selected by search and never labels unloaded days as empty', () => {
-  render(<AcademicTimetableView {...props} initialContext={{ roomId: 'r1', termId: 't1', dayOfWeek: 1 }} />);
-  expect(screen.getByLabelText('Room')).toHaveValue('r1');
-  expect(screen.getByLabelText('Loaded day')).toHaveValue('1');
-  expect(screen.getByText('Physics')).toBeInTheDocument();
-  expect(screen.getAllByText('Not loaded')).toHaveLength(6);
-  expect(screen.queryByText('No class')).not.toBeInTheDocument();
+const entries = [
+  { id: 'e1', term_id: 't1', day_of_week: 1, academic_period_id: 'p1', room_id: 'r1', section_id: 's1', subject_id: 'sub1', faculty_id: 'f1', subject: 'Physics', is_active: true },
+];
+
+beforeEach(() => {
+  academicService.loadTermTimetableEntries.mockReset();
+  academicService.loadTermTimetableEntries.mockResolvedValue({ data: entries, error: null });
 });
 
-test('requests the selected day and hides stale assignments during loading', () => {
-  const query = jest.fn();
-  const { rerender } = render(<AcademicTimetableView {...props} onScheduleQuery={query} />);
-  fireEvent.change(screen.getByLabelText('Loaded day'), { target: { value: '2' } });
-  expect(query).toHaveBeenCalledWith('t1', 2);
-  rerender(<AcademicTimetableView {...props} timetableLoading timetableSelection={{ termId: 't1', dayOfWeek: 2 }} onScheduleQuery={query} />);
-  expect(screen.queryByText('Physics')).not.toBeInTheDocument();
-  expect(screen.getAllByText('Not loaded')).toHaveLength(7);
+test('loads the whole term and renders real assignments for every weekday', async () => {
+  render(<AcademicTimetableView {...props} />);
+  await waitFor(() => expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1'));
+  expect(await screen.findByText('Physics')).toBeInTheDocument();
+  expect(screen.getByText(/IT-Y1-A · Dr\. Rao · A101/)).toBeInTheDocument();
+  expect(screen.queryByText('Not loaded')).not.toBeInTheDocument();
+  expect(screen.getAllByText('Free').length).toBeGreaterThan(0);
+});
+
+test('keeps the room selected by search and offers previous and next week navigation', async () => {
+  const { container } = render(<AcademicTimetableView {...props} initialContext={{ roomId: 'r1', termId: 't1', dayOfWeek: 1 }} />);
+  expect(screen.getByLabelText('Room')).toHaveValue('r1');
+  const range = () => container.querySelector('.academic-week-range').textContent;
+  const initial = range();
+  fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+  expect(range()).not.toBe(initial);
+  fireEvent.click(screen.getByRole('button', { name: 'This week' }));
+  expect(range()).toBe(initial);
+  await screen.findByText('Physics');
+});
+
+test('reports a term timetable failure instead of showing free periods', async () => {
+  academicService.loadTermTimetableEntries.mockResolvedValue({ data: null, error: { message: 'denied' } });
+  render(<AcademicTimetableView {...props} />);
+  expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  expect(screen.queryByText('Free')).not.toBeInTheDocument();
+  expect(screen.getAllByText('Not loaded').length).toBeGreaterThan(0);
 });
