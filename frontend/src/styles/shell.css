@@ -458,3 +458,31 @@
 .personal-item { margin-top: 16px; padding: 14px; background: var(--surface-sunken); border-radius: 14px; }
 .personal-item p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .personal-item button { min-height: 40px; margin-right: 12px; }
+
+.app-shell .sidebar-toggle { display: none; }
+@media (min-width: 1100px) {
+  .app-shell { --shell-gap: 0px; }
+  .app-shell .shell-sidebar, .app-shell .shell-body {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .app-shell .shell-sidebar { border-right: 1px solid var(--line); }
+  .app-shell .sidebar-toggle { display: inline-flex; margin-left: auto; }
+  .sidebar-compact .shell-sidebar { width: 76px; padding-inline: 10px; }
+  .sidebar-compact .shell-brand { flex-direction: column; }
+  .sidebar-compact .sidebar-toggle { margin-inline: auto; }
+  .sidebar-compact :is(.brand-word, .shell-link-count, .shell-account-id, .shell-account > :first-child) { display: none; }
+  .sidebar-compact :is(.shell-group-label, .shell-link-label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sidebar-compact .shell-link, .sidebar-compact .shell-account {
+    display: flex;
+    justify-content: center;
+    padding-inline: 0;
+  }
+}

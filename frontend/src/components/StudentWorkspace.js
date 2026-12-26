@@ -211,7 +211,6 @@ export default function StudentWorkspace({
         onOpenSections={() => changeArea('sections')}
       />}
       {area === 'find' && <div className="student-find">
-        <p className="availability-notice">Read-only discovery. This view never submits a reservation.</p>
         <CampusAvailability
           key={`student-find-${findState.nonce}`}
           initialContext={findState.context || undefined}
