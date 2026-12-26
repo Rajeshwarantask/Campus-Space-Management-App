@@ -27,24 +27,20 @@ export function RequestDialog({ room, start, end, close, onSent }) {
   </Dialog>;
 }
 
-export function RequestInbox({ timeZone }) {
-  const [messages, setMessages] = useState(null);
-  const request = React.useRef(0);
-  const load = async () => {
-    const current = ++request.current;
-    setMessages('Loading…');
-    const { data, error } = await supabase.rpc('room_request_messages');
-    if (current !== request.current) return;
-    setMessages(error ? 'Messages unavailable.' : data.length ? data : 'No room requests.');
-  };
-  return <>
-    <button className="secondary-button" type="button" onClick={load} disabled={messages === 'Loading…'}>Room messages</button>
-    {messages && <Dialog title="Room messages" onClose={() => { request.current++; setMessages(null); }}>
+export function RequestInbox({ timeZone, onClose }) {
+  const [messages, setMessages] = useState('Loading…');
+  React.useEffect(() => {
+    let active = true;
+    supabase.rpc('room_request_messages').then(({ data, error }) => {
+      if (active) setMessages(error ? 'Messages unavailable.' : data?.length ? data : 'No room requests.');
+    });
+    return () => { active = false; };
+  }, []);
+  return <Dialog title="Room messages" onClose={onClose}>
       {Array.isArray(messages) ? messages.map(item => <article key={item.id}>
         <strong>{item.sent ? 'Sent' : 'Received'} · {item.code}</strong>
         <p>{new Date(item.starts_at).toLocaleString('en-US', { timeZone, dateStyle: 'medium', timeStyle: 'short' })}</p>
         <p style={{ overflowWrap: 'anywhere' }}>{item.message}</p>
       </article>) : <p role="status">{messages}</p>}
-    </Dialog>}
-  </>;
+  </Dialog>;
 }

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { campusDate } from '../domain/bookingWindow';
 import { reservationLifecycle } from '../domain/teacherWorkspace';
-import { RequestInbox } from './RoomRequests';
+import { ChevronDown } from 'lucide-react';
 import useIncrementalList from './ui/useIncrementalList';
 import './Reservations.css';
 
@@ -64,8 +64,19 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
     return Boolean(date) && campusDate(date, timeZone) >= value;
   };
   const countFor = (value) => items.filter((item) => matchesStatus(item, value)).length;
+  const priority = item => {
+    if (item.kind === 'request') return item.record.status === 'pending' ? 2 : 3;
+    const stage = lifecycle(item.record);
+    return stage === 'current' ? 0 : stage === 'upcoming' ? 1 : 3;
+  };
   const visible = items.filter((item) => matchesStatus(item, filter) && matchesCategory(item, category) && matchesDate(item, fromDate))
-    .sort((left, right) => new Date(left.startsAt) - new Date(right.startsAt));
+    .sort((left, right) => {
+      const rank = priority(left);
+      const groupOrder = rank - priority(right);
+      if (groupOrder) return groupOrder;
+      const byDate = new Date(left.startsAt) - new Date(right.startsAt);
+      return rank === 3 ? -byDate : byDate;
+    });
   const bookingItems = items.filter((item) => item.kind === 'booking');
   const list = useIncrementalList(visible, `${filter}|${category}|${fromDate}`);
   const filtersActive = filter !== 'all' || category !== 'all' || fromDate !== '';
@@ -83,7 +94,6 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
         <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option><option value="unclassified">Unclassified or unavailable</option></select></label>
         <label>Starts on or after<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
         {onRefresh && <button className="secondary-button" type="button" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>}
-        <RequestInbox key={userId} timeZone={timeZone} />
         {filtersActive && <button type="button" className="text-button" onClick={clearFilters}>Clear filters</button>}
       </div>
     </div>
@@ -91,20 +101,26 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
     {error && bookingItems.length > 0 && <div className="reservation-warning" role="alert">Reservations may be incomplete because they could not be refreshed.</div>}
     {requestsError && <div className="reservation-warning" role="alert">Approval requests could not be loaded. Pending and rejected requests may be missing.</div>}
     {loading && items.length === 0 ? <div className="empty-state" role="status"><h3>Loading your reservations…</h3></div>
-      : visible.length ? <div className="booking-list">
+      : visible.length ? <div className="booking-list" role="region" aria-label="My reservations" tabIndex={0} key={`${filter}|${category}|${fromDate}`}>
         {list.visible.map((item) => {
           const record = item.record;
           const isBooking = item.kind === 'booking';
           const stage = isBooking ? lifecycle(record) : record.status;
-          const last = item.key;
+          const isOpen = expanded === item.key;
           const actionsAllowed = isBooking && record.status === 'confirmed' && stage !== 'completed' && stage !== 'cancelled';
-          return <article className={`booking-row reservation-row ${!isBooking ? 'reservation-request' : ''} ${record.status === 'cancelled' ? 'cancelled' : ''}`} key={item.key}>
+          return <article className="booking-row reservation-row" data-stage={stage} key={item.key}>
             <div className="date-block"><strong>{formatInstant(item.startsAt, timeZone, { day: '2-digit' })}</strong><span>{formatInstant(item.startsAt, timeZone, { month: 'short' }).toUpperCase()}</span></div>
             <div className="booking-info">
               <div className="booking-title">
-                <h3>{record.title || (isBooking ? 'Room reservation' : 'Reservation request')}</h3>
+                <h3>
+                  <button type="button" className="reservation-title" aria-expanded={isOpen}
+                    onClick={() => setExpanded(isOpen ? null : item.key)}>
+                    {record.title || (isBooking ? 'Room reservation' : 'Reservation request')}
+                    <ChevronDown size={15} aria-hidden="true" />
+                  </button>
+                </h3>
                 <span className="booking-state" data-status={stage}>
-                  {({ current: 'In progress', completed: 'Ended', upcoming: 'Upcoming' })[stage] || stage}
+                  {({ current: 'In progress', completed: 'Completed', upcoming: 'Upcoming' })[stage] || stage}
                 </span>
               </div>
               <p>{nameForRoom(item)} · {rangeLabel(record)}</p>
@@ -117,13 +133,12 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
                     : record.status === 'approved'
                       ? <small>Request approved. A confirmed booking is listed separately when one was created.</small>
                       : <small>Request {String(record.status || 'recorded').replaceAll('_', ' ')}.</small>}
-              {expanded === last && <div className="reservation-details">
+              {isOpen && <div className="reservation-details">
                 <span><strong>Purpose</strong>{record.purpose || 'Not provided'}</span>
                 <span><strong>Type</strong>{isBooking ? (record.booking_type || 'standard').replaceAll('_', ' ') : (record.category || 'approval request').replaceAll('_', ' ')}</span>
                 {isBooking && record.checked_in_at && <span><strong>Checked in</strong>{formatInstant(record.checked_in_at, timeZone, { month: 'short', day: 'numeric' })} · {formatInstant(record.checked_in_at, timeZone, { hour: 'numeric', minute: '2-digit' })}</span>}
                 {!isBooking && record.created_at && <span><strong>Submitted</strong>{formatInstant(record.created_at, timeZone, { month: 'short', day: 'numeric' })}</span>}
               </div>}
-              <button className="details-button" type="button" aria-expanded={expanded === last} onClick={() => setExpanded(expanded === last ? null : last)}>{expanded === last ? 'Hide details' : 'View details'}</button>
             </div>
             {actionsAllowed && <div className="booking-actions">
               {record.confirmation_code && onCheckIn && <button type="button" className="checkin-button" aria-label={`Check in ${record.title || 'reservation'}`} onClick={() => onCheckIn(record.confirmation_code)}>Check in</button>}

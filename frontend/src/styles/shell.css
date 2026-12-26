@@ -472,7 +472,7 @@
   .sidebar-compact .shell-sidebar { width: 76px; padding-inline: 10px; }
   .sidebar-compact .shell-brand { flex-direction: column; }
   .sidebar-compact .sidebar-toggle { margin-inline: auto; }
-  .sidebar-compact :is(.brand-word, .shell-link-count, .shell-account-id, .shell-account > :first-child) { display: none; }
+  .sidebar-compact :is(.brand-mark, .brand-word, .shell-link-count, .shell-account-id, .shell-account > :first-child) { display: none; }
   .sidebar-compact :is(.shell-group-label, .shell-link-label) {
     position: absolute;
     width: 1px;

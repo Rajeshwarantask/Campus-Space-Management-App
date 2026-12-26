@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Bell, CalendarDays, NotebookPen, UserRound, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { RequestInbox } from '../RoomRequests';
+import { MessageSquare, Bell, CalendarDays, NotebookPen, UserRound, LogOut, Menu, Sparkle, X } from 'lucide-react';
 import PersonalTools from '../PersonalTools';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
@@ -11,6 +12,7 @@ import { navItemForPage, pageMeta, roleLabel } from './navigation';
  * entries arrive already filtered by the caller's authorisation checks.
  */
 export function AppShell({
+  messagesTimeZone,
   navigation,
   page,
   tabs = [],
@@ -110,10 +112,17 @@ export function AppShell({
               </ul>
             </div>
           ))}
-          {account.id && <div className="shell-group" role="group" aria-label="Personal">
+          {(account.id || messagesTimeZone) && <div className="shell-group" role="group" aria-label="Personal">
             <p className="shell-group-label">Personal</p>
             <ul className="shell-list">
-              {[
+              {messagesTimeZone && <li>
+                <button type="button" className="shell-link" title="Room messages" aria-haspopup="dialog"
+                  onClick={() => { closeNav(); setTool('messages'); }}>
+                  <MessageSquare className="icon shell-link-icon" size={18} aria-hidden="true" />
+                  <span className="shell-link-label">Room messages</span>
+                </button>
+              </li>}
+              {account.id && [
                 ['note', 'Notes', NotebookPen],
                 ['reminder', 'Reminders', Bell],
                 ['profile', 'Profile', UserRound],
@@ -195,7 +204,8 @@ export function AppShell({
         </main>
       </div>
 
-      {tool && account.id && <PersonalTools key={account.id + tool} account={account} kind={tool} onClose={() => setTool('')} />}
+      {tool === 'messages' && messagesTimeZone && <RequestInbox timeZone={messagesTimeZone} onClose={() => setTool('')} />}
+      {tool && tool !== 'messages' && account.id && <PersonalTools key={account.id + tool} account={account} kind={tool} onClose={() => setTool('')} />}
       <ToastRegion message={toast} />
     </div>
   );
