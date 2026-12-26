@@ -114,7 +114,7 @@ export function AppShell({
           {(account.id || messagesTimeZone) && <div className="shell-group" role="group" aria-label="Personal">
             <p className="shell-group-label">Personal</p>
             <ul className="shell-list">
-              {messagesTimeZone && <li>
+              {messagesTimeZone && !['note', 'reminder', 'profile'].includes(page) && <li>
                 <button type="button" className="shell-link" title="Room messages" aria-haspopup="dialog"
                   onClick={() => { closeNav(); setTool('messages'); }}>
                   <MessageSquare className="icon shell-link-icon" size={18} aria-hidden="true" />
