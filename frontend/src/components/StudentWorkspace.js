@@ -25,7 +25,7 @@ export default function StudentWorkspace({
   onScheduleQuery, onReservationSearch, onOpenSectionTimetable, onRefresh,
 }) {
   const userId = session?.user?.id || '';
-  const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema }), [userId, academicSchema]);
+  const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema, academicData }), [userId, academicSchema, academicData]);
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
   const activeBookings = useMemo(() => bookings.filter((booking) => booking.status !== 'cancelled'), [bookings]);
   const [now, setNow] = useState(() => new Date());
@@ -52,6 +52,11 @@ export default function StudentWorkspace({
   const [sectionChoice, setSectionChoice] = useState('');
   const termSections = useMemo(() => activeTermSections({ termId, sections: sectionsAll }), [termId, sectionsAll]);
   const selectedSection = termSections.find((item) => item.id === sectionChoice) || null;
+  const enrolledSectionId = (identity.sectionIds || []).find((id) => termSections.some((section) => section.id === id)) || '';
+
+  useEffect(() => {
+    if (!sectionChoice && enrolledSectionId) setSectionChoice(enrolledSectionId);
+  }, [sectionChoice, enrolledSectionId]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000);

@@ -4,7 +4,9 @@ import TimetableImport from './TimetableImport';
 import AcademicStructurePanel from './AcademicStructurePanel';
 import { explainAcademicError, validateDateRange, validatePeriod, validateSection, validateSubject, validateTimetableEntry } from '../domain/academic';
 import { PageHead } from './ui';
+import useTermTimetable from '../hooks/useTermTimetable';
 import './AcademicManagement.css';
+import './AcademicTimetableWeek.css';
 
 const tabs = [
   ['years', 'Years & terms'],
@@ -396,12 +398,20 @@ function EmptyRecords({ text }) {
   return <div className="academic-empty"><strong>{text}</strong></div>;
 }
 
-function AcademicTimetableView({ rooms, bookings, entries = [], academicData = {}, academicSchema = {}, timetableSelection, timetableLoading = false, initialContext = null, onScheduleQuery }) {
-  const [termSelection, setTermSelection] = useState(initialContext?.termId || timetableSelection?.termId || '');
+const TIMETABLE_TIME_ZONE = 'Asia/Kolkata';
+const isoDateKey = (value) => new Intl.DateTimeFormat('en-CA', { timeZone: TIMETABLE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
+const shiftIsoDate = (key, days) => { const date = new Date(`${key}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
+const weekdayOfIsoDate = (key) => new Date(`${key}T12:00:00Z`).getUTCDay() || 7;
+const mondayOfIsoDate = (key) => shiftIsoDate(key, 1 - weekdayOfIsoDate(key));
+const formatIsoDate = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+
+function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSchema = {}, initialContext = null }) {
+  const [termSelection, setTermSelection] = useState(initialContext?.termId || '');
   const [sectionSelection, setSectionSelection] = useState(initialContext?.sectionId || '');
   const [roomSelection, setRoomSelection] = useState(initialContext?.roomId || '');
   const [facultySelection, setFacultySelection] = useState(initialContext?.facultyId || '');
-  const [daySelection, setDaySelection] = useState(initialContext?.dayOfWeek || timetableSelection?.dayOfWeek || 1);
+  const [weekStart, setWeekStart] = useState(() => mondayOfIsoDate(isoDateKey(new Date())));
+  const todayKey = isoDateKey(new Date());
   const years = academicData.years || [];
   const terms = academicData.terms || [];
   const sections = academicData.sections || [];
@@ -414,25 +424,40 @@ function AcademicTimetableView({ rooms, bookings, entries = [], academicData = {
   const termSections = sections.filter((section) => section.term_id === termId && section.is_active);
   const sectionId = termSections.some((section) => section.id === sectionSelection) ? sectionSelection : '';
   const termPeriods = periods.filter((period) => period.term_id === termId && period.is_active).slice().sort((a, b) => a.period_number - b.period_number);
-  const termEntries = entries.filter((entry) => entry.term_id === termId && entry.is_active !== false);
+  const { entries: loadedEntries, status: timetableStatus, error: timetableError, retry: reloadTimetable } = useTermTimetable(termId || null, { disabled: !academicSchema.available });
+  const termEntries = loadedEntries.filter((entry) => entry.term_id === termId && entry.is_active !== false);
+  const timetableLoading = timetableStatus === 'loading' || timetableStatus === 'idle';
   const scopeStatus = sectionId
     ? completeness.find((item) => item.term_id === termId && item.scope_type === 'section' && item.section_id === sectionId)?.status
     : completeness.find((item) => item.term_id === termId && item.scope_type === 'institution')?.status;
   const isComplete = isCompleteStatus(scopeStatus);
   const visibleBookings = bookings.filter((booking) => ['confirmed', 'checked_in'].includes(booking.status)).slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
 
+  const weekDates = weekdays.map(([day]) => shiftIsoDate(weekStart, day - 1));
+  const shiftWeek = (days) => setWeekStart((current) => shiftIsoDate(current, days));
+
   return <section className="page-content academic-management">
-    <PageHead title="Weekly timetable" meta={term?.name} actions={term ? <StatusBadge status={scopeStatus || 'not_configured'} /> : null} />
+    <div className="academic-heading-row academic-week-bar">
+      <div className="academic-week-nav">
+        <button className="secondary-button" type="button" onClick={() => shiftWeek(-7)}>Previous week</button>
+        <button className="secondary-button" type="button" onClick={() => setWeekStart(mondayOfIsoDate(todayKey))}>This week</button>
+        <button className="secondary-button" type="button" onClick={() => shiftWeek(7)}>Next week</button>
+        <strong className="academic-week-range">{formatIsoDate(weekStart)} – {formatIsoDate(shiftIsoDate(weekStart, 6))}</strong>
+        {term ? <span className="academic-week-term">{term.name}</span> : null}
+      </div>
+      {term ? <StatusBadge status={scopeStatus || 'not_configured'} /> : null}
+    </div>
     {!academicSchema.available ? <div className="academic-schema-state" role="status"><div><strong>{academicSchema.schemaMissing ? 'Academic timetable migration required' : 'Academic timetable is unavailable'}</strong><p>{academicSchema.error || 'No academic-term schedule is available. Empty rows are not treated as free.'}</p></div></div> : <>
-      <div className="academic-heading-row academic-timetable-filters"><label className="compact-select">Academic term<select value={termId} onChange={(event) => { setTermSelection(event.target.value); setSectionSelection(''); if (event.target.value && onScheduleQuery) onScheduleQuery(event.target.value, Number(daySelection)); }}><option value="">Choose term</option>{terms.map((item) => <option key={item.id} value={item.id}>{years.find((year) => year.id === item.academic_year_id)?.name || 'Academic year'} · {item.name}</option>)}</select></label><label className="compact-select">Loaded day<select value={daySelection} onChange={(event) => { setDaySelection(Number(event.target.value)); if (termId && onScheduleQuery) onScheduleQuery(termId, Number(event.target.value)); }}>{weekdays.map(([day, label]) => <option key={day} value={day}>{label}</option>)}</select></label><label className="compact-select">Section<select value={sectionId} onChange={(event) => setSectionSelection(event.target.value)}><option value="">All sections</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label><label className="compact-select">Room<select value={roomSelection} onChange={(event) => setRoomSelection(event.target.value)}><option value="">All rooms</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label><label className="compact-select">Faculty<select value={facultySelection} onChange={(event) => setFacultySelection(event.target.value)}><option value="">All faculty</option>{profiles.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label></div>
-      {!term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <><div className="availability-notice" role="status">{timetableLoading ? 'Loading the selected day.' : academicSchema.timetableError ? 'The selected timetable could not be loaded.' : 'Only the selected day is loaded; other days are unknown, not empty.'} {isComplete ? `Completeness: ${scopeStatus}.` : 'Completeness has not been confirmed; empty cells are unknown.'}</div><div className="academic-grid-wrap"><div className="academic-grid"><div className="academic-grid-head">Period</div>{weekdays.map(([, label]) => <div className="academic-grid-head" key={label}>{label.slice(0, 3)}</div>)}{termPeriods.map((period) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{weekdays.map(([day]) => {
-        const dayLoaded = !timetableLoading && !academicSchema.timetableError && !academicSchema.academicDataError && Boolean(timetableSelection && timetableSelection.termId === termId && Number(timetableSelection.dayOfWeek) === day && Number(daySelection) === day);
-        const entry = dayLoaded && termEntries.find((item) => Number(item.day_of_week) === day && item.academic_period_id === period.id && (!sectionId || item.section_id === sectionId) && (!roomSelection || item.room_id === roomSelection) && (!facultySelection || item.faculty_id === facultySelection));
+      <div className="academic-heading-row academic-timetable-filters"><label className="compact-select">Academic term<select value={termId} onChange={(event) => { setTermSelection(event.target.value); setSectionSelection(''); }}><option value="">Choose term</option>{terms.map((item) => <option key={item.id} value={item.id}>{years.find((year) => year.id === item.academic_year_id)?.name || 'Academic year'} · {item.name}</option>)}</select></label><label className="compact-select">Section<select value={sectionId} onChange={(event) => setSectionSelection(event.target.value)}><option value="">All sections</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label><label className="compact-select">Room<select value={roomSelection} onChange={(event) => setRoomSelection(event.target.value)}><option value="">All rooms</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label><label className="compact-select">Faculty<select value={facultySelection} onChange={(event) => setFacultySelection(event.target.value)}><option value="">All faculty</option>{profiles.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label></div>
+      {!term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <><div className="availability-notice" role="status">{timetableLoading ? 'Loading the weekly timetable for this term.' : timetableError ? <>{timetableError} <button className="text-button" type="button" onClick={reloadTimetable}>Retry</button></> : isComplete ? 'Weekly timetable for the selected filters.' : 'Completeness has not been confirmed; empty cells are unknown, not free periods.'} {!timetableLoading && !timetableError && isComplete ? `Completeness: ${scopeStatus}.` : ''}</div><div className="academic-grid-wrap"><div className="academic-grid"><div className="academic-grid-head">Period</div>{weekdays.map(([day, label], index) => <div className={weekDates[index] === todayKey ? 'academic-grid-head is-today' : 'academic-grid-head'} key={day}>{label.slice(0, 3)} <small>{formatIsoDate(weekDates[index])}</small></div>)}{termPeriods.map((period) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{weekdays.map(([day]) => {
+        const dayLoaded = !timetableLoading && !timetableError && !academicSchema.academicDataError;
+        const matches = dayLoaded ? termEntries.filter((item) => Number(item.day_of_week) === day && item.academic_period_id === period.id && (!sectionId || item.section_id === sectionId) && (!roomSelection || item.room_id === roomSelection) && (!facultySelection || item.faculty_id === facultySelection)) : [];
+        const entry = matches[0];
         const room = entry && rooms.find((item) => item.id === entry.room_id);
         const section = entry && sections.find((item) => item.id === entry.section_id);
         const subject = entry && subjects.find((item) => item.id === entry.subject_id);
         const faculty = entry && profiles.find((item) => item.id === entry.faculty_id);
-        return <div className={entry ? 'academic-grid-cell occupied' : 'academic-grid-cell'} key={`${period.id}-${day}`}>{entry ? <><strong>{subject?.name || entry.subject}</strong><small>{section?.code || 'Section'} · {faculty?.display_name || 'Faculty'} · {room?.code || 'Room'}</small></> : <span>{!dayLoaded ? 'Not loaded' : isComplete ? 'No class' : 'Unknown'}</span>}</div>;
+        return <div className={entry ? 'academic-grid-cell occupied' : 'academic-grid-cell'} key={`${period.id}-${day}`}>{entry ? <><strong>{subject?.name || entry.subject}</strong><small>{matches.length > 1 ? `${matches.length} sections · ${section?.code || 'Section'}` : `${section?.code || 'Section'}`} · {faculty?.display_name || 'Faculty'} · {room?.code || 'Room'}</small>{matches.length > 1 ? <small>{matches.slice(0, 3).map((item) => sections.find((value) => value.id === item.section_id)?.code).filter(Boolean).join(', ')}{matches.length > 3 ? ` +${matches.length - 3}` : ''}</small> : null}</> : <span>{!dayLoaded ? 'Not loaded' : isComplete ? 'Free' : 'Unknown'}</span>}</div>;
       })}</React.Fragment>)}</div></div></>}
     </>}
     <div className="utilization-card academic-bookings-card"><div className="card-heading"><div><p className="eyebrow">YOUR RESERVATIONS</p><h3>Personal booking schedule</h3></div></div>{visibleBookings.length ? visibleBookings.map((booking) => <div className="schedule-row" key={booking.id}><span className="schedule-time">{new Date(booking.starts_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span><span className="schedule-line" /><div><strong>{booking.title}</strong><p>{rooms.find((room) => room.id === booking.room_id)?.code || 'Room'} · {rooms.find((room) => room.id === booking.room_id)?.name || 'Details unavailable'}</p></div><span className={`status ${booking.status}`}>{booking.status.replace('_', ' ')}</span></div>) : <p className="muted">You have no active reservation records to show.</p>}</div>

@@ -73,7 +73,7 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
 
   return <section className={embedded ? 'reservation-workspace embedded' : 'page-content reservation-workspace'}>
     <PageHead
-      title="Reservations"
+      title={embedded ? 'Reservations' : 'My bookings'}
       lead="Only reservations and requests owned by your signed-in account."
       actions={onRefresh ? <button className="secondary-button" type="button" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button> : null}
     />
