@@ -165,6 +165,7 @@ test('keeps confirmation open when submission fails', async () => {
 });
 
 test('suggests the next matching lab and checks it again before offering a reservation', async () => {
+  jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [], error: null });
   const lab = { ...room, category: 'laboratory', code: 'L12', id: 'lab' };
   const data = { ...academicData, periods: [...academicData.periods,
     { ...academicData.periods[0], id: 'p2', period_number: 2, starts_at: '10:15:00', ends_at: '11:05:00' }] };
@@ -180,12 +181,17 @@ test('suggests the next matching lab and checks it again before offering a reser
 
 test('sends a message for a booked room without reserving it', async () => {
   const rpc = jest.spyOn(supabase, 'rpc').mockImplementation(async name => ({
-    data: name === 'requestable_rooms' ? [{ room_id: 'r1' }] : [], error: null,
+    data: name === 'requestable_rooms' ? [{ room_id: 'r1' }]
+      : name === 'search_room_availability' ? [{ room_id: 'r2', availability_status: 'available' }] : [],
+    error: null,
   }));
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   const input = props();
-  render(<BookingWorkspace {...input} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Request a booked room' }));
+  render(<BookingWorkspace {...input} rooms={[room, { ...room, id: 'r2', code: 'A102' }]} />);
+  expect(await screen.findByText('Booked')).toBeInTheDocument();
+  expect(screen.getByText('Free')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reserve this room' })).toBeEnabled();
+  fireEvent.click(await screen.findByRole('button', { name: 'Request' }));
   fireEvent.change(await screen.findByLabelText('Message to booking holder'), { target: { value: 'Can you release this room?' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
   expect(await screen.findByText('Message sent')).toBeInTheDocument();
@@ -193,5 +199,7 @@ test('sends a message for a booked room without reserving it', async () => {
     p_room: 'r1', p_start: today + 'T09:15:00.000Z', p_end: today + 'T10:05:00.000Z',
     p_message: 'Can you release this room?',
   });
+  fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+  expect(screen.getByRole('button', { name: 'Requested' })).toBeDisabled();
   expect(input.onReserve).not.toHaveBeenCalled();
 });

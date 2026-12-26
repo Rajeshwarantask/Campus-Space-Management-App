@@ -132,7 +132,7 @@ test('students receive the Student primary navigation with no booking, planning 
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'My Timetable', 'Find Resources', 'Section Information']);
 
   fireEvent.click(screen.getByRole('tab', { name: 'Find Resources' }));
-  expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
+  expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));

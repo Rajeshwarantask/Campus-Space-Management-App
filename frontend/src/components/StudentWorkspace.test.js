@@ -158,15 +158,14 @@ test('shows section information derived from the shared timetable without studen
 test('reuses shared resource discovery without offering a restricted booking handoff', async () => {
   const { input } = renderWorkspace();
   fireEvent.click(screen.getByRole('tab', { name: 'Find Resources' }));
-  expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
-  expect(screen.getByText(/never submits a reservation/i)).toBeInTheDocument();
+  expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
   expect((await screen.findAllByText('Free', { selector: '.booking-state' })).length).toBeGreaterThan(0);
   await waitFor(() => expect(input.onReservationSearch).toHaveBeenCalled());
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
   const openTimetable = await screen.findAllByRole('button', { name: /Open timetable/i });
   fireEvent.click(openTimetable[0]);
   expect(input.onOpenSectionTimetable).toHaveBeenCalledWith(expect.objectContaining({ termId: 't1', dayOfWeek: 1, roomId: 'r1' }));
-  expect(screen.getByRole('button', { name: 'Specific lookup' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Specific lookup' })).not.toBeInTheDocument();
   expect(input.onReserve).toBeUndefined();
 });
 

@@ -26,11 +26,8 @@
 .booking-page .booking-search :is(label, input, select) { min-width: 0; }
 .booking-page .booking-search :is(input, select) { height: 40px; text-overflow: ellipsis; }
 .booking-times small { margin-left: 4px; font-weight: 400; color: var(--ink-muted); font-size: var(--text-xs); }
-.booking-filter-heading, .booking-summary { display: flex; align-items: center; font-size: var(--text-sm); }
+.booking-filter-heading { display: flex; align-items: center; font-size: var(--text-sm); }
 .booking-filter-heading { justify-content: space-between; border-top: 1px solid var(--line); margin: 16px 0 8px; padding-top: 10px; }
-.booking-summary { gap: 10px; }
-.booking-summary { justify-content: space-between; }
-.booking-summary strong { color: var(--sage-ink); }
 .booking-state { justify-self: start; }
 @container (min-width: 801px) {
   .booking-times:has(> :nth-child(5):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)) auto auto; }
@@ -70,7 +67,7 @@
 }
 .booking-state::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
 .booking-state[data-status=Free] { background: var(--sage-tint); color: var(--sage-ink); }
-.booking-state[data-status=Occupied] { background: var(--clay-tint); color: var(--clay-ink); }
+.booking-state[data-status=Occupied], .booking-state[data-status=Booked] { background: var(--clay-tint); color: var(--clay-ink); }
 .booking-state[data-status=Unavailable] { background: var(--canvas-butter); color: var(--ink); }
 .booking-result .booking-reserve { min-height: 38px; padding: 8px 14px; box-shadow: none; font-size: var(--text-sm); }
 .booking-conflict { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--clay-ink); }
