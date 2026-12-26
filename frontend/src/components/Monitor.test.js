@@ -23,8 +23,8 @@ test('does not display fabricated reservation totals on failure', () => {
   expect(screen.queryByText('Records in window')).not.toBeInTheDocument();
 });
 
-test('offers a custom interval and uses the exact selected boundaries', () => {
-  render(<Monitor {...props} />);
+test('offers a custom interval and uses the exact selected boundaries inside Analytics', () => {
+  render(<Monitor {...props} analytics />);
   fireEvent.change(screen.getByLabelText('Time range'), { target: { value: 'custom' } });
   fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '08:15' } });
   fireEvent.change(screen.getByLabelText('End time'), { target: { value: '09:45' } });

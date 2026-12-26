@@ -31,9 +31,9 @@ const EMPTY_IDENTITY = {
   reason: '',
 };
 
-// The current schema has no authoritative student registry, registration-number mapping or
-// student-to-section relationship. Identity is never inferred from email, account role or section lists.
-export function resolveStudentIdentity({ userId, academicSchema = {} } = {}) {
+// Student identity comes only from the account's own student_profiles row and its active
+// section_enrollments rows. It is never inferred from email, account role or section lists.
+export function resolveStudentIdentity({ userId, academicSchema = {}, academicData = {} } = {}) {
   if (!userId) return { ...EMPTY_IDENTITY, reason: 'Sign in to open the Student Workspace.' };
   if (!academicSchema.available || academicSchema.schemaMissing || academicSchema.academicDataError) {
     return {
@@ -42,10 +42,24 @@ export function resolveStudentIdentity({ userId, academicSchema = {} } = {}) {
       reason: academicSchema.academicDataError || academicSchema.error || 'Academic records could not be loaded, so personal student information cannot be checked.',
     };
   }
+  const profile = academicData.studentProfile;
+  if (!profile || profile.id !== userId) {
+    return {
+      ...EMPTY_IDENTITY,
+      status: 'not_linked',
+      reason: 'Northstar has no authoritative student profile linked to this sign-in. Personal details, registration number, personal timetable and your section are not shown.',
+    };
+  }
+  const enrollments = (academicData.studentEnrollments || []).filter((row) => row && row.student_id === userId && row.is_active !== false);
+  const sections = (academicData.sections || []).filter((section) => enrollments.some((row) => row.section_id === section.id));
   return {
     ...EMPTY_IDENTITY,
-    status: 'not_linked',
-    reason: 'Northstar has no authoritative student profile linked to this sign-in. Personal details, registration number, personal timetable and your section are not shown.',
+    status: 'verified',
+    studentId: userId,
+    displayName: profile.display_name,
+    registrationNumber: profile.registration_number || null,
+    sectionIds: sections.map((section) => section.id),
+    reason: sections.length ? '' : 'No active section enrolment is recorded for the current term.',
   };
 }
 

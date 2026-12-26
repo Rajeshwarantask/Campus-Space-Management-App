@@ -208,8 +208,8 @@ test('event organizers keep the shared Book, Search, Plan and Reservations workf
   expect(await screen.findByRole('heading', { name: 'Classrooms' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Seminar halls' }));
   expect(await screen.findByRole('heading', { name: 'Seminar halls' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'My reservations' }));
-  expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'My bookings' }));
+  expect(await screen.findByRole('heading', { name: 'My bookings' })).toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Plan' }));
   expect(await screen.findByRole('heading', { name: /Find options/i })).toBeInTheDocument();
@@ -290,8 +290,8 @@ test('shared Reservations, Monitor, Book, Search and Plan coexist without exposi
   expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
-  fireEvent.click(await screen.findByRole('button', { name: 'My reservations' }));
-  expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'My bookings' }));
+  expect(await screen.findByRole('heading', { name: 'My bookings' })).toBeInTheDocument();
   expect(screen.getByText(/Only reservations and requests owned by your signed-in account/i)).toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Plan' }));

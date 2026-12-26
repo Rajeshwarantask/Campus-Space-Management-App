@@ -36,7 +36,7 @@ export const VIEW_TABS = {
     { id: 'book', label: 'Classrooms', icon: DoorOpen },
     { id: 'book-labs', label: 'Laboratories', icon: FlaskConical },
     { id: 'book-halls', label: 'Seminar halls', icon: Presentation },
-    { id: 'bookings', label: 'My reservations', icon: BookmarkCheck },
+    { id: 'bookings', label: 'My bookings', icon: BookmarkCheck },
   ],
   search: [
     { id: 'rooms', label: 'Explore' },

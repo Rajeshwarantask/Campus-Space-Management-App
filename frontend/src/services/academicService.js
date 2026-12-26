@@ -76,7 +76,7 @@ async function loadAcademicStructure() {
   };
 }
 
-export async function loadAcademicData(includeFacultyProfiles) {
+export async function loadAcademicData(includeFacultyProfiles, studentUserId = null) {
   const probe = await supabase.from('academic_years').select('id').limit(1);
   if (probe.error) {
     return { available: false, error: academicSchemaMessage(probe.error), schemaMissing: isAcademicSchemaMissing(probe.error), data: emptyAcademicData() };
@@ -123,6 +123,24 @@ export async function loadAcademicData(includeFacultyProfiles) {
     else data[key] = result.data || [];
   });
 
+  // The signed-in student's own profile and section enrolment. Row-level security returns only
+  // rows owned by this account, and the result is still matched to the verified user id.
+  if (studentUserId) {
+    const profile = await supabase.from('student_profiles')
+      .select('id,display_name,registration_number,admission_cohort_id')
+      .eq('id', studentUserId)
+      .maybeSingle();
+    if (profile.error) failed.push({ key: 'studentProfile', error: profile.error });
+    else if (profile.data && profile.data.id === studentUserId) data.studentProfile = profile.data;
+    const enrollments = await fetchAllRows(supabase.from('section_enrollments')
+      .select('id,section_id,term_id,student_id,is_active')
+      .eq('student_id', studentUserId)
+      .eq('is_active', true)
+      .order('id'));
+    if (enrollments.error) failed.push({ key: 'studentEnrollments', error: enrollments.error });
+    else data.studentEnrollments = enrollments.data || [];
+  }
+
   const structure = await loadAcademicStructure();
   Object.assign(data, structure.data);
   data.structure = { available: structure.available, schemaMissing: structure.schemaMissing, error: structure.error };
@@ -150,6 +168,8 @@ export function emptyAcademicData() {
     programmes: [],
     cohorts: [],
     departmentAssignments: [],
+    studentProfile: null,
+    studentEnrollments: [],
     structure: { available: false, schemaMissing: true, error: '' },
   };
 }

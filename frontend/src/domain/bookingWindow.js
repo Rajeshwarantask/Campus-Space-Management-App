@@ -12,15 +12,18 @@ export function shiftCampusDate(date, days) {
   return value.toISOString().slice(0, 10);
 }
 
-// Until the deployed RPC policy is verified, preserve the existing frontend's
-// normal same-day and priority next-day target limits rather than assuming the horizon field grants access.
+// Ordinary reservations are accepted for any future campus-local date inside the configured
+// booking horizon (booking_policies.normal_horizon_days); priority reservations stay next-day only.
 export function bookingWindow(now, timeZone, mode = 'normal', policy = {}) {
   const today = campusDate(now, timeZone);
-  const configuredDays = mode === 'normal' ? policy.frontend_normal_target_days : policy.frontend_priority_target_days;
+  const horizonDays = mode === 'normal' ? policy.normal_horizon_days : policy.frontend_priority_target_days;
+  const configuredDays = mode === 'normal'
+    ? (Number.isInteger(horizonDays) && horizonDays >= 0 ? horizonDays : policy.frontend_normal_target_days)
+    : policy.frontend_priority_target_days;
   const offset = mode === 'priority' ? 1 : 0;
   const days = Number.isInteger(configuredDays) && configuredDays >= 0 ? configuredDays : 0;
   const first = shiftCampusDate(today, offset);
-  return { today, first, last: shiftCampusDate(first, days), policyVerified: false };
+  return { today, first, last: shiftCampusDate(first, days), policyVerified: Number.isInteger(horizonDays) };
 }
 
 export function dateInBookingWindow(date, window) {

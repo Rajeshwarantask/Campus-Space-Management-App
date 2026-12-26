@@ -42,18 +42,11 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
   const floors = [...new Set(rooms.filter((room) => !building || room.building === building).map((room) => room.floor).filter((value) => value != null))].sort();
   const loadSelection = (nextTerm, nextDate) => { if (nextTerm && nextDate) onScheduleQuery(nextTerm, dayFor(nextDate)); };
   const roomError = academicSchema.roomDataError;
-  const campusToday = campusDate(now, timeZone);
-  const label = date < campusToday ? 'Historical date · recurring schedule' : date > campusToday ? 'Future date · recurring schedule' : 'Today · recurring schedule';
   return <section className="page-content monitor-page">
     <PageHead
       title={analytics ? 'Analytics' : 'Campus overview'}
-      meta={`${short(start)}–${short(end)} ${timeZone}`}
-      lead={label}
-      actions={<>
-        <button className="primary-button" type="button" onClick={() => onNavigate(analytics ? 'timetable' : 'rooms')}>{analytics ? 'Open timetable' : 'Find rooms'}</button>
-        <button className="secondary-button" type="button" onClick={() => onNavigate('book')}>Book a room</button>
-        {embedded ? <button className="text-button" type="button" onClick={() => onNavigate(analytics ? 'overview' : 'analytics')}>{analytics ? 'Campus overview' : 'Analytics'}</button> : null}
-      </>}
+      meta={analytics ? `${short(start)}–${short(end)} ${timeZone}` : undefined}
+      actions={analytics ? <button className="secondary-button" type="button" onClick={() => onNavigate('overview')}>Campus overview</button> : embedded ? <button className="text-button" type="button" onClick={() => onNavigate('analytics')}>Analytics</button> : undefined}
     />
     <div className="stat-strip">
       <article className="stat-tile stat-tile--lavender">
@@ -77,7 +70,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
         <span className="stat-label">Closures</span>
       </article>
     </div>
-    <details className="filter-disclosure">
+    {analytics && <details className="filter-disclosure">
       <summary><span>Filters</span><span><ChevronDown className="filter-chevron" size={16} aria-hidden="true" /></span></summary>
       <div className="filter-disclosure-body">
         <div className="monitor-filters" aria-label="Monitor filters">
@@ -92,7 +85,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
           <label>Reservation status<select value={reservationStatus} onChange={(event) => setReservationStatus(event.target.value)}><option value="all">All statuses</option>{[...new Set(bookings.map((booking) => booking.status).filter(Boolean))].sort().map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select></label>
         </div>
       </div>
-    </details>
+    </details>}
     {customInterval && !interval && <div className="monitor-alert" role="alert">End time must be after the start time.</div>}
     {(!matching && term && !timetableLoading) && <div className="monitor-alert" role="status">The selected timetable has not been loaded. <button onClick={() => loadSelection(term.id, date)}>Load timetable</button></div>}
     {(academicSchema.error || academicSchema.timetableError || academicSchema.academicDataError || roomError || bookingsError || closuresError) && <div className="monitor-alert" role="alert">Some sources could not be loaded; affected metrics show —. {academicSchema.timetableError || academicSchema.error || bookingsError || closuresError || roomError}</div>}
@@ -100,7 +93,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
     {timetableLoading && <div className="monitor-alert" role="status">Loading timetable…</div>}
     <div className="monitor-grid overview-bento">
       <Panel title="Campus resources" action={() => onNavigate('rooms')} actionLabel="Search resources">{roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : <Metrics items={[[snapshot.inventory.active, 'Active rooms'], [snapshot.inventory.classrooms, 'Classrooms'], [snapshot.inventory.labs, 'Laboratories'], [snapshot.inventory.seminarHalls, 'Seminar halls'], [snapshot.inventory.other, 'Other'], [snapshot.inventory.unclassified, 'Unclassified']]} />}</Panel>
-      <Panel title="Scheduled assignments" action={() => onNavigate('timetable', { termId: term?.id, dayOfWeek: dayFor(date) })} actionLabel="Open timetable">{snapshot.academic && !roomError ? <Metrics items={[[snapshot.academic.assignments, 'Assignments'], [snapshot.academic.rooms, 'Rooms'], [snapshot.academic.faculty, 'Faculty'], [snapshot.academic.sections, 'Sections'], [snapshot.academic.unknown, 'Unknown status']]} /> : <Unavailable loading={timetableLoading} />}</Panel>
+      <Panel title="Scheduled assignments" action={() => onNavigate('timetable', { termId: term?.id, dayOfWeek: dayFor(date) })} actionLabel="Open timetable">{snapshot.academic && !roomError ? <><Metrics items={[[snapshot.academic.assignments, 'Assignments'], [snapshot.academic.rooms, 'Rooms'], [snapshot.academic.faculty, 'Faculty'], [snapshot.academic.sections, 'Sections'], [snapshot.academic.unknown, 'Unknown status']]} />{snapshot.academic.assignments === 0 ? <p className="monitor-coverage-note">No classes are scheduled on {date}.</p> : null}</> : <Unavailable loading={timetableLoading} />}</Panel>
       <Panel title="Reservation activity" action={() => onNavigate('bookings')} actionLabel="My bookings">{snapshot.reservations && !roomError ? <><Metrics items={[[snapshot.reservations.total, 'In window'], [snapshot.reservations.current, 'Active now'], [snapshot.reservations.upcoming, 'Upcoming']]} /><div className="monitor-statuses">{Object.entries(snapshot.reservations.statuses).map(([key, count]) => <span key={key}>{key.replaceAll('_', ' ')} <strong>{count}</strong></span>)}</div></> : <Unavailable loading={bookingsLoading} />}</Panel>
       <Panel title="Resource status" action={() => onNavigate('rooms')} actionLabel="Inspect resources">{roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : <Metrics items={[[snapshot.inventory.active, 'Active'], [snapshot.inventory.inactive, 'Inactive'], [snapshot.inventory.unknown, 'Status unknown'], [snapshot.inventory.restricted, 'Restricted'], [snapshot.closures ?? '—', 'Closures']]} />}</Panel>
     </div>
@@ -117,7 +110,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
     </details>
     <section className="monitor-panel">
       <div className="monitor-heading"><div><h3>Rooms in this selection</h3></div></div>
-      {roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : filteredRooms.length ? <div className="monitor-room-list">{snapshot.rooms.map(({ room, academic, operational }) => <div className="monitor-room" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building || 'Building not recorded'} · Floor {room.floor ?? '—'} · {room.category || 'Unclassified'}</p></div><div><span>Academic: {academic.status === 'occupied' ? 'scheduled' : academic.status}</span><span>Operational: {operational.status.replaceAll('_', ' ')}</span></div><button className="text-button" onClick={() => onNavigate('rooms', { roomId: room.id, date, termId: term?.id, start, end })}>View resource →</button></div>)}</div> : <p>No rooms match the selected filters.</p>}
+      {roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : filteredRooms.length ? <><div className="monitor-room-list">{(analytics ? snapshot.rooms : snapshot.rooms.slice(0, 6)).map(({ room, academic, operational }) => <div className="monitor-room" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building || 'Building not recorded'} · Floor {room.floor ?? '—'} · {room.category || 'Unclassified'}</p></div><div><span>Academic: {academic.status === 'occupied' ? 'scheduled' : academic.status}</span><span>Operational: {operational.status.replaceAll('_', ' ')}</span></div><button className="text-button" onClick={() => onNavigate('rooms', { roomId: room.id, date, termId: term?.id, start, end })}>View resource →</button></div>)}</div>{!analytics && snapshot.rooms.length > 6 ? <p className="monitor-coverage-note">Showing 6 of {snapshot.rooms.length} rooms. <button className="text-button" type="button" onClick={() => onNavigate('rooms')}>Browse all rooms →</button></p> : null}</> : <p>No rooms match the selected filters.</p>}
     </section>
     {analytics && <details className="info-disclosure">
       <summary><span>Metric definitions</span><ChevronDown className="filter-chevron" size={16} aria-hidden="true" /></summary>
