@@ -1,26 +1,27 @@
 /*
- * One central role → capability → navigation architecture.
+ * One central institutional role → capability → navigation architecture.
  *
- * Roles are resolved only from the authoritative inputs the application already verifies
- * (verified account role, verified faculty profile, verified student access, verified HOD
- * assignment). Nothing is inferred from email, display name or free text. Unverified or
- * blocked accounts receive the restricted member profile and never administration access.
+ * Northstar has four institutional roles: Student, Faculty, Head of Department and Institution
+ * Administrator. The role comes only from the authoritative database resolution
+ * (`current_role()`, which fails closed to `suspended` or `unassigned`). Nothing is inferred from
+ * email, display name or client state. Unverified, suspended or unassigned accounts receive no
+ * destinations or capabilities.
  *
- * Destinations with a planned capability (Notes) are documented here but are never rendered
- * until the feature exists — no placeholder pages or buttons are produced.
+ * Destinations with a planned capability (Notes) are documented here but never rendered until the
+ * feature exists — no placeholder pages or buttons are produced.
  */
 export const ROLE_IDS = Object.freeze({
   ADMIN: 'admin',
   HOD: 'hod',
-  TEACHER: 'teacher',
+  FACULTY: 'faculty',
   STUDENT: 'student',
-  MEMBER: 'member',
+  RESTRICTED: 'restricted',
 });
 
 export const CAPABILITIES = Object.freeze({
   'overview.institution': { label: 'Institution overview', status: 'implemented' },
   'overview.department': { label: 'Department overview', status: 'implemented' },
-  'overview.teaching': { label: 'Teaching overview', status: 'implemented' },
+  'overview.faculty': { label: 'Faculty teaching overview', status: 'implemented' },
   'overview.learning': { label: 'Student overview', status: 'implemented' },
   'book.reserve': { label: 'Reserve shared resources', status: 'implemented' },
   'search.discover': { label: 'Search resources and faculty', status: 'implemented' },
@@ -44,7 +45,7 @@ export const DESTINATIONS = Object.freeze({
 
 export const ROLE_DEFINITIONS = Object.freeze({
   admin: {
-    label: 'Administrator',
+    label: 'Institution Administrator',
     capabilities: ['overview.institution', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess', 'manage.institution', 'notes.personal'],
     destinations: ['overview', 'book', 'search', 'timetable', 'plan', 'manage', 'notes'],
   },
@@ -53,9 +54,9 @@ export const ROLE_DEFINITIONS = Object.freeze({
     capabilities: ['overview.department', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess', 'department.view', 'notes.personal'],
     destinations: ['overview', 'book', 'search', 'timetable', 'plan', 'department', 'notes'],
   },
-  teacher: {
-    label: 'Teacher',
-    capabilities: ['overview.teaching', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess', 'notes.personal'],
+  faculty: {
+    label: 'Faculty',
+    capabilities: ['overview.faculty', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess', 'notes.personal'],
     destinations: ['overview', 'book', 'search', 'timetable', 'plan', 'notes'],
   },
   student: {
@@ -63,19 +64,18 @@ export const ROLE_DEFINITIONS = Object.freeze({
     capabilities: ['overview.learning', 'search.discover', 'timetable.read', 'notes.personal'],
     destinations: ['overview', 'search', 'timetable', 'notes'],
   },
-  member: {
-    label: 'Campus member',
-    capabilities: ['overview.institution', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess'],
-    destinations: ['overview', 'book', 'search', 'timetable', 'plan'],
+  restricted: {
+    label: 'No institutional access',
+    capabilities: [],
+    destinations: [],
   },
 });
 
 const OVERVIEW_CAPABILITY = Object.freeze({
   admin: 'overview.institution',
   hod: 'overview.department',
-  teacher: 'overview.teaching',
+  faculty: 'overview.faculty',
   student: 'overview.learning',
-  member: 'overview.institution',
 });
 
 const DESTINATION_REQUIREMENT = Object.freeze({
@@ -107,10 +107,10 @@ const ROLE_TARGETS = Object.freeze({
     book: { page: 'book' },
     search: { page: 'rooms' },
     timetable: { page: 'timetable' },
-    plan: { page: 'plan' },
-    department: { page: 'hod', section: 'monitor' },
+    plan: { page: 'hod', section: 'planning' },
+    department: { page: 'hod', section: 'faculty' },
   },
-  teacher: {
+  faculty: {
     overview: { page: 'teacher', section: 'overview' },
     book: { page: 'teacher', section: 'book' },
     search: { page: 'teacher', section: 'find' },
@@ -122,40 +122,52 @@ const ROLE_TARGETS = Object.freeze({
     search: { page: 'student', section: 'find' },
     timetable: { page: 'student', section: 'timetable' },
   },
-  member: {
-    overview: { page: 'overview' },
-    book: { page: 'book' },
-    search: { page: 'rooms' },
-    timetable: { page: 'timetable' },
-    plan: { page: 'plan' },
-  },
 });
 
-export function resolveRoleProfile({ isAdmin = false, role = 'user', roleVerified = false, canTeach = false, canLearn = false, canLead = false, bookingAllowed } = {}) {
-  const id = isAdmin ? ROLE_IDS.ADMIN
-    : canLead ? ROLE_IDS.HOD
-      : canTeach ? ROLE_IDS.TEACHER
-        : canLearn ? ROLE_IDS.STUDENT
-          : ROLE_IDS.MEMBER;
-  const definition = ROLE_DEFINITIONS[id];
+function restrictedReason(role) {
+  if (role === 'suspended') return 'This account is suspended. Institutional access is paused until an administrator reactivates it.';
+  if (role === 'unassigned') return 'No institutional role is assigned to this account. Access is issued by your institution.';
+  return 'Your institutional role could not be verified.';
+}
+
+export function resolveRoleProfile({ role, roleVerified = false, bookingAllowed } = {}) {
+  const knownRole = Object.prototype.hasOwnProperty.call(ROLE_DEFINITIONS, role) && role !== 'restricted';
+  if (!roleVerified || !knownRole) {
+    const id = ROLE_IDS.RESTRICTED;
+    return {
+      id,
+      label: ROLE_DEFINITIONS.restricted.label,
+      role: role || 'unassigned',
+      roleVerified: false,
+      capabilities: [],
+      destinations: [],
+      targets: [],
+      overviewTarget: { page: 'overview' },
+      restricted: true,
+      restrictedReason: restrictedReason(role),
+    };
+  }
+  const definition = ROLE_DEFINITIONS[role];
   const mayBook = bookingAllowed === undefined ? true : Boolean(bookingAllowed);
   const capabilities = definition.capabilities.filter((capability) => capability !== 'book.reserve' || mayBook);
   const destinations = definition.destinations.filter((destinationId) => {
     const destination = DESTINATIONS[destinationId];
     if (!destination || destination.status !== 'implemented') return false;
-    if (destinationId === 'overview') return capabilities.includes(OVERVIEW_CAPABILITY[id]);
+    if (destinationId === 'overview') return capabilities.includes(OVERVIEW_CAPABILITY[role]);
     return capabilities.includes(DESTINATION_REQUIREMENT[destinationId]);
   });
-  const targets = ROLE_TARGETS[id] || ROLE_TARGETS.member;
+  const targets = ROLE_TARGETS[role];
   return {
-    id,
+    id: role,
     label: definition.label,
     role,
-    roleVerified,
+    roleVerified: true,
     capabilities,
     destinations,
     targets: destinations.map((destinationId) => ({ id: destinationId, ...targets[destinationId] })),
     overviewTarget: targets.overview,
+    restricted: false,
+    restrictedReason: '',
   };
 }
 
@@ -188,8 +200,11 @@ const PAGE_DESTINATIONS = Object.freeze({
 const WORKSPACE_DESTINATIONS = Object.freeze({
   student: { overview: 'overview', timetable: 'timetable', find: 'search', sections: 'search' },
   teacher: { overview: 'overview', timetable: 'timetable', find: 'search', book: 'book', reservations: 'book', planning: 'plan', sections: 'search' },
-  hod: { overview: 'overview', monitor: 'department', faculty: 'department', sections: 'department', rooms: 'department', reservations: 'department', planning: 'department', institution: 'overview' },
+  hod: { overview: 'overview', monitor: 'department', faculty: 'department', students: 'department', sections: 'department', rooms: 'department', reservations: 'department', planning: 'plan', institution: 'overview' },
 });
+
+// Internal workspace pages belong to exactly one institutional role.
+const WORKSPACE_ROLE = Object.freeze({ student: 'student', teacher: 'faculty', hod: 'hod' });
 
 export function activeDestination(profile, page, section = '') {
   if (!profile) return 'overview';
@@ -200,8 +215,8 @@ export function activeDestination(profile, page, section = '') {
 }
 
 export function canAccessPage(profile, page) {
-  if (!profile) return false;
-  if (WORKSPACE_DESTINATIONS[page]) return true;
+  if (!profile || profile.restricted) return false;
+  if (WORKSPACE_DESTINATIONS[page]) return profile.id === WORKSPACE_ROLE[page];
   const destination = PAGE_DESTINATIONS[page];
   if (!destination) return false;
   return profile.destinations.includes(destination);

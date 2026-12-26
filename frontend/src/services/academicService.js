@@ -76,7 +76,7 @@ async function loadAcademicStructure() {
   };
 }
 
-export async function loadAcademicData(includeFacultyProfiles, studentUserId = null) {
+export async function loadAcademicData(includeFacultyProfiles, studentUserId = null, includeInstitutionPeople = false) {
   const probe = await supabase.from('academic_years').select('id').limit(1);
   if (probe.error) {
     return { available: false, error: academicSchemaMessage(probe.error), schemaMissing: isAcademicSchemaMissing(probe.error), data: emptyAcademicData() };
@@ -141,6 +141,22 @@ export async function loadAcademicData(includeFacultyProfiles, studentUserId = n
     else data.studentEnrollments = enrollments.data || [];
   }
 
+  // Administrators and HODs load institutional people records. Row-level security narrows HOD
+  // results to their own department; no client-side filtering is treated as a security boundary.
+  if (includeInstitutionPeople) {
+    const peopleQueries = [
+      ['studentProfiles', supabase.from('student_profiles').select('id,display_name,registration_number,admission_cohort_id').order('display_name').order('id')],
+      ['enrollments', supabase.from('section_enrollments').select('id,section_id,term_id,student_id,is_active').order('id')],
+      ['roleAssignments', supabase.from('user_roles').select('user_id,role,account_status').order('user_id')],
+    ];
+    const peopleResults = await Promise.all(peopleQueries.map(([, query]) => fetchAllRows(query)));
+    peopleResults.forEach((result, index) => {
+      const [key] = peopleQueries[index];
+      if (result.error) failed.push({ key, error: result.error });
+      else data[key] = result.data || [];
+    });
+  }
+
   const structure = await loadAcademicStructure();
   Object.assign(data, structure.data);
   data.structure = { available: structure.available, schemaMissing: structure.schemaMissing, error: structure.error };
@@ -170,6 +186,9 @@ export function emptyAcademicData() {
     departmentAssignments: [],
     studentProfile: null,
     studentEnrollments: [],
+    studentProfiles: [],
+    enrollments: [],
+    roleAssignments: [],
     structure: { available: false, schemaMissing: true, error: '' },
   };
 }

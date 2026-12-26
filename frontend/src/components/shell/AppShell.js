@@ -114,7 +114,7 @@ export function AppShell({
             <Avatar name={account.name} />
             <div className="shell-account-id">
               <strong>{account.name}</strong>
-              <span>{account.email}</span>
+              <span>{account.identifier || account.email}</span>
             </div>
             <IconButton className="shell-signout" label="Sign out" icon={<LogOut />} onClick={onSignOut} />
           </div>
