@@ -306,3 +306,19 @@ test('academic data failures never expose Department access to other roles', asy
   fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Faculty identity could not be verified' })).toBeInTheDocument());
 });
+
+test('confirmed email without an institutional role opens the directory without privileged workspaces', async () => {
+  const { session } = require('./hooks/useAuth').useAuth();
+  session.user.email_confirmed_at = '2026-01-01T00:00:00Z';
+  try {
+    mockRole('unassigned');
+    render(<App />);
+    expect(await screen.findByText(/A101 · Lecture Hall/)).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Primary navigation' })).toBeNull();
+    expect(academicService.loadAcademicData).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Find a room'), { target: { value: 'no match' } });
+    expect(screen.getByText('No matching spaces.')).toBeInTheDocument();
+  } finally {
+    delete session.user.email_confirmed_at;
+  }
+});

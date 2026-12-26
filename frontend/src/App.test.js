@@ -1,12 +1,32 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import App, { campusLocalToUtc, getBookingWindowStatus, isValidDate, safeTimeZone } from './App';
 
-test('renders the institutional sign-in screen without public self-registration', async () => {
+import { supabase } from './lib/supabase';
+
+afterEach(() => jest.restoreAllMocks());
+
+test('uses email sign-in for every role without a registration number or department', async () => {
+  const signIn = jest.spyOn(supabase.auth, 'signInWithPassword').mockResolvedValue({ error: { code: 'invalid_credentials' } });
   render(<App />);
-  expect(await screen.findByText(/Sign in as a student/i)).toBeInTheDocument();
-  expect(screen.getByLabelText(/Registration number/i)).toBeInTheDocument();
-  expect(screen.getByLabelText(/Department/i)).toBeInTheDocument();
-  expect(screen.queryByText(/Create account/i)).not.toBeInTheDocument();
+  fireEvent.change(await screen.findByLabelText('Email address'), { target: { value: 'person@example.org' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'example-password' } });
+  expect(screen.queryByLabelText(/Registration number|Department|Institutional identifier/i)).toBeNull();
+  fireEvent.click(document.querySelector('button[type=submit]'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect email or password');
+  expect(signIn).toHaveBeenCalledWith({ email: 'person@example.org', password: 'example-password' });
+});
+
+test('creates an email account without requesting privileges and handles confirmation', async () => {
+  const signUp = jest.spyOn(supabase.auth, 'signUp').mockResolvedValue({ data: { user: {}, session: null } });
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
+  fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'new@example.net' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'example-password' } });
+  fireEvent.click(document.querySelector('button[type=submit]'));
+  expect(await screen.findByText(/Check your inbox/)).toBeInTheDocument();
+  expect(signUp).toHaveBeenCalledWith({ email: 'new@example.net', password: 'example-password', options: { emailRedirectTo: expect.any(String) } });
+  expect(screen.getByLabelText('Password')).toHaveValue('');
+  expect(screen.getByLabelText('Email address')).toHaveValue('new@example.net');
 });
 
 test('converts campus-local intervals to UTC and rejects invalid dates', () => {
