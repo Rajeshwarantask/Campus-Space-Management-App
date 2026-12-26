@@ -302,3 +302,12 @@
     padding: 26px 20px 36px;
   }
 }
+
+.room-directory {
+  max-width: 58rem;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 48px);
+  display: grid;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
