@@ -24,42 +24,40 @@
   padding-right: 6px;
 }
 .reservation-workspace .reservation-row {
-  --wash: #f3f4f6;
-  --edge: #d9dde3;
-  --accent: #495363;
-  background: var(--wash);
-  border: 1px solid var(--edge);
+  --status-bg: var(--slate-tint);
+  --status-ink: var(--slate-ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
-  color: #20232e;
+  color: var(--ink);
   padding: 14px 18px;
   gap: 15px;
 }
 .reservation-row + .reservation-row { margin-top: 8px; }
 .reservation-row:is([data-stage=upcoming], [data-stage=current], [data-stage=approved]) {
-  --wash: #edf9f1;
-  --edge: #c1e4cd;
-  --accent: #146440;
+  --status-bg: var(--sage-tint);
+  --status-ink: var(--sage-ink);
 }
-.reservation-row[data-stage=completed] { --wash: #fff5e9; --edge: #f3d8b4; --accent: #904109; }
-.reservation-row[data-stage=rejected] { --wash: #fff0f0; --edge: #f4caca; --accent: #a12b36; }
-.reservation-row[data-stage=pending] { --wash: #f5f1ff; --edge: #dfd4f9; --accent: #543795; }
+.reservation-row[data-stage=completed] { --status-bg: var(--sand-tint); --status-ink: var(--sand-ink); }
+.reservation-row[data-stage=rejected] { --status-bg: var(--clay-tint); --status-ink: var(--clay-ink); }
+.reservation-row[data-stage=pending] { --status-bg: var(--lavender-tint); --status-ink: var(--lavender-ink); }
 .reservation-row .booking-state {
-  background: var(--accent);
-  color: white;
+  background: var(--status-bg);
+  color: var(--status-ink);
   text-transform: capitalize;
   padding: 4px 10px;
 }
 .reservation-row .date-block {
-  background: #ffffffd9;
-  border: 1px solid var(--edge);
+  background: var(--surface-inset);
+  border: 1px solid var(--line-soft);
   text-align: center;
   padding: 7px 4px;
   border-radius: 12px;
 }
-.reservation-row .date-block :is(strong, span) { color: var(--accent); margin: 0; }
+.reservation-row .date-block :is(strong, span) { color: var(--ink-soft); margin: 0; }
 .reservation-row .booking-info { overflow-wrap: anywhere; }
-.reservation-row .booking-info :is(p, small) { color: #414856; margin: 4px 0; }
-.reservation-row .booking-info small strong { color: #252936; }
+.reservation-row .booking-info :is(p, small) { color: var(--ink-muted); margin: 4px 0; }
+.reservation-row .booking-info small strong { color: var(--ink-soft); }
 .reservation-title {
   display: inline-flex;
   align-items: center;
@@ -73,10 +71,10 @@
   cursor: pointer;
 }
 .reservation-title[aria-expanded=true] svg { transform: rotate(180deg); }
-.reservation-row .checkin-button { background: #156742; color: white; border: 1px solid #156742; }
-.reservation-row .checkin-button:hover:not(:disabled) { background: #104e34; color: white; }
-.reservation-row .cancel-button { background: white; border: 1px solid #cd8387; color: #a02732; }
-.reservation-row .cancel-button:hover:not(:disabled) { background: #ffe2e2; color: #84222b; }
+.reservation-row .checkin-button { background: var(--primary); color: var(--on-primary); border: 1px solid var(--primary); }
+.reservation-row .checkin-button:hover:not(:disabled) { background: var(--primary-hover); color: var(--on-primary); }
+.reservation-row .cancel-button { background: transparent; border: 1px solid var(--line); color: var(--clay-ink); }
+.reservation-row .cancel-button:hover:not(:disabled) { background: var(--clay-tint); border-color: var(--clay-line); color: var(--clay-ink); }
 @media (min-width: 760px) and (min-height: 520px) {
   .shell-body:has(.shell-main > .reservation-workspace) { height: calc(100dvh - 2 * var(--shell-gap)); }
   .shell-main:has(> .reservation-workspace) { min-height: 0; padding-bottom: 14px; overflow: auto; }
