@@ -109,7 +109,7 @@ beforeEach(() => {
   supabase.from.mockImplementation(() => makeQuery());
   academicService.fetchAllRows.mockResolvedValue({ data: [], error: null });
   resolveLoad({});
-  academicService.loadRoomsWithCategory.mockResolvedValue({ data: [room], error: null });
+  academicService.loadRoomsWithCategory.mockResolvedValue({ data: [room], error: null, resourceFeatures: true });
   academicService.loadTimetableEntries.mockResolvedValue({ data: [], error: null });
   academicService.loadTermTimetableEntries.mockResolvedValue({ data: [integrationEntry()], error: null });
   academicService.loadOwnFacultyProfile.mockResolvedValue({ data: null, error: null, restricted: true });
