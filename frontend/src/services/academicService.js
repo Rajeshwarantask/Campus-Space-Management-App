@@ -197,7 +197,10 @@ export async function loadRoomsWithCategory() {
   const scoped = await fetchAllRows(supabase.from('rooms')
     .select('id,code,name,building,floor,capacity,equipment,is_active,operational_status,category,department_id')
     .order('code').order('id'));
-  if (!scoped.error || !isAcademicSchemaMissing(scoped.error)) return scoped;
+  // The room assignment column and the new RPCs are installed in one transaction.
+  if (!scoped.error || !isAcademicSchemaMissing(scoped.error)) {
+    return { ...scoped, resourceFeatures: !scoped.error };
+  }
   const extended = await fetchAllRows(supabase.from('rooms')
     .select('id,code,name,building,floor,capacity,equipment,is_active,operational_status,category')
     .order('code').order('id'));

@@ -1,6 +1,6 @@
 # Northstar resource rollout
 
-Apply `supabase/migrations/20261229000100_resource_intelligence.sql` to a development copy of the existing Supabase project **before** deploying this frontend. This migration assumes the previous migrations through timetable normalisation and the original booking schema. Compare the deployed RPC definitions with the checked-in versions before replacing them. Keep a backup. The local fixtures do not recreate the full Supabase project.
+Apply `supabase/migrations/20261229000100_resource_intelligence.sql` to a development copy of the existing Supabase project before enabling database-backed features. Until the room assignment column is present, the frontend uses the previous availability API and hides migration-dependent tools. This migration assumes the previous migrations through timetable normalisation and the original booking schema. Compare the deployed RPC definitions with the checked-in versions before replacing them. Keep a backup. The local fixtures do not recreate the full Supabase project.
 
 ## Configure campus records
 
