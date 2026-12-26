@@ -153,3 +153,12 @@ test('desktop sidebar toggles while preserving navigation names', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
   expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('remembers the icon-only sidebar after remounting', () => {
+  const first = renderShell();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+  first.unmount();
+  renderShell();
+  expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+  localStorage.removeItem('northstar.sidebar');
+});

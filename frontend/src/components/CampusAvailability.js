@@ -12,7 +12,6 @@ import { categoryForSearchView, isBookableResourceCategory } from '../domain/res
 
 const EMPTY_COMPLETENESS = [];
 
-
 export default function CampusAvailability({ initialContext, view, rooms = [], entries = [], bookings = [], closures = [], academicData = {}, academicSchema = {}, timetableLoading = false, timetableSelection, timeZone = 'Asia/Kolkata', onScheduleQuery, onReservationSearch, onReserve, onViewChange }) {
   const initialYear = (academicData.years || []).find((item) => item.status === 'active') || (academicData.years || [])[0];
   const initialAvailabilityTerm = (academicData.terms || []).find((item) => item.academic_year_id === initialYear?.id && item.status === 'active') || (academicData.terms || []).find((item) => item.academic_year_id === initialYear?.id);
@@ -46,8 +45,6 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
   const [termIdInput, setTermIdInput] = useState(initialContext?.termId || '');
   const years = academicData.years || [];
   const terms = academicData.terms || [];
-
-
 
   const termId = terms.some(item => item.id === termIdInput) ? termIdInput : initialAvailabilityTerm?.id || terms[0]?.id || '';
   const term = terms.find((item) => item.id === termId) || null;
@@ -98,7 +95,10 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
   const reservationKey = JSON.stringify([termId, timetableDay, requestedStart, requestedEnd, reservationOptions]);
   const hasRoomRows = roomRows.length > 0;
   const reservationFresh = completedReservationKey === reservationKey;
-  useEffect(() => { setCategory(categoryForSearchView(view)); setFiltersOpen(false); setRoomId(view === 'rooms' ? initialContext?.roomId || '' : ''); setSectionId(initialContext?.sectionId || ''); setRoomQuery(''); setStatusFilter('all'); }, [view, initialContext]);
+  useEffect(() => { setCategory(categoryForSearchView(view)); setFiltersOpen(false);
+    setBuilding(''); setFloor(''); setMinimumCapacity(''); setEquipment('');
+    if (['rooms', 'classrooms', 'labs', 'halls'].includes(view) && !initialContext?.start) setTimeMode('period');
+    setRoomId(view === 'rooms' ? initialContext?.roomId || '' : ''); setSectionId(initialContext?.sectionId || ''); setRoomQuery(''); setStatusFilter('all'); }, [view, initialContext]);
   useEffect(() => {
     if (timeMode !== 'current' && !facultyView) return undefined;
     const timer = setInterval(() => setCurrentTime(new Date()), 30000);
@@ -164,7 +164,6 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
       {(facultyView || studentView) && timeMode === 'period' && <label>Period<select value={periodNumber} onChange={(event) => setPeriodNumber(event.target.value)}><option value="">All periods</option>{periods.map((period) => <option key={period.id} value={period.period_number}>{period.display_name} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}</option>)}</select></label>}
       {roomView && <label>Room code or name<input type="search" value={roomQuery} onChange={(event) => { setRoomQuery(event.target.value); setRoomId(''); }} placeholder="e.g. 204 or Lab 3" /></label>}
 
-
       {facultyView && <label>Find faculty<input type="search" value={facultyQuery} onChange={event => {
         setFacultyQuery(event.target.value);
         setFacultyId('');
@@ -177,16 +176,29 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
         </button>
       </div>
       <div id="search-options" hidden={!filtersOpen}>
-        <div className="search-fields">
-      {roomView && <><label>Category<select value={category} onChange={(event) => { setCategory(event.target.value); setBuilding(''); setFloor(''); setRoomId(''); setEquipment(''); }}><option value="all">All categories</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option><option value="unclassified">Unclassified</option></select></label>
-          <label>Building<select value={building} onChange={(event) => { setRoomId(''); setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
-          <label>Floor<select value={floor} onChange={(event) => { setRoomId(''); setFloor(event.target.value); }}><option value="">All floors</option>{floors.map((item) => <option key={String(item)} value={item}>{item}</option>)}</select></label>
-          <label>Room<select value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">All rooms</option>{categorizedRooms.filter((room) => (!building || room.building === building) && (!floor || String(room.floor) === String(floor))).map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label>
-          <label>Minimum capacity<input type="number" min="0" value={minimumCapacity} onChange={(event) => setMinimumCapacity(event.target.value)} /></label>
-          <label>Equipment<select value={equipment} onChange={(event) => setEquipment(event.target.value)}><option value="">Any equipment</option>{equipmentOptions.map((item) => <option key={item} value={item}>{item}</option>)}</select></label></>}
+        <div className={roomView ? 'room-filter-groups' : 'search-fields'}>
+          {roomView && <>
+            <fieldset>
+              <legend>Location</legend>
+              <div className="search-fields">
+                <label>Building<select value={building} onChange={(event) => { setRoomId(''); setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
+                <label>Floor<select value={floor} onChange={(event) => { setRoomId(''); setFloor(event.target.value); }}><option value="">All floors</option>{floors.map((item) => <option key={String(item)} value={item}>{item}</option>)}</select></label>
+                <label>Room<select value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">All rooms</option>{categorizedRooms.filter((room) => (!building || room.building === building) && (!floor || String(room.floor) === String(floor))).map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Room requirements</legend>
+              <div className="search-fields">
+                <label>Category<select value={category} onChange={(event) => { setCategory(event.target.value); setBuilding(''); setFloor(''); setRoomId(''); setEquipment(''); }}><option value="all">All categories</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option><option value="unclassified">Unclassified</option></select></label>
+                <label>Minimum capacity<input type="number" min="0" value={minimumCapacity} onChange={(event) => setMinimumCapacity(event.target.value)} /></label>
+                <label>Equipment<select value={equipment} onChange={(event) => setEquipment(event.target.value)}><option value="">Any equipment</option>{equipmentOptions.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+              </div>
+            </fieldset>
+          </>}
+
       {(facultyView || studentView) && <label>Status<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="free">Free</option><option value="occupied">Occupied</option><option value="unknown">Unknown</option></select></label>}
-      <label>Time selection<select value={timeMode} onChange={(event) => { const next = event.target.value; setTimeMode(next); if (next === 'current') { const now = new Date(); const nextDate = campusDate(now, timeZone); setCurrentTime(now); setDate(nextDate); requestSchedule(termId, nextDate); } }}><option value="period">Academic period range</option><option value="custom">Selected time interval</option><option value="current">Current campus time</option></select></label>
-          <button type="button" className="text-button" onClick={() => {
+          {(!roomView || !periods.length) && <label>Time selection<select value={timeMode} onChange={(event) => { const next = event.target.value; setTimeMode(next); if (next === 'current') { const now = new Date(); const nextDate = campusDate(now, timeZone); setCurrentTime(now); setDate(nextDate); requestSchedule(termId, nextDate); } }}><option value="period">Academic period range</option><option value="custom">Selected time interval</option><option value="current">Current campus time</option></select></label>}
+          <button type="button" className="text-button clear-search" onClick={() => {
             setCategory(categoryForSearchView(view)); setBuilding(''); setFloor(''); setRoomId('');
             setRoomQuery(''); setMinimumCapacity(''); setEquipment(''); setStatusFilter('all');
             setFacultyQuery(''); setFacultyId(''); setSectionId(''); setTimeMode('period');
@@ -207,12 +219,22 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
 
         {!intervalValid && <Empty title="Choose a valid start and end time." text="Select an ordered period range or a same-day interval." />}
         {scheduleUnavailable ? <Empty title="Timetable is not ready for this selection." text="Results from another term or date are not used." /> : intervalValid && roomRows.length > 0 && (!reservationFresh || reservationLoading) ? <div className="availability-empty" role="status"><strong>Checking reservation availability…</strong><p>Previous results are cleared while the selected interval and filters are checked.</p></div> : reservationFresh && reservationError ? <div className="availability-empty" role="status"><strong>Reservation availability is not shown for this selection.</strong><p>{reservationError} Academic and operational evidence is shown separately; reservation status remains unknown unless a visible conflict exists.</p></div> : null}
-        {intervalValid && !scheduleUnavailable && (!roomRows.length || (reservationFresh && !reservationLoading && !roomResults.length)) ? <Empty title="No rooms match these filters." text="Try another room code, status or clear a filter." /> : intervalValid && !scheduleUnavailable && reservationFresh && !reservationLoading && <div className="availability-list">{roomResults.map(({ room, status, assignments, result }) => {
+        {intervalValid && !scheduleUnavailable && (!roomRows.length || (reservationFresh && !reservationLoading && !roomResults.length)) ? <Empty title="No rooms match these filters." text="Try another room code or clear filters." /> : intervalValid && !scheduleUnavailable && reservationFresh && !reservationLoading && <div className="availability-list search-room-list">{roomResults.map(({ room, status, assignments, result }) => {
 
           const assignmentInfo = assignments.map((entry) => `${entry.subject || 'Subject not recorded'} · ${termSections.find((section) => section.id === entry.section_id)?.code || 'Section not recorded'} · ${facultyProfiles.find((person) => person.id === entry.faculty_id)?.display_name || 'Faculty not available'} · Period ${entry.period ?? '—'} · ${shortTime(entry.starts_at)}–${shortTime(entry.ends_at)}`).join(' / ');
           const canContinue = result.suitable && timeMode !== 'current' && isBookableResourceCategory(room.category);
           const categoryLabel = room.category || 'Unclassified';
-          return <article className="availability-room" key={room.id}><div className="availability-room-main"><span className={`availability-indicator ${result.status !== 'free' ? 'busy' : ''}`} /><div><strong>{room.code} · {room.name}</strong><p>{room.building || 'Building not set'} · Floor {room.floor ?? '—'} · {room.capacity ?? '—'} seats · {categoryLabel}</p><small>{room.equipment?.length ? `Equipment: ${room.equipment.join(', ')}` : 'No equipment listed'}{status === 'occupied' ? ` · ${assignmentInfo}` : ''}</small></div></div><div className="availability-room-action"><AvailabilityBadge result={result} /><button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { roomId: room.id, termId, dayOfWeek: timetableDay })}>Open timetable</button>{canContinue && onReserve && <button type="button" className="secondary-button" onClick={() => onReserve(room, { termId, date, start: interval.start, end: interval.end, startPeriod: interval.startPeriod, startPeriodNumber: interval.startPeriod, endPeriod: interval.endPeriod, endPeriodNumber: interval.endPeriod, duration: timeMode === 'period' ? periods.findIndex((item) => Number(item.period_number) === interval.endPeriod) - periods.findIndex((item) => Number(item.period_number) === interval.startPeriod) + 1 : null, mode: 'normal' })}>Continue to booking</button>}</div></article>;
+          const details = [room.building, room.floor != null && `Floor ${room.floor}`,
+            room.capacity != null && `${room.capacity} seats`, categoryLabel, ...(room.equipment || [])];
+          return <article className="availability-room" key={room.id}>
+            <div className="availability-room-main">
+              <div>
+                <strong>{room.code} · {room.name}</strong>
+                <p>{details.filter(Boolean).join(' · ')}</p>
+                {status === 'occupied' && assignmentInfo && <small>{assignmentInfo}</small>}
+              </div>
+            </div>
+            <div className="availability-room-action"><AvailabilityBadge result={result} /><button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { roomId: room.id, termId, dayOfWeek: timetableDay })}>Open timetable</button>{canContinue && onReserve && <button type="button" className="secondary-button" onClick={() => onReserve(room, { termId, date, start: interval.start, end: interval.end, startPeriod: interval.startPeriod, startPeriodNumber: interval.startPeriod, endPeriod: interval.endPeriod, endPeriodNumber: interval.endPeriod, duration: timeMode === 'period' ? periods.findIndex((item) => Number(item.period_number) === interval.endPeriod) - periods.findIndex((item) => Number(item.period_number) === interval.startPeriod) + 1 : null, mode: 'normal' })}>Continue to booking</button>}</div></article>;
         })}</div>}
       </>}
       {(facultyView || studentView) && dateInTerm && !scheduleUnavailable && (timeMode === 'period' ? periods.length > 0 : intervalValid) && <PersonResults clock={date === today ? currentInterval : null} allPeriods={periods} kind={facultyView ? 'faculty' : 'section'} people={facultyView ? visibleFaculty.filter((item) => !facultyId || item.id === facultyId) : termSections.filter((item) => !sectionId || item.id === sectionId)} periods={filteredPeriods} interval={timeMode === 'period' ? null : interval} entries={dayEntries} completeness={completeness} termId={termId} rooms={rooms} sections={termSections} faculty={facultyProfiles} statusFilter={statusFilter} dayOfWeek={timetableDay} onViewChange={onViewChange} />}
@@ -221,7 +243,6 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
     </>}
   </section>;
 }
-
 
 function Empty({ title, text }) { return <div className="availability-empty"><strong>{title}</strong><p>{text}</p></div>; }
 function ScheduleRow({ period, status, detail, emptyText }) { return <article className="availability-room"><div><strong>{period.display_name} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}</strong><p>{status === 'occupied' ? detail : status === 'free' ? emptyText : 'No assignment recorded; completeness is not confirmed'}</p></div><span className={status === 'occupied' ? 'occupied-text' : 'row-status'}>{status === 'occupied' ? 'Occupied' : status === 'free' ? 'Free' : 'Unknown'}</span></article>; }
