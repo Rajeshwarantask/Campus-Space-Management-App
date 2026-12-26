@@ -1,22 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { bookingInterval, bookingWindow, campusDate, dateInBookingWindow, shiftCampusDate } from '../domain/bookingWindow';
+import { bookingInterval, bookingWindow, campusDate, dateInBookingWindow, nextOperatingDate, shiftCampusDate, weekdayForDate } from '../domain/bookingWindow';
 import { campusLocalToUtc } from '../domain/roomAvailability';
-import { resourceAvailability } from '../domain/availability';
+import { createAvailabilityIndex, resourceAvailability } from '../domain/availability';
 import { loadTimetableEntries } from '../services/academicService';
 import { PageHead } from './ui';
+import { shortTime } from './shared/format';
 import { isBookableResourceCategory, roomCategoryPlural } from '../domain/resourceCategories';
-
-const shortTime = (value) => String(value || '').slice(0, 5);
-const weekdayOfDate = (date) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
-const nextOperatingDate = (date, operatingDays) => {
-  let candidate = date;
-  for (let index = 0; index < 8; index += 1) {
-    if (operatingDays.includes(weekdayOfDate(candidate))) return candidate;
-    candidate = shiftCampusDate(candidate, 1);
-  }
-  return date;
-};
 
 export default function BookingWorkspace({ rooms, academicData, academicSchema, bookings = [], closures = [], role, policy, preferredRoom, initialCategory, initialDate, initialSelection, onReserve, safeTimeZone, searchAvailability, loadSchedule }) {
   const timeZone = safeTimeZone(policy.timezone);
@@ -49,7 +39,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
   const validRange = startIndex <= endIndex && Boolean(periods[startIndex] && periods[endIndex]);
   const interval = bookingInterval(date, start, end, timeZone, now);
   const eligibleDate = dateInBookingWindow(date, window);
-  const operatingDate = operatingDays.includes(weekdayOfDate(date));
+  const operatingDate = operatingDays.includes(weekdayForDate(date));
   const authorized = role !== 'blocked';
   const canSearch = eligibleDate && operatingDate && authorized && validRange && !interval.error && term && academicSchema.available && !academicSchema.academicDataError;
   const searchKey = JSON.stringify([date, start, end, category, building, floor, capacity, mode, term?.id, canSearch, retry]);
@@ -103,8 +93,9 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
         return;
       }
       const byRoom = new Map((reservationResult.data || []).map((item) => [item.room_id, item]));
+      const availabilityIndex = createAvailabilityIndex({ entries: timetableResult.data || [], reservations: bookings, closures });
       const matching = rooms.filter((room) => room.category === category && (building === 'all' || room.building === building) && (floor === 'all' || Number(room.floor) === Number(floor)) && Number(room.capacity || 0) >= (Number(capacity) || 0)).sort((a, b) => Number(b.id === preferredRoom?.id) - Number(a.id === preferredRoom?.id));
-      const rows = matching.map((room) => ({ room, result: resourceAvailability({ room, start, end, entries: timetableResult.data || [], completeness: academicData.completeness || [], termId: term.id, reservationResult: byRoom.get(room.id), reservations: bookings, startsAt: interval.startsAt.toISOString(), endsAt: interval.endsAt.toISOString(), closures }) }));
+      const rows = matching.map((room) => ({ room, result: resourceAvailability({ room, start, end, entries: timetableResult.data || [], completeness: academicData.completeness || [], termId: term.id, reservationResult: byRoom.get(room.id), reservations: bookings, startsAt: interval.startsAt.toISOString(), endsAt: interval.endsAt.toISOString(), closures, index: availabilityIndex }) }));
       setResult({ key: searchKey, rows });
     }).catch(() => { if (request.current === requestId) setResult({ key: searchKey, error: 'Reservation or timetable data could not be loaded.' }); });
     return () => { request.current += 1; };

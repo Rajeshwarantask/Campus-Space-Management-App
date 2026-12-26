@@ -207,18 +207,64 @@ export async function loadRoomsWithCategory() {
 // period numbers/timings are resolved from academic_subjects and academic_periods.
 const TIMETABLE_SCHEDULE_COLUMNS = 'id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active';
 
+// Timetable reads are shared by every workspace and are only changed by academic administration.
+// The cache deduplicates simultaneous requests and is invalidated explicitly after timetable
+// edits, imports, completeness changes and when the signed-in account changes.
+const TIMETABLE_CACHE_TTL_MS = 5 * 60 * 1000;
+const dayTimetableCache = new Map();
+const termTimetableCache = new Map();
+
+function cachedRead(cache, key, loader, ttlMs = TIMETABLE_CACHE_TTL_MS) {
+  const existing = cache.get(key);
+  if (existing && Date.now() - existing.storedAt < ttlMs) return existing.promise;
+  if (existing) cache.delete(key);
+  const promise = Promise.resolve()
+    .then(loader)
+    .then((result) => {
+      if (result?.error) cache.delete(key);
+      return result;
+    })
+    .catch((error) => {
+      cache.delete(key);
+      throw error;
+    });
+  cache.set(key, { promise, storedAt: Date.now() });
+  return promise;
+}
+
+export function invalidateTimetableCache(termId) {
+  if (!termId) {
+    termTimetableCache.clear();
+    dayTimetableCache.clear();
+    return;
+  }
+  termTimetableCache.delete(termId);
+  for (const key of dayTimetableCache.keys()) {
+    if (key.startsWith(`${termId}:`)) dayTimetableCache.delete(key);
+  }
+}
+
+// Clears every cached academic read so a new sign-in never receives data fetched under another
+// account's permissions.
+export function resetAcademicCache() {
+  invalidateTimetableCache();
+}
+
 export async function loadTimetableEntries(termId, dayOfWeek) {
   if (!termId || !Number.isInteger(Number(dayOfWeek))) return { data: [], error: null };
-  const scoped = (query) => query.eq('term_id', termId).eq('day_of_week', Number(dayOfWeek)).order('period').order('id');
-  return fetchAllRows(scoped(supabase.from('timetable_schedule').select(TIMETABLE_SCHEDULE_COLUMNS)));
+  const day = Number(dayOfWeek);
+  return cachedRead(dayTimetableCache, `${termId}:${day}`, () => {
+    const scoped = (query) => query.eq('term_id', termId).eq('day_of_week', day).order('period').order('id');
+    return fetchAllRows(scoped(supabase.from('timetable_schedule').select(TIMETABLE_SCHEDULE_COLUMNS)));
+  });
 }
 
 export async function loadTermTimetableEntries(termId) {
   if (!termId) return { data: [], error: null };
-  return fetchAllRows(supabase.from('timetable_schedule')
+  return cachedRead(termTimetableCache, termId, () => fetchAllRows(supabase.from('timetable_schedule')
     .select(TIMETABLE_SCHEDULE_COLUMNS)
     .eq('term_id', termId)
-    .order('day_of_week').order('period').order('id'));
+    .order('day_of_week').order('period').order('id')));
 }
 
 // faculty_profiles rows are readable by administrators only under current RLS.

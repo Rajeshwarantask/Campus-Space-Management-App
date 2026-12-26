@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { campusDate } from '../domain/bookingWindow';
+import { campusDate, weekdayForDate } from '../domain/bookingWindow';
 import { alternativePeriods, evaluatePlan, planningHandoff, validatePlan } from '../domain/planning';
 import { loadTimetableEntries } from '../services/academicService';
 import { PageHead } from './ui';
@@ -29,7 +29,7 @@ export default function PlanningWorkspace({ rooms, bookings, closures, academicD
     if (!academicSchema.available || academicSchema.academicDataError || academicSchema.roomDataError) validation.errors.push('Campus reference data is unavailable; planning cannot establish availability.');
     if (validation.errors.length) { setState({ errors: validation.errors }); return; }
     setState({ loading: true });
-    const day = new Date(`${form.date}T12:00:00Z`).getUTCDay() || 7;
+    const day = weekdayForDate(form.date);
     const key = `${validation.term.id}:${day}`;
     if (!timetableCache.current.has(key)) timetableCache.current.set(key, loadTimetableEntries(validation.term.id, day));
     try {

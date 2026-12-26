@@ -1,16 +1,13 @@
 import { personPeriodAvailability } from './availability';
-import { campusDate, shiftCampusDate } from './bookingWindow';
+import { campusDate, shiftCampusDate, weekdayForDate } from './bookingWindow';
 import { campusLocalToUtc } from './roomAvailability';
-import { intervalOverlaps, isActiveReservation } from './timetable';
+import { intervalOverlaps, isActiveReservation, isCompleteTimetableScope } from './timetable';
 
-const COMPLETE_SCOPE = new Set(['complete', 'published']);
+export { weekdayForDate };
+
 const TIME_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 
 export const WEEKDAYS = [[1, 'Monday', 'Mon'], [2, 'Tuesday', 'Tue'], [3, 'Wednesday', 'Wed'], [4, 'Thursday', 'Thu'], [5, 'Friday', 'Fri'], [6, 'Saturday', 'Sat'], [7, 'Sunday', 'Sun']];
-
-export function weekdayForDate(date) {
-  return new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
-}
 
 export function dayLabel(dayOfWeek) {
   return WEEKDAYS.find(([day]) => Number(day) === Number(dayOfWeek))?.[1] || 'Unspecified day';
@@ -32,7 +29,7 @@ export function timetableScopeStatus(completeness = [], termId, scopeType = 'ins
 }
 
 export function isCompleteScope(status) {
-  return COMPLETE_SCOPE.has(status);
+  return isCompleteTimetableScope(status);
 }
 
 export function activePeriodsFor(periods = [], termId) {
