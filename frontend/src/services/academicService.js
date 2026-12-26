@@ -194,6 +194,10 @@ export function emptyAcademicData() {
 }
 
 export async function loadRoomsWithCategory() {
+  const scoped = await fetchAllRows(supabase.from('rooms')
+    .select('id,code,name,building,floor,capacity,equipment,is_active,operational_status,category,department_id')
+    .order('code').order('id'));
+  if (!scoped.error || !isAcademicSchemaMissing(scoped.error)) return scoped;
   const extended = await fetchAllRows(supabase.from('rooms')
     .select('id,code,name,building,floor,capacity,equipment,is_active,operational_status,category')
     .order('code').order('id'));

@@ -367,13 +367,13 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
   </section>;
 }
 
-function RoomClassificationPanel({ rooms, available, schemaError, onRefresh }) {
+function RoomClassificationPanel({ departments = [], rooms, available, schemaError, onRefresh }) {
   const [savingRoom, setSavingRoom] = useState('');
   const [error, setError] = useState('');
-  async function setCategory(room, category) {
+  async function setCategory(room, category, field = "category") {
     setSavingRoom(room.id);
     setError('');
-    const { error: updateError } = await supabase.from('rooms').update({ category: category || null }).eq('id', room.id);
+    const { error: updateError } = await supabase.from('rooms').update({ [field]: category || null }).eq('id', room.id).select('id').single();
     setSavingRoom('');
     if (updateError) return setError(explainAcademicError(updateError));
     await onRefresh();
@@ -382,7 +382,10 @@ function RoomClassificationPanel({ rooms, available, schemaError, onRefresh }) {
     <CardHeading eyebrow="ACADEMIC SPACE TYPES" title="Room classification" />
     {!available ? <div className="academic-schema-state compact" role="status"><div><strong>Room classification is unavailable.</strong><p>{schemaError || 'Existing rooms are unchanged. Room names are never used to guess a classroom, laboratory or seminar hall type.'}</p></div></div> : <>
       {error && <div className="academic-inline-error" role="alert">{error}</div>}
-      <div className="academic-record-list">{rooms.map((room) => <article className="academic-record" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building} · {room.capacity} seats · {room.operational_status || (room.is_active === false ? 'Inactive' : 'Operational')}</p>{!room.category && <StatusBadge status="unclassified" />}</div><label className="room-category-select"><span className="sr-only">Classify {room.code}</span><select value={room.category || ''} disabled={savingRoom === room.id} onChange={(event) => setCategory(room, event.target.value)}><option value="">Unclassified</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option></select></label></article>)}</div>
+      <div className="academic-record-list">{rooms.map((room) => <article className="academic-record" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building} · {room.capacity} seats · {room.operational_status || (room.is_active === false ? 'Inactive' : 'Operational')}</p>{!room.category && <StatusBadge status="unclassified" />}</div>{'department_id' in room && <label>Department<select aria-label={'Department for ' + room.code} disabled={!!savingRoom} value={room.department_id || ''} onChange={event => setCategory(room, event.target.value, 'department_id')}>
+        <option value="">Shared / unassigned</option>
+        {departments.map(dept => <option key={dept.id} value={dept.id}>{dept.name}</option>)}
+      </select></label>}<label className="room-category-select"><span className="sr-only">Classify {room.code}</span><select value={room.category || ''} disabled={savingRoom === room.id} onChange={(event) => setCategory(room, event.target.value)}><option value="">Unclassified</option><option value="classroom">Classroom</option><option value="laboratory">Laboratory</option><option value="seminar_hall">Seminar hall</option></select></label></article>)}</div>
     </>}
   </section>;
 }

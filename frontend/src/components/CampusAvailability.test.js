@@ -284,3 +284,14 @@ test('rejects a reversed custom interval without showing stale room results', as
   expect(screen.getByText(/Choose a valid start and end time/i)).toBeInTheDocument();
   expect(screen.queryByText(/Reservation: available/i)).not.toBeInTheDocument();
 });
+
+test('finds a scheduled faculty location and the next verified gap', () => {
+  const props = assignedProps('faculty');
+  render(<CampusAvailability {...props} />);
+  fireEvent.change(screen.getByLabelText('Find faculty'), { target: { value: 'lovelace' } });
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: '1' } });
+  expect(screen.getByText('Teaching').parentElement).toHaveTextContent('A101');
+  expect(screen.getByText(/Next verified free period: 2/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: '2' } });
+  expect(screen.getByText('Free on timetable').parentElement).toHaveTextContent('Location unknown');
+});

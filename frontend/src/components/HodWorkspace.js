@@ -6,6 +6,7 @@ import HodFaculty from './hod/HodFaculty';
 import HodStudents from './hod/HodStudents';
 import HodSections from './hod/HodSections';
 import HodResources from './hod/HodResources';
+import DepartmentWeek from './hod/DepartmentWeek';
 import HodReservations from './hod/HodReservations';
 import HodInstitutionOverview from './hod/HodInstitutionOverview';
 import useTermTimetable from '../hooks/useTermTimetable';
@@ -24,7 +25,7 @@ export default function HodWorkspace({
   academicData = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   section: controlledSection, onSectionChange,
-  onScheduleQuery, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh, onToast,
+  loadWeek, onScheduleQuery, onPlanningSearch, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh, onToast,
 }) {
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
   const activeBookings = useMemo(() => bookings.filter((booking) => booking.status !== 'cancelled'), [bookings]);
@@ -170,7 +171,7 @@ export default function HodWorkspace({
       >{label}</button>)}
     </div>
     <div className="hod-panel" id={`hod-panel-${area}`} role="tabpanel" aria-labelledby={`hod-tab-${area}`}>
-      {area === 'overview' && <HodOverview
+      {area === 'overview' && <HodOverview weeklyReports={Boolean(loadWeek)}
         scope={departmentScope}
         term={term}
         yearName={yearName}
@@ -267,7 +268,11 @@ export default function HodWorkspace({
         onOpenInstitution={() => changeArea('institution')}
         onRetry={retryTimetable}
       />}
-      {area === 'reservations' && <HodReservations
+      {loadWeek && ['overview', 'rooms', 'reservations'].includes(area) && <DepartmentWeek
+        key={departmentScope.departmentId} scope={departmentScope} rooms={allRooms} term={term}
+        today={today} timeZone={timeZone} load={loadWeek} eventsOnly={area === 'reservations'}
+        entries={entries} ready={entriesStatus === 'ready'} academicData={academicData} />}
+      {!loadWeek && area === 'reservations' && <HodReservations
         scope={departmentScope}
         onOpenMyBookings={() => onNavigatePage && onNavigatePage('bookings')}
         onOpenRooms={() => changeArea('rooms')}
@@ -287,7 +292,7 @@ export default function HodWorkspace({
           academicData={academicData}
           academicSchema={academicSchema}
           timeZone={timeZone}
-          onReservationSearch={onReservationSearch}
+          onReservationSearch={onPlanningSearch || onReservationSearch}
         />
       </div>}
       {area === 'institution' && <HodInstitutionOverview
