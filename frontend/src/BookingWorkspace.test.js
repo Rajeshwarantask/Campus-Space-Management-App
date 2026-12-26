@@ -31,7 +31,10 @@ test('does not offer a room when the academic assignment conflicts despite an av
   jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }], error: null });
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [{ room_id: 'r1', starts_at: '09:30:00', ends_at: '09:45:00' }], error: null });
   render(<BookingWorkspace {...props()} />);
-  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/evidence disagree/i));
+  const badge = await screen.findByText('Occupied');
+  expect(badge.closest('details')).not.toHaveAttribute('open');
+  fireEvent.click(badge.closest('summary'));
+  expect(screen.getByRole('alert')).toHaveTextContent(/evidence disagree/i);
   expect(screen.getByText(/Academic: occupied/i)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Reserve this room/i })).not.toBeInTheDocument();
 });
@@ -42,6 +45,7 @@ test('ignores an earlier reservation search after filters change', async () => {
   const rpc = jest.spyOn(supabase, 'rpc').mockReturnValueOnce(first).mockResolvedValue({ data: [{ room_id: 'r1', code: 'A101', name: 'Classroom', availability_status: 'available' }], error: null });
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   render(<BookingWorkspace {...props()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.change(screen.getByLabelText(/Minimum capacity/i), { target: { value: '20' } });
   expect(await screen.findByRole('button', { name: /Reserve this room/i })).toBeInTheDocument();
   expect(rpc).toHaveBeenCalledTimes(2);
@@ -68,10 +72,15 @@ test('uses the configured booking horizon and reuses one timetable query for opt
   const dateInput = screen.getByLabelText('Booking date');
   expect(dateInput).toHaveAttribute('min', today);
   expect(dateInput).toHaveAttribute('max', '2026-03-16');
+  expect(screen.getByLabelText('Floor')).not.toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  expect(screen.getByLabelText('Floor')).toBeVisible();
   fireEvent.change(screen.getByLabelText('Floor'), { target: { value: '2' } });
   expect(await screen.findByText(/B205/)).toBeInTheDocument();
   expect(screen.queryByText(/A101/)).not.toBeInTheDocument();
   expect(dateInput).toHaveAttribute('max', '2026-03-16');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(await screen.findByText(/A101/)).toBeVisible();
   expect(timetable).toHaveBeenCalledTimes(1);
 });
 

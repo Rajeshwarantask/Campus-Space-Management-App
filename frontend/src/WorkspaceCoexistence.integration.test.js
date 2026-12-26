@@ -39,7 +39,7 @@ import * as academicService from './services/academicService';
 
 const primaryNav = () => within(screen.getByRole('complementary', { name: 'Primary navigation' }));
 const primaryLabels = () => primaryNav().getAllByRole('button')
-  .filter((button) => button.className.includes('shell-link'))
+  .filter((button) => button.className.includes('shell-link') && !button.hasAttribute('aria-haspopup'))
   .map((button) => button.textContent.replace(/\d+$/, ''));
 
 const weekdayForToday = () => {
