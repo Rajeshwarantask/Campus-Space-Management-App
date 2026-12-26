@@ -124,6 +124,11 @@ test('narrows real room metadata with category, building, floor, capacity and eq
   expect(await screen.findByText(/A101 · Room 101/)).toBeInTheDocument();
   expect(screen.getByLabelText('Category')).not.toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  expect(screen.queryByLabelText('Time selection')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Academic year')).not.toBeInTheDocument();
+  expect(screen.getByRole('group', { name: 'Location' })).toContainElement(screen.getByLabelText('Building'));
+  expect(screen.getByRole('group', { name: 'Room requirements' })).toContainElement(screen.getByLabelText('Equipment'));
   fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'unclassified' } });
   expect(await screen.findByText(/U001 · Unclassified space/)).toBeInTheDocument();
   expect(screen.queryByText(/A101 · Room 101/)).not.toBeInTheDocument();
@@ -220,8 +225,8 @@ test('discovers faculty over a selected custom interval without treating an over
 
 test('passes an exact custom interval to booking and keeps reservations distinct from academic status', async () => {
   const props = availabilityProps('complete');
-  render(<CampusAvailability {...props} />);
-  fireEvent.change(screen.getByLabelText('Time selection'), { target: { value: 'custom' } });
+  render(<CampusAvailability {...props} initialContext={{ start: '09:00', end: '10:00' }} />);
+
   fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '10:00' } });
   fireEvent.change(screen.getByLabelText('End time'), { target: { value: '11:30' } });
   fireEvent.click(await screen.findByRole('button', { name: /Continue to booking/i }));
@@ -276,9 +281,9 @@ test('applies the section supplied through the initial context in the sections v
 
 test('rejects a reversed custom interval without showing stale room results', async () => {
   const props = availabilityProps('complete');
-  render(<CampusAvailability {...props} />);
+  render(<CampusAvailability {...props} initialContext={{ start: '09:00', end: '10:00' }} />);
   await screen.findByText('Free', { selector: '.booking-state' });
-  fireEvent.change(screen.getByLabelText('Time selection'), { target: { value: 'custom' } });
+
   fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '12:00' } });
   fireEvent.change(screen.getByLabelText('End time'), { target: { value: '10:00' } });
   expect(screen.getByText(/Choose a valid start and end time/i)).toBeInTheDocument();
