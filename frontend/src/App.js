@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { useAuth } from './hooks/useAuth';
 import { LoadingScreen } from './components/ui/AppStates';
@@ -40,6 +40,15 @@ const PeopleManagement = lazy(() => import('./components/people/PeopleManagement
 
 function App() {
   const { session, loading, signOut } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!session) return <AuthScreen />;
+
+  // Supabase may reissue the same user's session when the tab regains focus.
+  // Only a different account should mount a new workspace.
+  return <AccountWorkspace key={session.user.id} session={session} signOut={signOut} />;
+}
+
+function AccountWorkspace({ session, signOut }) {
   const [page, setPage] = useState('overview');
   const [rooms, setRooms] = useState([]);
   const [availabilityRooms, setAvailabilityRooms] = useState([]);
@@ -183,36 +192,11 @@ function App() {
     if (!policyResult.error && policyResult.data) setPolicy(policyResult.data);
   }, [queryTimetable, refreshOperationalData, session?.user?.id]);
 
-  // Cached academic reads are scoped to one signed-in account; switching accounts or signing out
-  // must never reuse data fetched under the previous permissions.
   useEffect(() => {
     resetAcademicCache();
-  }, [session?.user?.id]);
-
-  useEffect(() => {
-    if (!session) return;
     loadData();
-  }, [session, loadData]);
-
-  // A different signed-in account must never inherit the previous account's workspace page or
-  // role workspace tab (for example a student page left open before a teacher signs in).
-  useEffect(() => {
-    setPage('overview');
-    setTeacherSection('overview');
-    setStudentSection('overview');
-    setHodSection('overview');
-    setShowBooking(false);
-    setTimetableContext(null);
-    setSearchContext(null);
-    setRoleResolved(false);
-    setRoleVerified(false);
-    setRole('unassigned');
-    setOwnStaffProfile(null);
-    setBookings([]);
-    setBookingRequests([]);
-    setAvailabilityRooms([]);
-    setRooms([]);
-  }, [session]);
+    return () => { resetAcademicCache(); };
+  }, [loadData]);
 
   const returnAfterReservation = () => { if (page === 'teacher') setTeacherSection('reservations'); else setPage('bookings'); };
 
@@ -264,8 +248,14 @@ function App() {
     setBookings((current) => current.map((b) => b.id === data.id ? data : b)); setToast(`Checked in successfully: ${data.confirmation_code}. This does not confirm physical occupancy.`); await refreshOperationalData();
   }
 
-  if (loading) return <LoadingScreen />;
-  if (!session) return <AuthScreen />;
+  // Keep booking search inputs stable across session and unrelated UI updates.
+  const activeBookings = useMemo(() => bookings.filter(b => b.status !== 'cancelled'), [bookings]);
+  const bookingRooms = useMemo(() => {
+    const category = categoryForBookingPage(page);
+    const matching = rooms.filter(room => room.category === category);
+    return matching.length ? matching : rooms;
+  }, [rooms, page]);
+
   if (!roleResolved) return <LoadingScreen />;
 
   if (roleVerified && role === 'unassigned' && session.user.email_confirmed_at && session.user.email) {
@@ -274,7 +264,6 @@ function App() {
 
   const resourceFeatures = academicSchema.resourceFeatures;
   const roomSearch = resourceFeatures ? discoverRooms : searchReservationAvailability;
-  const activeBookings = bookings.filter((b) => b.status !== 'cancelled');
   const isAdmin = role === 'admin';
   const facultyIdentity = resolveFacultyIdentity({ userId: session.user.id, academicData, academicSchema });
   const studentAccess = studentWorkspaceAccess({ role, roleVerified, facultyStatus: facultyIdentity.status });
@@ -364,12 +353,6 @@ function App() {
     if (['rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(tabId)) setSearchContext(null);
     setPage(tabId);
   };
-  // Category tabs narrow the bookable inventory; if a campus has not classified its rooms yet
-  // the tab still opens with the full inventory rather than an empty result.
-  const roomsInCategory = (category) => {
-    const matching = rooms.filter((room) => room.category === category);
-    return matching.length ? matching : rooms;
-  };
   const monitorNavigate = (nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); };
   const hodOpenTimetable = (context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); };
   const openAvailabilityReservation = (room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setPreferredBookingDate(selection.date); setBookingMode('normal'); setPage(room.category === 'laboratory' ? 'book-labs' : room.category === 'seminar_hall' ? 'book-halls' : 'book'); };
@@ -406,7 +389,7 @@ function App() {
         department={roleProfile.id === 'hod'}
         rooms={roleProfile.id === 'hod' ? availabilityRooms.filter(room => hodScope.members.roomIds?.includes(room.id)) : availabilityRooms} />}
       <Suspense fallback={<section className="page-content" role="status" aria-live="polite">Loading workspace…</section>}>
-      {(currentPage === 'book' || currentPage === 'book-labs' || currentPage === 'book-halls') && canAccessPage(roleProfile, currentPage) && <BookingWorkspace key={currentPage} rooms={roomsInCategory(categoryForBookingPage(currentPage))} academicData={academicData} academicSchema={academicSchema} bookings={activeBookings} timetableEntries={timetableEntries} closures={closures} allocations={allocations} role={role} policy={policy} mode={bookingMode} setMode={setBookingMode} preferredRoom={selectedRoom} initialCategory={categoryForBookingPage(currentPage)} initialDate={preferredBookingDate} initialSelection={bookingSelection} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} />}
+      {(currentPage === 'book' || currentPage === 'book-labs' || currentPage === 'book-halls') && canAccessPage(roleProfile, currentPage) && <BookingWorkspace key={currentPage} rooms={bookingRooms} academicData={academicData} academicSchema={academicSchema} bookings={activeBookings} timetableEntries={timetableEntries} closures={closures} allocations={allocations} role={role} policy={policy} mode={bookingMode} setMode={setBookingMode} preferredRoom={selectedRoom} initialCategory={categoryForBookingPage(currentPage)} initialDate={preferredBookingDate} initialSelection={bookingSelection} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} />}
       {currentPage === 'overview' && roleProfile.id === 'admin' && <AdminOverview academicData={academicData} academicSchema={academicSchema} rooms={rooms} bookings={bookings} requests={bookingRequests} onNavigate={monitorNavigate} />}
       {currentPage === 'overview' && roleProfile.id !== 'admin' && <Monitor rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
       {currentPage === 'plan' && canAccessPage(roleProfile, currentPage) && <PlanningWorkspace rooms={availabilityRooms} bookings={activeBookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} onReservationSearch={searchReservationAvailability} onReserve={openAvailabilityReservation} />}
