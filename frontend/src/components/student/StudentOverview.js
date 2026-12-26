@@ -53,10 +53,10 @@ export default function StudentOverview({
       <section className="student-card" aria-labelledby="student-record-heading">
         <p className="eyebrow">STUDENT RECORD</p>
         <h3 id="student-record-heading">{recordHeading}</h3>
-        <p className="student-muted">{identity.reason || 'Personal academic identity is unavailable.'}</p>
+        <p className="student-muted">{identity.reason || (identity.status === 'verified' ? 'Verified student record.' : 'Personal academic identity is unavailable.')}</p>
         <dl className="student-facts">
-          <div><dt>Registration number</dt><dd>Not available</dd></div>
-          <div><dt>Your section</dt><dd>Not linked</dd></div>
+          <div><dt>Registration number</dt><dd>{identity.registrationNumber || 'Not available'}</dd></div>
+          <div><dt>Your section</dt><dd>{selectedSection?.code || selectedSection?.name || 'Not linked'}</dd></div>
           <div><dt>Academic term</dt><dd>{term ? `${yearName ? `${yearName} · ` : ''}${term.name}` : 'No term configured'}</dd></div>
           <div><dt>Campus date and time</dt><dd>{dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {clockLabel(now, timeZone)} {timeZone}</dd></div>
           <div><dt>Current academic period</dt><dd>{periodText}</dd></div>

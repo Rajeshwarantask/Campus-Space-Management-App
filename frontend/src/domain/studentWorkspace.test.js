@@ -87,6 +87,23 @@ describe('resolveStudentIdentity', () => {
     expect(identity).toMatchObject({ status: 'not_linked', studentId: null, displayName: null, registrationNumber: null, sectionIds: [] });
     expect(identity.reason).toMatch(/no authoritative student profile/i);
   });
+
+  test('resolves a linked student profile and only its own active section enrolment', () => {
+    const identity = resolveStudentIdentity({
+      userId: USER_ID,
+      academicSchema: { available: true },
+      academicData: {
+        sections: [{ id: 's1', code: 'IT-Y1-A', term_id: 't1', is_active: true }, { id: 's2', code: 'IT-Y1-B', term_id: 't1', is_active: true }],
+        studentProfile: { id: USER_ID, display_name: 'Aarav Sharma', registration_number: 'NSIT-2026-IT-0001' },
+        studentEnrollments: [
+          { id: 'e1', student_id: USER_ID, section_id: 's1', term_id: 't1', is_active: true },
+          { id: 'e2', student_id: 'another-user', section_id: 's2', term_id: 't1', is_active: true },
+        ],
+        terms: [term],
+      },
+    });
+    expect(identity).toMatchObject({ status: 'verified', displayName: 'Aarav Sharma', registrationNumber: 'NSIT-2026-IT-0001', sectionIds: ['s1'] });
+  });
 });
 
 describe('studentWorkspaceAccess', () => {

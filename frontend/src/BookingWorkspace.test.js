@@ -57,19 +57,21 @@ test('reports a failed timetable query rather than offering rooms', async () => 
   expect(screen.queryByRole('button', { name: /Reserve this room/i })).not.toBeInTheDocument();
 });
 
-test('uses the same window for classrooms and laboratories and reuses the scoped timetable for filter changes', async () => {
-  const lab = { ...room, id: 'l1', category: 'laboratory', code: 'LAB1' };
-  jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }, { room_id: 'l1', availability_status: 'available' }], error: null });
+test('uses the configured booking horizon and reuses one timetable query for optional filter changes', async () => {
+  const second = { ...room, id: 'r2', code: 'B205', building: 'B', floor: 2 };
+  jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }, { room_id: 'r2', availability_status: 'available' }], error: null });
   const timetable = jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
-  render(<BookingWorkspace {...props()} rooms={[room, lab]} />);
+  const input = props();
+  input.policy = { ...input.policy, normal_horizon_days: 14 };
+  render(<BookingWorkspace {...input} rooms={[room, second]} />);
   expect(await screen.findByText(/A101/)).toBeInTheDocument();
-  const dateInput = screen.getByLabelText('Booking day');
+  const dateInput = screen.getByLabelText('Booking date');
   expect(dateInput).toHaveAttribute('min', today);
-  expect(dateInput).toHaveAttribute('max', today);
-  fireEvent.change(screen.getByLabelText('Resource category'), { target: { value: 'laboratory' } });
-  expect(await screen.findByText(/LAB1/)).toBeInTheDocument();
+  expect(dateInput).toHaveAttribute('max', '2026-03-16');
+  fireEvent.change(screen.getByLabelText('Floor'), { target: { value: '2' } });
+  expect(await screen.findByText(/B205/)).toBeInTheDocument();
   expect(screen.queryByText(/A101/)).not.toBeInTheDocument();
-  expect(dateInput).toHaveAttribute('max', today);
+  expect(dateInput).toHaveAttribute('max', '2026-03-16');
   expect(timetable).toHaveBeenCalledTimes(1);
 });
 
@@ -86,27 +88,29 @@ test('passes unequal canonical periods and their intervening gap as one exact in
   expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), expect.objectContaining({ date: today, start: '09:15:00', end: '11:35:00' }));
 });
 
-test('rejects reversed custom times without keeping earlier results', async () => {
-  jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }], error: null });
-  jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
-  render(<BookingWorkspace {...props()} />);
-  await screen.findByRole('button', { name: /Reserve this room/i });
-  fireEvent.change(screen.getByLabelText('Interval type'), { target: { value: 'custom' } });
-  fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '11:00' } });
-  fireEvent.change(screen.getByLabelText('End time'), { target: { value: '10:00' } });
-  expect(screen.getByRole('alert')).toHaveTextContent(/end must follow/i);
-  expect(screen.queryByRole('button', { name: /Reserve this room/i })).not.toBeInTheDocument();
-});
-
-test('retains the search room and exact custom interval in the booking workspace', async () => {
+test('prevents an end period that is earlier than the selected start period', async () => {
   const rpc = jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }], error: null });
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   const input = props();
-  render(<BookingWorkspace {...input} preferredRoom={room} initialSelection={{ start: '10:00', end: '11:30' }} />);
+  input.academicData = { ...academicData, periods: [...academicData.periods, { id: 'p2', term_id: 't1', period_number: 2, display_name: 'Second', starts_at: '10:20:00', ends_at: '11:35:00', is_active: true }] };
+  render(<BookingWorkspace {...input} />);
+  await screen.findByRole('button', { name: /Reserve this room/i });
+  fireEvent.change(screen.getByLabelText('Start period'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('End period'), { target: { value: '0' } });
+  expect(screen.getByLabelText('End period')).toHaveValue('1');
+  fireEvent.click(await screen.findByRole('button', { name: /Reserve this room/i }));
+  expect(rpc).toHaveBeenLastCalledWith('search_room_availability', expect.objectContaining({ p_starts_at: `${today}T10:20:00.000Z`, p_ends_at: `${today}T11:35:00.000Z` }));
+});
+
+test('retains the room selected in search and keeps the canonical period interval', async () => {
+  const rpc = jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }], error: null });
+  jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
+  const input = props();
+  render(<BookingWorkspace {...input} preferredRoom={room} initialSelection={{ startPeriodNumber: 1, endPeriodNumber: 1 }} />);
   expect(screen.getByText(/Room selected in search: A101/)).toBeInTheDocument();
   fireEvent.click(await screen.findByRole('button', { name: /Reserve this room/i }));
-  expect(rpc).toHaveBeenCalledWith('search_room_availability', expect.objectContaining({ p_starts_at: `${today}T10:00:00.000Z`, p_ends_at: `${today}T11:30:00.000Z` }));
-  expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), expect.objectContaining({ date: today, start: '10:00', end: '11:30', startPeriodNumber: null }));
+  expect(rpc).toHaveBeenCalledWith('search_room_availability', expect.objectContaining({ p_starts_at: `${today}T09:15:00.000Z`, p_ends_at: `${today}T10:05:00.000Z` }));
+  expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), expect.objectContaining({ date: today, start: '09:15:00', end: '10:05:00', startPeriodNumber: 1 }));
 });
 
 test('reuses the shared booking workspace and availability engine for seminar halls', async () => {
@@ -118,17 +122,16 @@ test('reuses the shared booking workspace and availability engine for seminar ha
   expect(await screen.findByRole('heading', { name: 'Seminar halls' })).toBeInTheDocument();
   expect(await screen.findByText(/S-01/)).toBeInTheDocument();
   expect(screen.queryByText(/A101/)).not.toBeInTheDocument();
-  expect(screen.getByRole('option', { name: 'Seminar halls' })).toBeInTheDocument();
   fireEvent.click(await screen.findByRole('button', { name: /Reserve this room/i }));
   expect(rpc).toHaveBeenCalledWith('search_room_availability', expect.objectContaining({ p_booking_type: 'normal' }));
   expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'h1', category: 'seminar_hall' }), expect.anything());
 });
 
-test('preserves an out-of-window handoff instead of silently changing its date', () => {
+test('explains an out-of-horizon date instead of searching rooms for it', () => {
   const input = props();
-  render(<BookingWorkspace {...input} preferredRoom={room} initialDate="2026-03-01" initialSelection={{ start: '10:00', end: '11:30' }} />);
-  expect(screen.getByLabelText('Booking day')).toHaveValue('2026-03-01');
-  expect(screen.getByText(/has been preserved/i)).toBeInTheDocument();
+  render(<BookingWorkspace {...input} preferredRoom={room} initialDate="2026-03-01" initialSelection={{ startPeriodNumber: 1 }} />);
+  expect(screen.getByLabelText('Booking date')).toHaveValue('2026-03-01');
+  expect(screen.getByRole('alert')).toHaveTextContent(/Choose a booking date from/i);
   expect(screen.queryByRole('button', { name: /Reserve this room/i })).not.toBeInTheDocument();
 });
 

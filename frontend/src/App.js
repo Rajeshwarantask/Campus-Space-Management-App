@@ -107,7 +107,7 @@ function App() {
       fetchAllRows(supabase.from('priority_allocations').select('id,room_id,title,starts_at,ends_at,release_at,claimed_booking_id,eligible_role').order('starts_at').order('id')),
       supabase.from('booking_policies').select('timezone,operating_days,normal_submission_open_time,normal_submission_close_time,normal_horizon_days,eligible_roles').eq('id', true).single(),
     ]);
-    const academicResult = await loadAcademicData(roleResult.data === 'admin');
+    const academicResult = await loadAcademicData(roleResult.data === 'admin', session?.user?.id || null);
     const academicQueryFailure = (academicResult.failed || []).length > 0;
     const loadedAcademicData = academicResult.data || emptyAcademicData();
     setAcademicSchema({
@@ -151,12 +151,24 @@ function App() {
     if (!allocationsResult.error) setAllocations(allocationsResult.data || []);
     if (!policyResult.error && policyResult.data) setPolicy(policyResult.data);
     setBookingsLoading(false);
-  }, [queryTimetable]);
+  }, [queryTimetable, session?.user?.id]);
 
   useEffect(() => {
     if (!session) return;
     loadData();
   }, [session, loadData]);
+
+  // A different signed-in account must never inherit the previous account's workspace page or
+  // role workspace tab (for example a student page left open before a teacher signs in).
+  useEffect(() => {
+    setPage('overview');
+    setTeacherSection('overview');
+    setStudentSection('overview');
+    setHodSection('overview');
+    setShowBooking(false);
+    setTimetableContext(null);
+    setSearchContext(null);
+  }, [session?.user?.id]);
 
   async function authenticate(event) {
     event.preventDefault(); setAuthBusy(true); setAuthError('');
@@ -186,7 +198,6 @@ function App() {
     if (end <= start) return setToast('End time must be after the start time.');
     if (isPastInterval(start)) return setToast('Choose a future campus-local date and period.');
     if (!session || !form.room) return setToast('Choose a room before confirming.');
-    if (form.category === 'normal') { const local = new Intl.DateTimeFormat('en-US', { timeZone: safeTimeZone(policy.timezone), weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); const parts = local.reduce((acc, item) => ({ ...acc, [item.type]: item.value }), {}); const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday); const minute = Number(parts.hour) * 60 + Number(parts.minute); const [oh, om] = (policy.normal_submission_open_time || '09:00').split(':').map(Number); const [ch, cm] = (policy.normal_submission_close_time || '14:00').split(':').map(Number); if (!(policy.operating_days || [1,2,3,4,5]).includes(day) || minute < oh * 60 + om || minute >= ch * 60 + cm) return setToast('Normal booking submissions are currently closed. Room information remains available.'); }
     const roomId = form.room;
     if (form.category === 'event' && (role === 'event_organizer' || role === 'admin') && bookingMode === 'priority') {
       const { data, error } = await supabase.rpc('reserve_booking', { p_room_id: roomId, p_title: form.title.trim(), p_purpose: form.purpose.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString(), p_booking_type: 'priority' });
@@ -203,7 +214,7 @@ function App() {
     if (!session || !roomId) return setToast('Choose a room before confirming.');
     const { data, error } = await supabase.rpc('reserve_booking', { p_room_id: roomId, p_title: form.title.trim(), p_purpose: form.purpose.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString(), p_booking_type: 'normal' });
     if (error || !data?.id) {
-      const messages = { room_conflict: 'Someone just booked this room. Try another time.', priority_protected: 'That priority window is protected until its release deadline.', room_closed: 'That room is closed for the selected window.', outside_horizon: 'Choose a date within the booking horizon.', normal_submission_closed: 'Normal booking submissions are open Monday through Friday, 9:00 AM–2:00 PM campus time.', invalid_duration: 'Choose a duration within the configured booking limits.' };
+      const messages = { room_conflict: 'Someone just booked this room. Try another time.', priority_protected: 'That priority window is protected until its release deadline.', room_closed: 'That room is closed for the selected window.', outside_horizon: 'Choose a date within the booking horizon.', outside_operating_days: 'Reservations are only accepted on campus operating days.', outside_academic_hours: 'Choose periods inside the campus academic day.', timetable_conflict: 'A class is scheduled in that room during the selected periods.', invalid_duration: 'Choose a duration within the configured booking limits.', booking_not_authorized: 'Your account is not permitted to submit reservations.' };
       return setToast(messages[error?.message] || 'Could not create the reservation.');
     }
     setBookings((current) => [...current, data].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)));

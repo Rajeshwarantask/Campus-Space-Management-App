@@ -120,8 +120,16 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
     setReservationLoading(true);
     Promise.resolve().then(() => onReservationSearch(requestedStart, requestedEnd, reservationOptions)).then((result) => {
       if (requestId !== reservationRequest.current) return;
-      if (result?.error) setReservationError(typeof result.error === 'string' ? result.error : 'The reservation search failed.');
-      else setReservationResults(Object.fromEntries((result?.data || []).map((row) => [row.room_id, row])));
+      if (result?.error) {
+        const code = typeof result.error === 'string' ? result.error : result.error?.message;
+        const reasons = {
+          outside_academic_hours: 'The selected interval is outside campus operating days or academic hours, so reservation availability is not evaluated.',
+          past_interval: 'The selected interval is in the past, so reservation availability is not evaluated.',
+          outside_horizon: 'The selected interval is outside the booking horizon, so reservation availability is not evaluated.',
+          invalid_duration: 'The selected interval length is outside the booking limits, so reservation availability is not evaluated.',
+        };
+        setReservationError(reasons[code] || (typeof result.error === 'string' ? result.error : 'The reservation search failed.'));
+      } else setReservationResults(Object.fromEntries((result?.data || []).map((row) => [row.room_id, row])));
       setCompletedReservationKey(reservationKey);
       setReservationLoading(false);
     }).catch(() => {
@@ -169,7 +177,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
       {roomView && dateInTerm && (periods.length > 0 || timeMode !== 'period') && <>
         {intervalValid && <div className="availability-notice" role="status">{timeMode === 'current' ? 'Current campus time' : 'Requested interval'}: {shortTime(interval.start)}–{shortTime(interval.end)} · {date} · {timeZone}</div>}
         {!intervalValid && <Empty title="Choose a valid start and end time." text="Select an ordered period range or a same-day interval." />}
-        {scheduleUnavailable ? <Empty title="Timetable is not ready for this selection." text="Results from another term or date are not used." /> : intervalValid && roomRows.length > 0 && (!reservationFresh || reservationLoading) ? <div className="availability-empty" role="status"><strong>Checking reservation availability…</strong><p>Previous results are cleared while the selected interval and filters are checked.</p></div> : reservationFresh && reservationError ? <div className="availability-empty" role="alert"><strong>Reservation availability could not be loaded.</strong><p>{reservationError} Academic and operational evidence is shown separately; reservation status remains unknown unless a visible conflict exists.</p></div> : null}
+        {scheduleUnavailable ? <Empty title="Timetable is not ready for this selection." text="Results from another term or date are not used." /> : intervalValid && roomRows.length > 0 && (!reservationFresh || reservationLoading) ? <div className="availability-empty" role="status"><strong>Checking reservation availability…</strong><p>Previous results are cleared while the selected interval and filters are checked.</p></div> : reservationFresh && reservationError ? <div className="availability-empty" role="status"><strong>Reservation availability is not shown for this selection.</strong><p>{reservationError} Academic and operational evidence is shown separately; reservation status remains unknown unless a visible conflict exists.</p></div> : null}
         {intervalValid && !scheduleUnavailable && (!roomRows.length || (reservationFresh && !reservationLoading && !roomResults.length)) ? <Empty title="No rooms match these filters." text="Try another room code, status or clear a filter." /> : intervalValid && !scheduleUnavailable && reservationFresh && !reservationLoading && <div className="availability-list">{roomResults.map(({ room, status, assignments, result }) => {
           const operational = result.operational.status === 'available';
           const reservationAvailable = result.reservation.status === 'free';
