@@ -101,3 +101,18 @@ test('reports loading, source errors, request errors and empty ownership states'
   expect(screen.getByText(/No reservations to show/i)).toBeInTheDocument();
   expect(screen.queryByText('Algorithms review')).not.toBeInTheDocument();
 });
+
+test('orders active bookings and pending requests before recent history and opens details from titles', () => {
+  const later = { ...ownUpcoming, id: 'later', title: 'Later meeting', starts_at: '2026-03-04T09:00:00Z', ends_at: '2026-03-04T10:00:00Z' };
+  render(<Reservations {...props({ bookings: [ownCancelled, ownCompleted, later, ownUpcoming, ownCurrent] })} />);
+  expect(screen.getAllByRole('heading', { level: 3 }).map(el => el.textContent)).toEqual([
+    'Lab session', 'Algorithms review', 'Later meeting', 'Workshop request',
+    'Rejected request', 'Cancelled reservation', 'Past reservation',
+  ]);
+  expect(screen.queryByText('Room messages')).not.toBeInTheDocument();
+  expect(screen.queryByText('View details')).not.toBeInTheDocument();
+  const title = screen.getByRole('button', { name: 'Algorithms review' });
+  fireEvent.click(title);
+  expect(title).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('Purpose')).toBeVisible();
+});
