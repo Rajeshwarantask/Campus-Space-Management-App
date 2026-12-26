@@ -61,12 +61,16 @@ describe('resolveFacultyIdentity', () => {
 });
 
 describe('bookingEligibility', () => {
-  test('does not derive booking permission from faculty status and fails closed when role is unknown', () => {
-    expect(bookingEligibility({ role: 'user', roleVerified: false })).toMatchObject({ status: 'unknown', allowed: false, priorityAllowed: false });
+  test('allows only verified Faculty, HOD and Administrator roles and fails closed otherwise', () => {
+    expect(bookingEligibility({ role: 'faculty', roleVerified: false })).toMatchObject({ status: 'unknown', allowed: false, priorityAllowed: false });
     expect(bookingEligibility({ role: 'admin', roleVerified: false }).allowed).toBe(false);
-    expect(bookingEligibility({ role: 'blocked', roleVerified: true }).allowed).toBe(false);
-    expect(bookingEligibility({ role: 'user', roleVerified: true })).toMatchObject({ status: 'eligible', allowed: true, priorityAllowed: false });
-    expect(bookingEligibility({ role: 'event_organizer', roleVerified: true }).priorityAllowed).toBe(true);
+    expect(bookingEligibility({ role: 'faculty', roleVerified: true })).toMatchObject({ status: 'eligible', allowed: true, priorityAllowed: false });
+    expect(bookingEligibility({ role: 'hod', roleVerified: true })).toMatchObject({ status: 'eligible', allowed: true, priorityAllowed: false });
+    expect(bookingEligibility({ role: 'admin', roleVerified: true })).toMatchObject({ status: 'eligible', allowed: true, priorityAllowed: true });
+    expect(bookingEligibility({ role: 'student', roleVerified: true }).allowed).toBe(false);
+    expect(bookingEligibility({ role: 'suspended', roleVerified: true }).allowed).toBe(false);
+    expect(bookingEligibility({ role: 'unassigned', roleVerified: true }).allowed).toBe(false);
+    expect(bookingEligibility({ role: 'event_organizer', roleVerified: true }).allowed).toBe(false);
   });
 });
 

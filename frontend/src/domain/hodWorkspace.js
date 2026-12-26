@@ -19,6 +19,7 @@ export const HOD_AREAS = [
   ['overview', 'Department Overview'],
   ['monitor', 'Live Department Monitor'],
   ['faculty', 'Faculty'],
+  ['students', 'Students'],
   ['sections', 'Academic Sections'],
   ['rooms', 'Rooms and Laboratories'],
   ['reservations', 'Reservations'],
@@ -179,11 +180,13 @@ export function resolveDepartmentScope({ identity, departmentMembership = {} } =
   };
 }
 
-// Fail closed: an authoritative HOD assignment plus a verified account role are both required.
-// HOD status never grants administrator privileges and never grants booking or management rights.
+// Fail closed: the authoritative HOD role, a verified account and an active department
+// assignment are all required. HOD status never grants administrator privileges.
 export function hodWorkspaceAccess({ role, roleVerified = false, identity } = {}) {
   if (!roleVerified) return { allowed: false, reason: 'Your account role could not be verified.' };
-  if (role === 'blocked') return { allowed: false, reason: 'This account is not permitted to use the HOD Workspace.' };
+  if (role === 'suspended') return { allowed: false, reason: 'This account is suspended.' };
+  if (role === 'unassigned') return { allowed: false, reason: 'No institutional role is assigned to this account.' };
+  if (role !== 'hod') return { allowed: false, reason: 'This account does not hold a Head of Department role.' };
   if (identity && identity.status === 'verified') return { allowed: true, reason: '' };
   return { allowed: false, reason: identity?.reason || 'No authoritative Head of Department assignment is linked to this sign-in.' };
 }

@@ -2,27 +2,32 @@ import { buildNavigation, navItemForPage, pageMeta, roleLabel, tabsForPage } fro
 
 const labels = (groups) => groups.flatMap((group) => group.items.map((item) => item.label));
 
-test('primary navigation is derived per role instead of one shared list', () => {
-  const admin = buildNavigation({ isAdmin: true, role: 'admin', roleVerified: true });
+test('primary navigation is derived per institutional role instead of one shared list', () => {
+  const admin = buildNavigation({ role: 'admin', roleVerified: true });
   expect(admin.map((group) => group.label)).toEqual(['Workspace']);
   expect(labels(admin)).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Manage']);
 
-  expect(labels(buildNavigation({ role: 'user', roleVerified: true, canLead: true })))
+  expect(labels(buildNavigation({ role: 'hod', roleVerified: true })))
     .toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Department']);
-  expect(labels(buildNavigation({ role: 'user', roleVerified: true, canTeach: true })))
+  expect(labels(buildNavigation({ role: 'faculty', roleVerified: true })))
     .toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']);
-  expect(labels(buildNavigation({ role: 'user', roleVerified: true, canLearn: true })))
+  expect(labels(buildNavigation({ role: 'student', roleVerified: true })))
     .toEqual(['Overview', 'Search', 'Timetable']);
-  expect(labels(buildNavigation({ role: 'event_organizer', roleVerified: true })))
-    .toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']);
+});
+
+test('suspended, unassigned and unverified accounts receive no navigation', () => {
+  expect(buildNavigation({ role: 'suspended', roleVerified: true })).toEqual([]);
+  expect(buildNavigation({ role: 'unassigned', roleVerified: true })).toEqual([]);
+  expect(buildNavigation({ role: 'faculty', roleVerified: false })).toEqual([]);
+  expect(buildNavigation({ role: 'event_organizer', roleVerified: true })).toEqual([]);
 });
 
 test('planned Notes is not rendered as a placeholder destination', () => {
   const destinations = [
-    buildNavigation({ isAdmin: true, role: 'admin', roleVerified: true }),
-    buildNavigation({ role: 'user', roleVerified: true, canTeach: true }),
-    buildNavigation({ role: 'user', roleVerified: true, canLearn: true }),
-    buildNavigation({ role: 'user', roleVerified: true, canLead: true }),
+    buildNavigation({ role: 'admin', roleVerified: true }),
+    buildNavigation({ role: 'faculty', roleVerified: true }),
+    buildNavigation({ role: 'student', roleVerified: true }),
+    buildNavigation({ role: 'hod', roleVerified: true }),
   ];
   destinations.forEach((groups) => expect(labels(groups)).not.toContain('Notes'));
 });
@@ -72,41 +77,33 @@ test('view tabs follow the destination and include seminar halls', () => {
   expect(tabsForPage('timetable')).toEqual([]);
 });
 
-test('verified workspaces that are not the primary role stay reachable', () => {
-  const student = buildNavigation({ role: 'user', roleVerified: true, canLearn: true });
-  expect(student.some((group) => group.id === 'workspaces')).toBe(false);
-
-  const adminTeacher = buildNavigation({ isAdmin: true, role: 'admin', roleVerified: true, canTeach: true });
-  const workspaces = adminTeacher.find((group) => group.id === 'workspaces');
-  expect(workspaces.label).toBe('Role workspaces');
-  expect(workspaces.items.map((item) => item.id)).toEqual(['teacher']);
-
-  const faculty = buildNavigation({ role: 'user', roleVerified: true, canTeach: true });
-  expect(labels(faculty)).not.toContain('Manage');
-  expect(faculty.some((group) => group.id === 'workspaces')).toBe(false);
-});
-
-test('HOD Department is offered only with verified HOD access and never to other roles', () => {
-  expect(labels(buildNavigation({ isAdmin: true, role: 'admin', roleVerified: true, canTeach: true, canLearn: true }))).not.toContain('Department');
-  expect(labels(buildNavigation({ role: 'user', roleVerified: true, canTeach: true }))).not.toContain('Department');
-  expect(labels(buildNavigation({ role: 'user', roleVerified: true, canLead: true }))).toContain('Department');
-
-  const adminHod = buildNavigation({ isAdmin: true, role: 'admin', roleVerified: true, canLead: true });
-  expect(adminHod.find((group) => group.id === 'workspaces').items.map((item) => item.label)).toEqual(['HOD Workspace']);
+test('HOD Department is offered only to the HOD role and never to other roles', () => {
+  expect(labels(buildNavigation({ role: 'admin', roleVerified: true }))).not.toContain('Department');
+  expect(labels(buildNavigation({ role: 'faculty', roleVerified: true }))).not.toContain('Department');
+  expect(labels(buildNavigation({ role: 'student', roleVerified: true }))).not.toContain('Department');
+  expect(labels(buildNavigation({ role: 'hod', roleVerified: true }))).toContain('Department');
+  expect(labels(buildNavigation({ role: 'admin', roleVerified: true }))).toContain('Manage');
+  expect(labels(buildNavigation({ role: 'hod', roleVerified: true }))).not.toContain('Manage');
+  expect(labels(buildNavigation({ role: 'faculty', roleVerified: true }))).not.toContain('Manage');
 });
 
 test('booking is removed from navigation when the verified role cannot book', () => {
-  expect(labels(buildNavigation({ role: 'user', roleVerified: true, canTeach: true, bookingAllowed: false })))
+  expect(labels(buildNavigation({ role: 'faculty', roleVerified: true, bookingAllowed: false })))
     .toEqual(['Overview', 'Search', 'Timetable', 'Plan']);
-  expect(labels(buildNavigation({ role: 'user', roleVerified: true, canLead: true, bookingAllowed: false })))
+  expect(labels(buildNavigation({ role: 'hod', roleVerified: true, bookingAllowed: false })))
     .toEqual(['Overview', 'Search', 'Timetable', 'Plan', 'Department']);
+  expect(labels(buildNavigation({ role: 'student', roleVerified: true, bookingAllowed: false })))
+    .toEqual(['Overview', 'Search', 'Timetable']);
 });
 
-test('page metadata and role labels stay explicit', () => {
-  expect(pageMeta('teacher')).toEqual({ title: 'Teacher Workspace', group: 'Role workspace' });
+test('page metadata and role labels use consistent institutional terminology', () => {
+  expect(pageMeta('teacher')).toEqual({ title: 'Faculty Workspace', group: 'Role workspace' });
   expect(pageMeta('hod').title).toBe('HOD Workspace');
+  expect(pageMeta('student').title).toBe('Student Workspace');
   expect(pageMeta('users').group).toBe('Campus workspace');
-  expect(roleLabel('admin')).toBe('Administrator');
-  expect(roleLabel('event_organizer')).toBe('Event organizer');
-  expect(roleLabel('unknown-role')).toBe('Campus member');
+  expect(roleLabel('admin')).toBe('Institution Administrator');
+  expect(roleLabel('hod')).toBe('Head of Department');
+  expect(roleLabel('faculty')).toBe('Faculty');
+  expect(roleLabel('student')).toBe('Student');
+  expect(roleLabel('unknown-role')).toBe('No institutional access');
 });

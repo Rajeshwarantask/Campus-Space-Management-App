@@ -75,16 +75,16 @@ beforeEach(() => {
   academicService.loadTermTimetableEntries.mockResolvedValue({ data: [integrationEntry()], error: null });
   academicService.loadOwnFacultyProfile.mockResolvedValue({ data: null, error: null, restricted: true });
   supabase.rpc.mockImplementation((name) => {
-    if (name === 'current_role') return Promise.resolve({ data: 'user', error: null });
+    if (name === 'current_role') return Promise.resolve({ data: 'faculty', error: null });
     if (name === 'search_room_availability') return Promise.resolve({ data: [], error: null });
     return Promise.resolve({ data: [], error: null });
   });
 });
 
-test('App gives verified faculty the Teacher navigation and opens the teaching workspace by default', async () => {
+test('App gives verified faculty the Faculty navigation and opens the teaching workspace by default', async () => {
   render(<App />);
-  const primary = screen.getByRole('complementary', { name: 'Primary navigation' });
-  expect(await screen.findByRole('heading', { level: 1, name: 'Teacher Workspace' })).toBeInTheDocument();
+  const primary = await screen.findByRole('complementary', { name: 'Primary navigation' });
+  expect(await screen.findByRole('heading', { level: 1, name: 'Faculty Workspace' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Users & permissions/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
@@ -99,21 +99,20 @@ test('App gives verified faculty the Teacher navigation and opens the teaching w
   expect(await screen.findByRole('heading', { name: 'Your teaching week.' })).toBeInTheDocument();
 });
 
-test('App does not add Teacher navigation for authenticated users without a faculty profile', async () => {
+test('App does not open the Faculty Workspace for authenticated users without a faculty profile', async () => {
   academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: '', failed: [], data: baseAcademicData([{ id: 'another-faculty', display_name: 'Dr. Ada Lovelace' }]) });
   render(<App />);
-  expect(await screen.findByRole('heading', { level: 1, name: 'Student Workspace' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Plan' })).not.toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Faculty Workspace is not available for this account' })).toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'My Timetable' })).not.toBeInTheDocument();
   expect(screen.queryByText('Dr. Ada Lovelace')).not.toBeInTheDocument();
 });
 
-test('App hides Teacher navigation when academic directory data is unavailable', async () => {
+test('App shows the faculty identity gate when academic reference data is unavailable', async () => {
   const failedData = baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]);
   academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: 'Academic reference data could not be loaded.', failed: [{ key: 'years', error: { message: 'denied' } }], data: failedData });
   render(<App />);
   await screen.findByText(/Some campus information could not be loaded/i);
-  expect(screen.queryByRole('button', { name: /Teacher Workspace/i })).not.toBeInTheDocument();
-  expect(await screen.findByRole('heading', { name: 'Academic records unavailable' })).toBeInTheDocument();
-  await waitFor(() => expect(academicService.loadOwnFacultyProfile).not.toHaveBeenCalled());
+  expect(await screen.findByRole('heading', { name: 'Faculty identity could not be verified' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'My Timetable' })).not.toBeInTheDocument();
 });

@@ -97,7 +97,7 @@ test('shows a truthful student overview, restricted navigation and read-only bou
   expect(screen.getByText(/Between periods · next: Period 1 at 09:00/)).toBeInTheDocument();
   expect(screen.getByText(/Personal timetable unavailable: Northstar has no student-to-section link/i)).toBeInTheDocument();
   expect(screen.getByText(/The Student Workspace is read-only/i)).toBeInTheDocument();
-  expect(screen.getByText(/Northstar stores no student registry, registration-number mapping/i)).toBeInTheDocument();
+  expect(screen.getByText(/Student identity, registration number, personal timetable and section membership come only from your authoritative student profile/i)).toBeInTheDocument();
   expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1');
 
   const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
@@ -146,7 +146,7 @@ test('shows section information derived from the shared timetable without studen
   expect(screen.getAllByText('Completeness in progress').length).toBeGreaterThan(0);
   expect(screen.getAllByText('CS101 · Data Structures').length).toBeGreaterThan(0);
   expect(screen.getByText(/Registration numbers, student lists, attendance and grades are not stored in Northstar/i)).toBeInTheDocument();
-  expect(screen.getAllByText(/No student roster, registration numbers, attendance or grades are stored or displayed/i).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Student rosters and registration numbers are managed by your institution/i).length).toBeGreaterThan(0);
 
   const secondCard = screen.getByRole('heading', { name: 'IT-B · Section B' }).closest('article');
   fireEvent.click(within(secondCard).getByRole('button', { name: /View section timetable/i }));

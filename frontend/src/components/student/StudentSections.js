@@ -84,7 +84,7 @@ export default function StudentSections({
               <div className="student-card-actions">
                 <button type="button" className="secondary-button" onClick={() => onOpenSectionTimetable(item.sectionId)}>{item.sectionId === selectedSectionId ? 'Open section timetable →' : 'View section timetable →'}</button>
               </div>
-              <p className="student-note">Section information is read-only. No student roster, registration numbers, attendance or grades are stored or displayed; schedules are institutional timetable records, not evidence of physical presence.</p>
+              <p className="student-note">Section information is read-only. Student rosters and registration numbers are managed by your institution; attendance and grades are not displayed, and schedules are institutional timetable records, not evidence of physical presence.</p>
             </article>;
           })}
         </div>

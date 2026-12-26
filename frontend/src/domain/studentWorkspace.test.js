@@ -107,21 +107,25 @@ describe('resolveStudentIdentity', () => {
 });
 
 describe('studentWorkspaceAccess', () => {
-  test('allows only verified ordinary accounts that are not linked faculty', () => {
-    expect(studentWorkspaceAccess({ role: 'user', roleVerified: true, facultyStatus: 'unverified' })).toMatchObject({ allowed: true });
-    expect(studentWorkspaceAccess({ role: 'user', roleVerified: false }).allowed).toBe(false);
-    expect(studentWorkspaceAccess({ role: 'user', roleVerified: true, facultyStatus: 'verified' }).allowed).toBe(false);
+  test('allows only verified Student accounts not linked to a faculty profile', () => {
+    expect(studentWorkspaceAccess({ role: 'student', roleVerified: true, facultyStatus: 'unverified' })).toMatchObject({ allowed: true });
+    expect(studentWorkspaceAccess({ role: 'student', roleVerified: false }).allowed).toBe(false);
+    expect(studentWorkspaceAccess({ role: 'student', roleVerified: true, facultyStatus: 'verified' }).allowed).toBe(false);
     expect(studentWorkspaceAccess({ role: 'admin', roleVerified: true }).allowed).toBe(false);
+    expect(studentWorkspaceAccess({ role: 'faculty', roleVerified: true }).allowed).toBe(false);
+    expect(studentWorkspaceAccess({ role: 'hod', roleVerified: true }).allowed).toBe(false);
+    expect(studentWorkspaceAccess({ role: 'suspended', roleVerified: true }).allowed).toBe(false);
+    expect(studentWorkspaceAccess({ role: 'unassigned', roleVerified: true }).allowed).toBe(false);
+  });
+
+  test('legacy roles no longer open the Student Workspace', () => {
+    expect(studentWorkspaceAccess({ role: 'user', roleVerified: true }).allowed).toBe(false);
     expect(studentWorkspaceAccess({ role: 'event_organizer', roleVerified: true }).allowed).toBe(false);
     expect(studentWorkspaceAccess({ role: 'blocked', roleVerified: true }).allowed).toBe(false);
   });
 
-  test('does not invent an unsupported student role', () => {
-    expect(studentWorkspaceAccess({ role: 'student', roleVerified: true }).allowed).toBe(false);
-  });
-
-  test('stays available for ordinary accounts while the faculty directory is unavailable', () => {
-    expect(studentWorkspaceAccess({ role: 'user', roleVerified: true, facultyStatus: 'unavailable' })).toMatchObject({ allowed: true });
+  test('stays available for verified students while the faculty directory is unavailable', () => {
+    expect(studentWorkspaceAccess({ role: 'student', roleVerified: true, facultyStatus: 'unavailable' })).toMatchObject({ allowed: true });
   });
 });
 
@@ -132,7 +136,7 @@ describe('student workspace areas', () => {
     expect(labels).not.toContain('Book Resources');
     expect(labels.join(' ')).not.toMatch(/admin|book resources|academic planning/i);
     expect(STUDENT_WORKSPACE_LIMITS.join(' ')).toMatch(/read-only/i);
-    expect(STUDENT_WORKSPACE_LIMITS.join(' ')).toMatch(/no student registry/i);
+    expect(STUDENT_WORKSPACE_LIMITS.join(' ')).toMatch(/attendance, grades and performance data are not stored/i);
   });
 });
 

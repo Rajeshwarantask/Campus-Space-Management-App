@@ -87,7 +87,7 @@ export default function HodOverview({
             <div><strong>{overview.sections.completeCount}</strong><span>Complete timetable scopes</span></div>
             <div><strong>{overview.sections.incompleteCount}</strong><span>Incomplete scopes</span></div>
           </div>
-          <p className="hod-note">Sections come from authoritative department membership. No student registry, attendance or performance metric is stored in Northstar{overview.sections.unresolvedMemberIds.length ? `; ${overview.sections.unresolvedMemberIds.length} department section record(s) are missing from this term’s configuration` : ''}.</p>
+          <p className="hod-note">Sections come from authoritative department membership. Student identities are listed in the Students area from enrolment records; attendance and performance metrics are not stored{overview.sections.unresolvedMemberIds.length ? `; ${overview.sections.unresolvedMemberIds.length} department section record(s) are missing from this term’s configuration` : ''}.</p>
         </> : <Unavailable reason={overview.sections.reason} />}
       </section>
 
