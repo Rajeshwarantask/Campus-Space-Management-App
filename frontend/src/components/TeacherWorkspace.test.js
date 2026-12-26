@@ -32,7 +32,8 @@ const academicData = {
   subjects: [{ id: 'sub1', code: 'CS101', name: 'Data Structures' }],
   periods,
   completeness: completeScope,
-  facultyProfiles: [{ id: USER_ID, display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department: 'Information Technology' }],
+  departments: [{ id: 'dept-it', code: 'IT', name: 'Information Technology' }],
+  facultyProfiles: [{ id: USER_ID, display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department_id: 'dept-it' }],
 };
 const entries = [
   { id: 'e1', term_id: 't1', day_of_week: 1, period: 1, starts_at: '09:00:00', ends_at: '10:00:00', faculty_id: USER_ID, room_id: 'r1', section_id: 's1', subject_id: 'sub1', subject: 'Data Structures', academic_period_id: 'p1', is_active: true },
@@ -177,7 +178,7 @@ test('restricted profile fields keep faculty verification and explain why staff 
 
 test('shows staff identifier and department when the self-profile read is permitted', async () => {
   const restricted = { ...identity, staffIdentifier: null, department: null, profileFields: 'restricted' };
-  academicService.loadOwnFacultyProfile.mockResolvedValue({ data: { id: USER_ID, display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department: 'Information Technology' }, error: null, restricted: false });
+  academicService.loadOwnFacultyProfile.mockResolvedValue({ data: { id: USER_ID, display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department_id: 'dept-it' }, error: null, restricted: false });
   renderWorkspace({ identity: restricted });
   await waitFor(() => expect(screen.getByText('JPIT01')).toBeInTheDocument());
   expect(screen.getAllByText('Information Technology').length).toBeGreaterThan(0);

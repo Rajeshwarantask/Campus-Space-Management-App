@@ -33,7 +33,8 @@ const academicData = {
   subjects: [{ id: 'sub1', code: 'CS101', name: 'Data Structures' }],
   periods,
   completeness: complete,
-  facultyProfiles: [{ id: USER_ID, display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department: 'Information Technology' }],
+  departments: [{ id: 'dept-it', code: 'IT', name: 'Information Technology' }],
+  facultyProfiles: [{ id: USER_ID, display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department_id: 'dept-it' }],
 };
 
 describe('resolveFacultyIdentity', () => {

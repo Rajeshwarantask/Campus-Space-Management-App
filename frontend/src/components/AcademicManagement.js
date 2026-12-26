@@ -23,8 +23,8 @@ const weekdays = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday
 const emptyYear = { name: '', starts_on: '', ends_on: '', status: 'planned' };
 const emptyTerm = { academic_year_id: '', name: '', starts_on: '', ends_on: '', status: 'planned' };
 const emptySection = { academic_year_id: '', term_id: '', code: '', name: '', year_of_study: '', is_active: true };
-const emptySubject = { code: '', name: '', department: '', is_active: true };
-const emptyFaculty = { id: '', display_name: '', staff_identifier: '', department: '' };
+const emptySubject = { code: '', name: '', department_id: '', is_active: true };
+const emptyFaculty = { id: '', display_name: '', staff_identifier: '', department_id: '' };
 const emptyPeriod = { period_number: '', display_name: '', starts_at: '', ends_at: '', is_active: true };
 
 function isCompleteStatus(status) {
@@ -68,6 +68,8 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
   const facultyProfiles = academicData.facultyProfiles || [];
   const periods = academicData.periods || [];
   const completeness = academicData.completeness || [];
+  const departments = academicData.departments || [];
+  const departmentName = (departmentId) => departments.find((department) => department.id === departmentId)?.name || '';
   const yearId = selectedYearId || years.find((year) => year.status === 'active')?.id || years[0]?.id || '';
   const termId = selectedTermId || terms.find((term) => term.status === 'active')?.id || terms.find((term) => term.academic_year_id === yearId)?.id || '';
   const currentTerm = terms.find((term) => term.id === termId) || null;
@@ -145,11 +147,11 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
   }
   function editSubject(subject) {
     setSubjectEdit(subject.id);
-    setSubjectForm({ code: subject.code || '', name: subject.name, department: subject.department || '', is_active: subject.is_active });
+    setSubjectForm({ code: subject.code || '', name: subject.name, department_id: subject.department_id || '', is_active: subject.is_active });
   }
   function editFaculty(profile) {
     setFacultyEdit(profile.id);
-    setFacultyForm({ id: profile.id, display_name: profile.display_name, staff_identifier: profile.staff_identifier || '', department: profile.department || '' });
+    setFacultyForm({ id: profile.id, display_name: profile.display_name, staff_identifier: profile.staff_identifier || '', department_id: profile.department_id || '' });
   }
   function editPeriod(period) {
     setPeriodEdit(period.id);
@@ -198,20 +200,25 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     event.preventDefault();
     const period = periods.find((item) => item.id === entryForm.academic_period_id);
     const submission = { ...entryForm, term_id: entryForm.term_id || termId };
-    const validationError = validateTimetableEntry({ ...submission, period });
+    const validationError = validateTimetableEntry({
+      termId: submission.term_id,
+      sectionId: submission.section_id,
+      dayOfWeek: submission.day_of_week,
+      periodId: submission.academic_period_id,
+      subjectId: submission.subject_id,
+      facultyId: submission.faculty_id,
+      roomId: submission.room_id,
+      period,
+    });
     if (validationError) return setError(validationError);
+    // Term, period timings and subject name are derived by the database from these references.
     const values = {
-      term_id: submission.term_id,
       section_id: entryForm.section_id,
       day_of_week: Number(entryForm.day_of_week),
-      period: period.period_number,
       subject_id: entryForm.subject_id,
-      subject: subjects.find((subject) => subject.id === entryForm.subject_id)?.name || '',
       faculty_id: entryForm.faculty_id,
       room_id: entryForm.room_id,
       academic_period_id: period.id,
-      starts_at: period.starts_at,
-      ends_at: period.ends_at,
       is_active: true,
     };
     await saveRecord('timetable_entries', entryEdit, values, entryEdit ? 'Scheduled class updated.' : 'Scheduled class added.', resetEntry);
@@ -274,26 +281,26 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     </div>}
 
     {tab === 'subjects' && <div className="academic-layout">
-      <form className="academic-card" onSubmit={(event) => { event.preventDefault(); const validation = validateSubject(subjectForm); if (validation) return setError(validation); saveRecord('academic_subjects', subjectEdit, { ...subjectForm, code: subjectForm.code.trim() || null, name: subjectForm.name.trim(), department: subjectForm.department.trim() || null }, subjectEdit ? 'Subject updated.' : 'Subject created.', resetSubject); }}>
+      <form className="academic-card" onSubmit={(event) => { event.preventDefault(); const validation = validateSubject(subjectForm); if (validation) return setError(validation); saveRecord('academic_subjects', subjectEdit, { code: subjectForm.code.trim() || null, name: subjectForm.name.trim(), department_id: subjectForm.department_id || null, is_active: subjectForm.is_active }, subjectEdit ? 'Subject updated.' : 'Subject created.', resetSubject); }}>
         <CardHeading eyebrow="SUBJECT CATALOG" title={subjectEdit ? 'Edit subject' : 'Create subject'} />
         <label>Subject name<input required maxLength="120" value={subjectForm.name} onChange={(event) => setSubjectForm({ ...subjectForm, name: event.target.value })} placeholder="Operating Systems" /></label>
-        <div className="academic-form-grid"><label>Subject code<input maxLength="32" value={subjectForm.code} onChange={(event) => setSubjectForm({ ...subjectForm, code: event.target.value })} placeholder="CS301" /></label><label>Department<input maxLength="100" value={subjectForm.department} onChange={(event) => setSubjectForm({ ...subjectForm, department: event.target.value })} placeholder="Computer Science" /></label></div>
+        <div className="academic-form-grid"><label>Subject code<input maxLength="32" value={subjectForm.code} onChange={(event) => setSubjectForm({ ...subjectForm, code: event.target.value })} placeholder="CS301" /></label><label>Department<select value={subjectForm.department_id} onChange={(event) => setSubjectForm({ ...subjectForm, department_id: event.target.value })}><option value="">Department not set</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label></div>
         {subjectEdit && <label className="academic-checkbox"><input type="checkbox" checked={subjectForm.is_active} onChange={(event) => setSubjectForm({ ...subjectForm, is_active: event.target.checked })} /> Active subject</label>}
         <FormActions busy={saving} editing={Boolean(subjectEdit)} onCancel={resetSubject} label="subject" />
       </form>
-      <div className="academic-card"><CardHeading eyebrow="CATALOG" title={`${subjects.length} subjects`} />{subjects.length ? <div className="academic-record-list">{subjects.map((subject) => <article className="academic-record" key={subject.id}><div><strong>{subject.name}</strong><p>{subject.code || 'No code'}{subject.department ? ` · ${subject.department}` : ''} · {subject.is_active ? 'Active' : 'Inactive'}</p></div><div className="academic-record-actions"><button type="button" className="text-button" onClick={() => editSubject(subject)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => updateActive('academic_subjects', subject.id, subject.is_active, 'Subject')}>{subject.is_active ? 'Deactivate' : 'Reactivate'}</button></div></article>)}</div> : <EmptyRecords text="No subjects are configured yet." />}</div>
+      <div className="academic-card"><CardHeading eyebrow="CATALOG" title={`${subjects.length} subjects`} />{subjects.length ? <div className="academic-record-list">{subjects.map((subject) => <article className="academic-record" key={subject.id}><div><strong>{subject.name}</strong><p>{subject.code || 'No code'}{departmentName(subject.department_id) ? ` · ${departmentName(subject.department_id)}` : ''} · {subject.is_active ? 'Active' : 'Inactive'}</p></div><div className="academic-record-actions"><button type="button" className="text-button" onClick={() => editSubject(subject)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => updateActive('academic_subjects', subject.id, subject.is_active, 'Subject')}>{subject.is_active ? 'Deactivate' : 'Reactivate'}</button></div></article>)}</div> : <EmptyRecords text="No subjects are configured yet." />}</div>
     </div>}
 
     {tab === 'faculty' && <div className="academic-layout">
-      <form className="academic-card" onSubmit={(event) => { event.preventDefault(); if (!facultyForm.id.trim() || !facultyForm.display_name.trim()) return setError('Enter an existing Auth user UUID and faculty name.'); const values = { id: facultyForm.id.trim(), display_name: facultyForm.display_name.trim(), staff_identifier: facultyForm.staff_identifier.trim() || null, department: facultyForm.department.trim() || null, updated_at: new Date().toISOString() }; if (facultyEdit && facultyEdit !== values.id) return setError('A linked Auth identity is stable and cannot be changed. Link a different existing user as a separate profile.'); saveRecord('faculty_profiles', facultyEdit, values, facultyEdit ? 'Faculty profile updated.' : 'Existing user linked as faculty.', resetFaculty); }}>
+      <form className="academic-card" onSubmit={(event) => { event.preventDefault(); if (!facultyForm.id.trim() || !facultyForm.display_name.trim()) return setError('Enter an existing Auth user UUID and faculty name.'); const values = { id: facultyForm.id.trim(), display_name: facultyForm.display_name.trim(), staff_identifier: facultyForm.staff_identifier.trim() || null, department_id: facultyForm.department_id || null, updated_at: new Date().toISOString() }; if (facultyEdit && facultyEdit !== values.id) return setError('A linked Auth identity is stable and cannot be changed. Link a different existing user as a separate profile.'); saveRecord('faculty_profiles', facultyEdit, values, facultyEdit ? 'Faculty profile updated.' : 'Existing user linked as faculty.', resetFaculty); }}>
         <CardHeading eyebrow="EXISTING AUTH IDENTITIES" title={facultyEdit ? 'Edit faculty profile' : 'Link faculty profile'} />
         <p className="academic-helper">This client cannot enumerate private Auth users. Enter the UUID of an existing account; the database verifies the identity. This form never creates an authentication account.</p>
         <label>Existing Auth user UUID<input required readOnly={Boolean(facultyEdit)} value={facultyForm.id} onChange={(event) => setFacultyForm({ ...facultyForm, id: event.target.value })} placeholder="UUID from the authorized identity workflow" /></label>
         <label>Faculty name<input required maxLength="120" value={facultyForm.display_name} onChange={(event) => setFacultyForm({ ...facultyForm, display_name: event.target.value })} placeholder="Name shown in administration" /></label>
-        <div className="academic-form-grid"><label>Staff identifier<input maxLength="64" value={facultyForm.staff_identifier} onChange={(event) => setFacultyForm({ ...facultyForm, staff_identifier: event.target.value })} /></label><label>Department<input maxLength="100" value={facultyForm.department} onChange={(event) => setFacultyForm({ ...facultyForm, department: event.target.value })} /></label></div>
+        <div className="academic-form-grid"><label>Staff identifier<input maxLength="64" value={facultyForm.staff_identifier} onChange={(event) => setFacultyForm({ ...facultyForm, staff_identifier: event.target.value })} /></label><label>Department<select value={facultyForm.department_id} onChange={(event) => setFacultyForm({ ...facultyForm, department_id: event.target.value })}><option value="">Department not set</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label></div>
         <FormActions busy={saving} editing={Boolean(facultyEdit)} onCancel={resetFaculty} label="faculty profile" />
       </form>
-      <div className="academic-card"><CardHeading eyebrow="FACULTY PROFILES" title={`${facultyProfiles.length} linked profiles`} />{facultyProfiles.length ? <div className="academic-record-list">{facultyProfiles.map((profile) => <article className="academic-record" key={profile.id}><div><strong>{profile.display_name}</strong><p>{profile.department || 'Department not set'} · {profile.staff_identifier || profile.id}</p></div><button type="button" className="text-button" onClick={() => editFaculty(profile)}>Edit</button></article>)}</div> : <EmptyRecords text="No faculty profiles are linked yet." />}</div>
+      <div className="academic-card"><CardHeading eyebrow="FACULTY PROFILES" title={`${facultyProfiles.length} linked profiles`} />{facultyProfiles.length ? <div className="academic-record-list">{facultyProfiles.map((profile) => <article className="academic-record" key={profile.id}><div><strong>{profile.display_name}</strong><p>{departmentName(profile.department_id) || 'Department not set'} · {profile.staff_identifier || profile.id}</p></div><button type="button" className="text-button" onClick={() => editFaculty(profile)}>Edit</button></article>)}</div> : <EmptyRecords text="No faculty profiles are linked yet." />}</div>
     </div>}
 
     {tab === 'periods' && <div className="academic-layout">

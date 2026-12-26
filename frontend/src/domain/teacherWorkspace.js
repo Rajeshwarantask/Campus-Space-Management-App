@@ -74,13 +74,17 @@ export function resolveFacultyIdentity({ userId, academicData = {}, academicSche
   if (!profile) {
     return { ...empty, status: 'unverified', reason: 'No authoritative faculty profile is linked to this sign-in.' };
   }
-  const exposesProfileFields = Object.prototype.hasOwnProperty.call(profile, 'staff_identifier') || Object.prototype.hasOwnProperty.call(profile, 'department');
+  // The shared faculty directory exposes identity, name and department reference only;
+  // staff identifiers stay on the account's own faculty_profiles row.
+  const exposesProfileFields = Object.prototype.hasOwnProperty.call(profile, 'staff_identifier');
+  const profileDepartment = (Array.isArray(academicData.departments) ? academicData.departments : [])
+    .find((department) => department && department.id === profile.department_id) || null;
   return {
     status: 'verified',
     facultyId: profile.id,
     displayName: profile.display_name || 'Faculty member',
     staffIdentifier: profile.staff_identifier ?? null,
-    department: profile.department ?? null,
+    department: profileDepartment?.name || null,
     profileFields: exposesProfileFields ? 'available' : 'restricted',
     reason: '',
   };

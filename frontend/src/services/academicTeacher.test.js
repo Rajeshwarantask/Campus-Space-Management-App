@@ -13,12 +13,12 @@ const chain = (result) => {
 
 beforeEach(() => { jest.clearAllMocks(); });
 
-test('loads every page of a term timetable using the shared table query', async () => {
+test('loads every page of a term timetable from the derived schedule view', async () => {
   const rows = [{ id: 'e1' }, { id: 'e2' }];
   const query = chain({ data: rows, error: null });
   supabase.from.mockReturnValue(query);
   const result = await loadTermTimetableEntries('t1');
-  expect(supabase.from).toHaveBeenCalledWith('timetable_entries');
+  expect(supabase.from).toHaveBeenCalledWith('timetable_schedule');
   expect(query.select).toHaveBeenCalledWith('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active');
   expect(query.eq).toHaveBeenCalledWith('term_id', 't1');
   expect(result).toMatchObject({ data: rows, error: null, complete: true });
@@ -40,7 +40,7 @@ test('reports an unreadable self-profile as restricted rather than fabricated', 
 });
 
 test('returns exposed profile fields and surfaces query errors', async () => {
-  const record = { id: 'u1', display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department: 'Information Technology' };
+  const record = { id: 'u1', display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department_id: 'dept-it' };
   supabase.from.mockReturnValueOnce(chain({ data: record, error: null }));
   await expect(loadOwnFacultyProfile('u1')).resolves.toEqual({ data: record, error: null, restricted: false });
   supabase.from.mockReturnValueOnce(chain({ data: null, error: { message: 'permission denied' } }));
