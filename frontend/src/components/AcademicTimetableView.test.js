@@ -4,7 +4,7 @@ jest.mock('../services/academicService', () => ({
 jest.mock('../lib/supabase', () => ({ supabase: { rpc: jest.fn(), from: jest.fn(), auth: { getUser: jest.fn() } } }));
 
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { AcademicTimetableView } from './AcademicManagement';
 import * as academicService from '../services/academicService';
 
@@ -44,15 +44,12 @@ test('loads the whole term and renders real assignments for every weekday', asyn
   expect(screen.getAllByText('Free').length).toBeGreaterThan(0);
 });
 
-test('keeps the room selected by search and offers previous and next week navigation', async () => {
+test('keeps the room selected by search and displays a recurring semester schedule', async () => {
   const { container } = render(<AcademicTimetableView {...props} initialContext={{ roomId: 'r1', termId: 't1', dayOfWeek: 1 }} />);
   expect(screen.getByLabelText('Room')).toHaveValue('r1');
-  const range = () => container.querySelector('.academic-week-range').textContent;
-  const initial = range();
-  fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
-  expect(range()).not.toBe(initial);
-  fireEvent.click(screen.getByRole('button', { name: 'This week' }));
-  expect(range()).toBe(initial);
+  expect(screen.queryByRole('button', { name: /week/i })).not.toBeInTheDocument();
+  expect(Array.from(container.querySelectorAll('.academic-grid-head'), el => el.textContent))
+    .toEqual(['Period', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   await screen.findByText('Physics');
 });
 
