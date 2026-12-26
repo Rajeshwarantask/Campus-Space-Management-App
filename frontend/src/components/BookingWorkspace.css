@@ -67,7 +67,8 @@
 }
 .booking-state::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
 .booking-state[data-status=Free] { background: var(--sage-tint); color: var(--sage-ink); }
-.booking-state[data-status=Occupied], .booking-state[data-status=Booked] { background: var(--clay-tint); color: var(--clay-ink); }
+.booking-state[data-status=Booked] { color: #994000; background: #ffead2; }
+.booking-state[data-status=Occupied] { background: var(--clay-tint); color: var(--clay-ink); }
 .booking-state[data-status=Unavailable] { background: var(--canvas-butter); color: var(--ink); }
 .booking-result .booking-reserve { min-height: 38px; padding: 8px 14px; box-shadow: none; font-size: var(--text-sm); }
 .booking-conflict { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--clay-ink); }

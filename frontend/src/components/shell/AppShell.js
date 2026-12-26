@@ -27,7 +27,15 @@ export function AppShell({
   children,
 }) {
   const [navOpen, setNavOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem("northstar.sidebar") === "compact"; }
+    catch { return false; }
+  });
+  const toggleSidebar = () => {
+    setCollapsed(!collapsed);
+    try { localStorage.setItem("northstar.sidebar", collapsed ? "expanded" : "compact"); }
+    catch { /* Storage may be disabled. Keep the current session usable. */ }
+  };
   const sidebarRef = useRef(null);
   const meta = pageMeta(page);
   const activeId = activeNav || navItemForPage(page);
@@ -64,7 +72,7 @@ export function AppShell({
           <span className="brand-word">northstar</span>
           <IconButton className="sidebar-toggle" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed} aria-controls="app-navigation" icon={<Menu />}
-            onClick={() => setCollapsed(value => !value)} />
+            onClick={toggleSidebar} />
           <IconButton className="shell-brand-close" label="Close navigation" icon={<X />} onClick={closeNav} />
         </div>
 
