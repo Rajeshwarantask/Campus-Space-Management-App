@@ -237,7 +237,7 @@ test('timetable rooms open Find Resources with the selected room, date and canon
   const daily = await screen.findByLabelText('Daily teaching timetable');
   fireEvent.click(within(daily).getByRole('button', { name: 'A101 · Lecture Hall' }));
   expect(first.input.onScheduleQuery).toHaveBeenCalledWith('t1', 1);
-  expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
+  expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
   await screen.findByText('Occupied', { selector: '.booking-state' });
   expect(screen.getByLabelText('Room').value).toBe('r1');
   first.unmount();
@@ -287,7 +287,7 @@ test('book resources stays unavailable when booking eligibility cannot be verifi
   expect(screen.queryByRole('heading', { name: 'Classrooms' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Reserve this room' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Inspect availability in Find Resources' }));
-  expect(screen.getByRole('heading', { name: 'Explore' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Room code or name')).toBeInTheDocument();
   await screen.findByText('Occupied', { selector: '.booking-state' });
   expect(input.onReserve).not.toHaveBeenCalled();
 });

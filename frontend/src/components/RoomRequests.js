@@ -2,51 +2,28 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Dialog } from './ui';
 
-export function RoomRequests({ rows, count, interval }) {
-  const [open, setOpen] = useState(false);
-  return <div className="booking-summary">
-    <strong role="status">{count} free</strong>
-    {count < rows.length && <button className="text-button" onClick={() => setOpen(true)}>Request a booked room</button>}
-    {open && <RequestDialog rows={rows} start={interval.startsAt.toISOString()} end={interval.endsAt.toISOString()} close={() => setOpen(false)} />}
-  </div>;
-}
-
-function RequestDialog({ rows, start, end, close }) {
-  const [options, setOptions] = useState(null);
+export function RequestDialog({ room, start, end, close, onSent }) {
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('');
-  React.useEffect(() => {
-    let active = true;
-    supabase.rpc('requestable_rooms', { p_start: start, p_end: end }).then(({ data, error }) => {
-      if (!active) return;
-      if (error) setStatus('Requests unavailable.');
-      else setOptions(data);
-    });
-    return () => { active = false; };
-  }, [start, end]);
-  const eligible = rows.filter(({ room }) => options?.some(item => item.room_id === room.id));
   const send = async event => {
     event.preventDefault();
     if (!message.trim() || status === 'Sending…') return;
-    const room = event.currentTarget.elements.room.value;
     event.currentTarget.focus();
     setStatus('Sending…');
     const { error } = await supabase.rpc('send_room_request', {
-      p_room: room, p_start: start, p_end: end, p_message: message.trim(),
+      p_room: room.id, p_start: start, p_end: end, p_message: message.trim(),
     });
+    if (!error) onSent();
     setStatus(error ? 'Could not send. Check availability again.' : 'Message sent');
   };
-  const ready = eligible.length > 0 && status !== 'Message sent';
-  return <Dialog title="Request a booked room" onClose={close} onSubmit={send}
+  const ready = status !== 'Message sent';
+  return <Dialog title={`Request ${room.code} · ${room.name}`} onClose={close} onSubmit={send}
     footer={ready && <button type="submit" className="primary-button" disabled={!message.trim() || status === 'Sending…'}>Send request</button>}>
     {ready && <>
-      <label>Booked room<select name="room" required>
-        {eligible.map(({ room }) => <option key={room.id} value={room.id}>{room.code} · {room.name}</option>)}
-      </select></label>
       <label>Message to booking holder<textarea required maxLength={500} rows={4} value={message} onChange={event => setMessage(event.target.value)} /></label>
       <small>The room stays booked until the holder cancels.</small>
     </>}
-    <p role="status">{status || (!options ? 'Checking rooms…' : !ready ? 'No other bookings available to request.' : '')}</p>
+    {status && <p role="status">{status}</p>}
   </Dialog>;
 }
 

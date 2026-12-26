@@ -1,1 +1,18 @@
 .search-hint{color:var(--ink-muted);font-size:14px;line-height:1.5}.search-person{display:flex;flex-direction:column;gap:8px;align-items:stretch}.search-person-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.search-person .availability-room{padding:10px 12px}.campus-availability{max-width:1160px}.availability-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 18px}.availability-tabs button{background:var(--surface-inset);color:var(--ink-soft);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:700}.availability-tabs button.active{background:var(--deep);color:var(--surface)}.availability-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:14px}.availability-filters label{display:grid;gap:6px;color:var(--ink-muted);font-size: 12px;font-weight:700}.availability-filters input,.availability-filters select{min-width:145px;border:1px solid var(--line);background:white;border-radius:7px;padding:10px;color:var(--ink);font-size:12px}.availability-notice{background:var(--surface-inset);border:1px solid var(--line);border-radius:9px;padding:12px 14px;color:var(--ink-muted);font-size:12px;line-height:1.6;margin:12px 0}.availability-list{display:grid;gap:8px}.availability-room{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:15px 17px}.availability-room-main{display:flex;align-items:center;gap:12px}.availability-room strong{font-size:13px}.availability-room p{margin:5px 0;color:var(--ink-muted);font-size: 12px}.availability-room small{font-size: 12px;color:var(--ink-muted)}.availability-indicator{width:9px;height:9px;flex:none;background:var(--sage-ink);border-radius:50%}.availability-indicator.busy{background:var(--clay-ink)}.academic-timetable-filters{margin:10px 0 14px}.academic-bookings-card{margin-top:14px}.availability-room-action{display:flex;align-items:center;justify-content:flex-end;gap:12px;color:var(--ink-muted);font-size: 12px;font-weight:700;text-align:right}.availability-room-action .secondary-button{white-space:nowrap}.availability-empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:12px;padding:24px;color:var(--ink-soft);margin-top:14px}.availability-empty strong{font-size:14px}.availability-empty p{max-width:720px;margin:8px 0 0;color:var(--ink-muted);font-size:12px;line-height:1.7}.occupied-text{color:var(--clay-ink);font-size: 12px;font-weight:700}.row-status{color:var(--sage-ink);font-size: 12px;font-weight:700}@media(max-width:680px){.availability-room{align-items:flex-start;flex-direction:column}.availability-room-action{align-items:flex-start;flex-direction:column}.availability-filters{align-items:stretch}.availability-filters label,.availability-filters input,.availability-filters select{width:100%}}
+
+.page-content.campus-availability { gap: 12px; container-type: inline-size; }
+.campus-availability .search-panel { display: block; margin: 0; padding: 14px; }
+.search-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.search-panel .search-fields :is(label, select, input) { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.search-fields > button { min-height: 40px; }
+#search-options { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+@container (min-width: 900px) {
+  .search-panel > .search-fields:has(> :nth-child(6):last-child) {
+    grid-template-columns: 1fr 145px 1.15fr 1.15fr 1.1fr auto;
+  }
+}
