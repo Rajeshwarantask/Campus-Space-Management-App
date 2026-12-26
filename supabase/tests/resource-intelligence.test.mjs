@@ -26,7 +26,7 @@ try {
     create table academic_periods(id uuid,term_id uuid,period_number int,is_active bool,starts_at time,ends_at time);
     create table timetable_entries(room_id uuid,academic_period_id uuid,term_id uuid,is_active boolean,day_of_week int,starts_at time,ends_at time);
     create table timetable_completeness(term_id uuid,scope_type text,status text);
-    create table bookings(id uuid default gen_random_uuid(),room_id uuid,user_id uuid,status text,title text,purpose text,
+    create table bookings(id uuid primary key default gen_random_uuid(),room_id uuid,user_id uuid,status text,title text,purpose text,
       starts_at timestamptz,ends_at timestamptz,created_at timestamptz default now(),updated_at timestamptz,confirmation_code text,booking_type text);
     create table booking_requests(id uuid,status text,room_id uuid,user_id uuid,starts_at timestamptz,ends_at timestamptz,
       category text,title text,purpose text,decided_by uuid,decided_at timestamptz,decision_reason text);
@@ -37,7 +37,9 @@ try {
     create table priority_allocations(id uuid,room_id uuid,claimed_booking_id uuid,release_at timestamptz,starts_at timestamptz,ends_at timestamptz,eligible_role text);
     create table faculty_profiles(id uuid,department_id uuid);
   `);
-  await run(await readFile(new URL('../migrations/20261229000100_resource_intelligence.sql',import.meta.url),'utf8'));
+  for (const file of ['20261229000100_resource_intelligence','20261230000100_room_requests']) {
+    await run(await readFile(new URL('../migrations/'+file+'.sql',import.meta.url),'utf8'));
+  }
   await run(`
     insert into booking_policies values(true,'UTC',30,15,180,'08:00','18:00','{1,2,3,4,5,6,7}','{}');
     set test.role='admin';
@@ -87,6 +89,20 @@ try {
   await assert.rejects(reserve(),/room_conflict/);
   assert.equal((await snapshot()).state,'occupied');
   await run(`insert into bookings(room_id,user_id,status,starts_at,ends_at) values (${id(6)},${id(2)},'confirmed',${hours}); set test.role='hod'; set role authenticated;`);
+  const send = message => run(`select send_room_request(${id(6)},${hours},'${message}')`);
+  assert.equal((await one('select * from requestable_rooms('+hours+')')).room_id,id(6).slice(1,-1));
+  await assert.rejects(run('select * from room_messages'), /permission denied/);
+  await assert.rejects(send('   '));
+  await send('Could you release this room?');
+  await assert.rejects(send('Again'), /request_unavailable/);
+  const inbox = () => one('select * from room_request_messages()');
+  assert.equal((await inbox()).sent,true);
+  await run('set test.uid='+id(2));
+  assert.equal((await inbox()).sent,false);
+  await assert.rejects(send('Own'), /request_unavailable/);
+  await run('set test.uid='+id(3));
+  assert.equal(await inbox(),undefined);
+  await run('set test.uid='+id(1));
   const { report } = await one(week);
   assert.equal(report.slots.length,7);
   assert.ok(report.slots.every(row => row.room.endsWith('05')));

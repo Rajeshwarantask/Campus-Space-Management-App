@@ -264,12 +264,6 @@ export default function HodMonitor({
                   <span className={`hod-state ${overallClass(availability.status)}`}>{overallLabel(availability.status)}</span>
                 </div>
                 <p className="hod-row-meta">{room.building || 'Building not recorded'} · Floor {room.floor ?? '—'} · {room.category || 'Unclassified'} · {room.capacity ?? 'Unknown'} seats · {(room.equipment || []).join(' · ') || 'No equipment listed'}</p>
-                <div className="hod-evidence">
-                  <span><strong>Academic:</strong> {String(availability.academic.status).replaceAll('_', ' ')} — {availability.academic.reason}</span>
-                  <span><strong>Operational:</strong> {String(availability.operational.status).replaceAll('_', ' ')} — {availability.operational.reason}</span>
-                  <span><strong>Reservation:</strong> {String(availability.reservation.status).replaceAll('_', ' ')} — {availability.reservation.reason}</span>
-                  {availability.contradictions.map((reason) => <span role="alert" key={reason}>{reason}</span>)}
-                </div>
                 {visibleReservations.length > 0 && <p className="hod-row-meta">Visible reservation records overlapping the window: {visibleReservations.map((booking) => `${booking.title || 'Reservation'} (${String(booking.status || 'unknown').replaceAll('_', ' ')} · ${instantLabel(booking.starts_at, timeZone, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}–${instantLabel(booking.ends_at, timeZone, { hour: 'numeric', minute: '2-digit' })}`).join('; ')}. These are records visible to your account, not a department-wide reservation register.</p>}
                 {onInspectRoom && <button type="button" className="hod-link" onClick={() => onInspectRoom(room.id, { date, termId: term.id })}>Inspect resource →</button>}
               </li>)}

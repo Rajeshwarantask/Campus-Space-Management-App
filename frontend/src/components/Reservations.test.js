@@ -37,7 +37,7 @@ test('shows only reservations and requests owned by the signed-in user', () => {
   expect(screen.getByText('Workshop request')).toBeInTheDocument();
   expect(screen.queryByText('Another user private meeting')).not.toBeInTheDocument();
   expect(screen.queryByText('Other user request')).not.toBeInTheDocument();
-  expect(screen.getByText(/Only reservations and requests owned by your signed-in account/i)).toBeInTheDocument();
+  expect(screen.getByText("Upcoming")).toHaveAttribute("data-status", "upcoming");
 });
 
 test('exposes check-in and cancel only for owned active confirmed reservations', () => {
@@ -56,21 +56,21 @@ test('exposes check-in and cancel only for owned active confirmed reservations',
 
 test('filters by lifecycle and approval status with counts and distinct status presentation', () => {
   render(<Reservations {...props()} />);
-  fireEvent.click(screen.getByRole('button', { name: /^Current/ }));
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'current' } });
   expect(screen.getByText('Lab session')).toBeInTheDocument();
   expect(screen.queryByText('Algorithms review')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /^Pending/ }));
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'pending' } });
   expect(screen.getByText('Workshop request')).toBeInTheDocument();
   expect(screen.getByText(/Awaiting administrator review. No room is reserved/i)).toBeInTheDocument();
   expect(screen.queryByText('Algorithms review')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /^Rejected/ }));
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'rejected' } });
   expect(screen.getByText('Rejected request')).toBeInTheDocument();
   expect(screen.getByText(/Request rejected: Room unavailable for that purpose/i)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /^Cancelled/ }));
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'cancelled' } });
   expect(screen.getByText('Cancelled reservation')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /^Completed/ }));
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'completed' } });
   expect(screen.getByText('Past reservation')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /^Confirmed/ }));
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'confirmed' } });
   expect(screen.getByText('Algorithms review')).toBeInTheDocument();
   expect(screen.queryByText('Cancelled reservation')).not.toBeInTheDocument();
   expect(screen.queryByText('Past reservation')).not.toBeInTheDocument();
