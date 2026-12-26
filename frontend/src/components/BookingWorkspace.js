@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { TriangleAlert, ChevronDown, SlidersHorizontal, Search } from 'lucide-react';
+import './BookingWorkspace.css';
 import { supabase } from '../lib/supabase';
 import { bookingInterval, bookingWindow, campusDate, dateInBookingWindow, nextOperatingDate, shiftCampusDate, weekdayForDate } from '../domain/bookingWindow';
 import { campusLocalToUtc } from '../domain/roomAvailability';
@@ -27,6 +29,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
   const [building, setBuilding] = useState('all');
   const [floor, setFloor] = useState('all');
   const [equipment, setEquipment] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [capacity, setCapacity] = useState('');
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
@@ -142,31 +145,66 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
 
   const changeDate = (value) => { setDate(value); setStartIndex(0); setEndIndex(0); };
   const selection = { termId: term?.id, date, start, end, startPeriod: startIndex, startPeriodNumber: periods[startIndex]?.period_number, endPeriodNumber: periods[endIndex]?.period_number, duration: endIndex - startIndex + 1, mode };
-  return <section className="page-content">
-    <PageHead title={roomCategoryPlural(category)} />
-    <form className="booking-search" onSubmit={(event) => { event.preventDefault(); setRetry((value) => value + 1); }}>
-      {!initialCategory && <label>Room type<select value={category} onChange={event => setCategory(event.target.value)}>
-        {RESOURCE_CATEGORIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </select></label>}
-      {rooms.some(room => room.equipment?.length) && <label>Equipment<select value={equipment} onChange={event => setEquipment(event.target.value)}>
-        <option value="">Any equipment</option>
-        {[...new Set(rooms.flatMap(room => room.equipment || []))].sort().map(item => <option key={item}>{item}</option>)}
-      </select></label>}
-      <label>Booking date<input type="date" value={date} min={window.first} max={window.last} onChange={(event) => changeDate(event.target.value)} /></label>
-      {terms.length > 1 && <label>Academic term<select value={term?.id || ''} onChange={event => {
-        setTermChoice(event.target.value);
-        setStartIndex(0);
-        setEndIndex(0);
-      }}>
-        <option value="">Choose term for period times</option>
-        {terms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>}
-      <label>Block<select value={building} onChange={(event) => { setBuilding(event.target.value); setFloor('all'); }}><option value="all">All blocks</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
-      <label>Floor<select value={floor} onChange={(event) => setFloor(event.target.value)}><option value="all">All floors</option>{floors.map((item) => <option key={item} value={item}>Floor {item}</option>)}</select></label>
-      <label>Start period<select value={startIndex} onChange={(event) => { const next = Number(event.target.value); setStartIndex(next); if (next > endIndex) setEndIndex(next); }} disabled={!periods.length}>{periods.map((period, index) => <option value={index} key={period.id}>{period.display_name || `Period ${period.period_number}`} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}</option>)}</select></label>
-      <label>End period<select value={endIndex} onChange={(event) => { const next = Number(event.target.value); setEndIndex(next < startIndex ? startIndex : next); }} disabled={!periods.length}>{periods.map((period, index) => <option value={index} key={period.id}>{period.display_name || `Period ${period.period_number}`} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}</option>)}</select></label>
-      <label>Minimum capacity<input type="number" min="0" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label>
-      <button className="primary-button" type="submit">Find rooms</button>
+  const filterCount = [building !== 'all', floor !== 'all', equipment, capacity].filter(Boolean).length;
+  const periodOptions = periods.map((period, index) =>
+    <option value={index} key={period.id}>
+      {period.display_name || `Period ${period.period_number}`} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}
+    </option>);
+  const rows = selectedResult?.rows;
+  const freeCount = rows?.filter(row => row.result.suitable).length;
+  return <section className="page-content booking-page">
+    <PageHead title={roomCategoryPlural(category)} actions={
+      <button type="button" className="secondary-button booking-toggle" aria-expanded={filtersOpen}
+        aria-controls="room-filters" onClick={() => setFiltersOpen(open => !open)}>
+        <SlidersHorizontal size={16} aria-hidden="true" /> Filters{filterCount > 0 && ' (' + filterCount + ')'}
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+    } />
+    <form className="booking-search" onSubmit={event => { event.preventDefault(); setRetry(value => value + 1); }}>
+      <div className="booking-times">
+        {!initialCategory && <label>Room type<select value={category} onChange={event => setCategory(event.target.value)}>
+          {RESOURCE_CATEGORIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select></label>}
+        <label>Booking date<input type="date" value={date} min={window.first} max={window.last} onChange={(event) => changeDate(event.target.value)} /></label>
+        {terms.length > 1 && <label>Academic term<select value={term?.id || ''} onChange={event => {
+          setTermChoice(event.target.value);
+          setStartIndex(0);
+          setEndIndex(0);
+        }}>
+          <option value="">Choose term for period times</option>
+          {terms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>}
+        <label>Start period<select value={startIndex} onChange={event => {
+          const next = Number(event.target.value);
+          setStartIndex(next);
+          if (endIndex === startIndex || next > endIndex) setEndIndex(next);
+        }} disabled={!periods.length}>{periodOptions}</select></label>
+        <label><span>End period <small aria-hidden="true">Optional</small></span>
+          <select aria-label="End period" value={endIndex} disabled={!periods.length}
+            onChange={event => setEndIndex(Math.max(startIndex, Number(event.target.value)))}>
+            <option value={startIndex}>Single period</option>
+            {periodOptions.slice(startIndex + 1)}
+          </select>
+        </label>
+        <button className="primary-button" type="submit"><Search size={16} aria-hidden="true" />Find rooms</button>
+      </div>
+      <div id="room-filters" hidden={!filtersOpen}>
+        <div className="booking-filter-heading">
+          <strong>Optional filters</strong>
+          <button className="text-button" type="button" disabled={!filterCount} onClick={() => {
+            setBuilding('all'); setFloor('all'); setEquipment(''); setCapacity('');
+          }}>Clear filters</button>
+        </div>
+        <div className="booking-options">
+          <label>Block<select value={building} onChange={(event) => { setBuilding(event.target.value); setFloor('all'); }}><option value="all">All blocks</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label>Floor<select value={floor} onChange={(event) => setFloor(event.target.value)}><option value="all">All floors</option>{floors.map((item) => <option key={item} value={item}>Floor {item}</option>)}</select></label>
+          {rooms.some(room => room.equipment?.length) && <label>Equipment<select value={equipment} onChange={event => setEquipment(event.target.value)}>
+            <option value="">Any equipment</option>
+            {[...new Set(rooms.flatMap(room => room.equipment || []))].sort().map(item => <option key={item}>{item}</option>)}
+          </select></label>}
+          <label>Minimum capacity<input type="number" min="0" placeholder="Any capacity" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></label>
+        </div>
+      </div>
     </form>
     {preferredRoom && <p className="booking-notice">Room selected in search: {preferredRoom.code} · {preferredRoom.name}.</p>}
     {!eligibleDate && <p role="alert">Choose a booking date from {window.first} to {window.last}.</p>}
@@ -189,6 +227,44 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
         setEndIndex(selectedResult.alternative.last);
       }}>Check these rooms</button>
     </div>}
-    {selectedResult?.rows && <div className="availability-list">{selectedResult.rows.length === 0 && <p>No resources match these filters.</p>}{selectedResult.rows.map(({ room, result: availability }) => <article className="availability-room" key={room.id}><div className="availability-room-main"><div><strong>{room.code} · {room.name}</strong><p>{room.building} · Floor {room.floor} · {room.capacity} seats</p><small>{(room.equipment || []).join(' · ') || 'No equipment listed'}</small></div></div><div className="availability-room-action"><span>Academic: {availability.academic.status} · {availability.academic.reason}<br />Operational: {availability.operational.status} · {availability.operational.reason}<br />Reservation: {availability.reservation.status} · {availability.reservation.reason}</span>{availability.contradictions.length > 0 && <span role="alert">Availability evidence disagree: {availability.contradictions.join(' ')}</span>}{availability.suitable && <button type="button" className="secondary-button" onClick={() => onReserve(room, selection)}>Reserve this room</button>}</div></article>)}</div>}
+    {rows && (rows.length === 0 ? <p role="status">No resources match these filters.</p> : <>
+      <div className="booking-summary" role="status">
+        <strong>{rows.length} {rows.length === 1 ? 'room' : 'rooms'}</strong>
+        <span>{freeCount} free</span>
+      </div>
+      <div className="booking-results" role="region" aria-label="Room results" tabIndex={0} key={searchKey}>
+        {rows.map(({ room, result }) => <RoomResult key={room.id} room={room} result={result}
+          onReserve={() => onReserve(room, selection)} />)}
+      </div>
+    </>)}
   </section>;
+}
+
+function RoomResult({ room, result, onReserve }) {
+  const status = result.suitable ? 'Free' : result.status === 'occupied' ? 'Occupied'
+    : result.status === 'operationally_unavailable' || result.reservation.status === 'protected' ? 'Unavailable' : 'Unknown';
+  const info = [room.building, room.floor != null && 'Floor ' + room.floor,
+    room.capacity != null && room.capacity + ' seats'].filter(Boolean);
+  return <article className="booking-result">
+    <div className="booking-space">
+      <strong>{room.code} · {room.name}</strong>
+      <p>{info.join(' · ')}</p>
+      {room.equipment?.length > 0 && <small>{room.equipment.join(' · ')}</small>}
+    </div>
+    <details className="booking-evidence">
+      <summary title="Show availability details">
+        <span className="booking-state" data-status={status}>{status}</span>
+        {result.contradictions.length > 0 && <TriangleAlert size={15} className="booking-conflict" aria-label="Conflicting availability data" />}
+        <ChevronDown size={15} aria-hidden="true" />
+      </summary>
+      <div>
+        {result.contradictions.length > 0 && <span className="booking-conflict" role="alert">Availability evidence disagree: {result.contradictions.join(' ')}</span>}
+        <p>Academic: {result.academic.status} · {result.academic.reason}</p>
+        <p>Operational: {result.operational.status} · {result.operational.reason}</p>
+        <p>Reservation: {result.reservation.status} · {result.reservation.reason}</p>
+      </div>
+    </details>
+    {result.suitable && <button type="button" className="primary-button booking-reserve" onClick={onReserve}>Reserve this room</button>}
+
+  </article>;
 }
