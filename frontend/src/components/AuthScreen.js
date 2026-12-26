@@ -3,12 +3,38 @@ import { ArrowRight, CheckCircle2, CircleAlert, Sparkle } from 'lucide-react';
 import { Alert, Badge, Button, Field, SegmentedControl } from './ui';
 
 const MODES = [
-  { value: 'signin', label: 'Sign in' },
-  { value: 'signup', label: 'Create account' },
+  { value: 'student', label: 'Student' },
+  { value: 'faculty', label: 'Faculty / HOD' },
+  { value: 'administrator', label: 'Administrator' },
 ];
 
-export function AuthScreen({ mode, setMode, form, setForm, onSubmit, busy, error }) {
-  const signingIn = mode === 'signin';
+const COPY = {
+  student: {
+    heading: 'Sign in as a student',
+    lead: 'Use your registration number and department.',
+    identifierLabel: 'Registration number',
+    identifierPlaceholder: 'e.g. NSIT-2026-IT-0001',
+    autoComplete: 'username',
+  },
+  faculty: {
+    heading: 'Sign in as faculty or HOD',
+    lead: 'Use your institutional staff identifier.',
+    identifierLabel: 'Institutional identifier',
+    identifierPlaceholder: 'e.g. JPIT01',
+    autoComplete: 'username',
+  },
+  administrator: {
+    heading: 'Sign in as administrator',
+    lead: 'Use your authorized institutional account email.',
+    identifierLabel: 'Institutional email',
+    identifierPlaceholder: 'name@institution.edu',
+    autoComplete: 'email',
+  },
+};
+
+export function AuthScreen({ mode, setMode, form, setForm, departments = [], onSubmit, busy, error }) {
+  const activeMode = COPY[mode] ? mode : 'student';
+  const copy = COPY[activeMode];
   const noticeIsConfirmation = error.startsWith('Check');
 
   return (
@@ -78,34 +104,55 @@ export function AuthScreen({ mode, setMode, form, setForm, onSubmit, busy, error
           </div>
         </section>
 
-        <section className="auth-panel" aria-label="Account access">
+        <section className="auth-panel" aria-label="Institutional sign-in">
           <div className="auth-card">
-            <SegmentedControl label="Account access" options={MODES} value={mode} onChange={setMode} />
+            <SegmentedControl label="Institutional sign-in" options={MODES} value={activeMode} onChange={setMode} />
 
             <div className="auth-heading">
-              <h2>{signingIn ? 'Sign in to Northstar' : 'Create your account'}</h2>
-              <p>{signingIn ? 'Sign in with your campus account to continue.' : 'Use your campus email to get started.'}</p>
+              <h2>{copy.heading}</h2>
+              <p>{copy.lead}</p>
             </div>
 
             <form className="auth-form" onSubmit={onSubmit}>
-              <Field id="auth-email" label="Email" hint={signingIn ? undefined : 'Use the address your campus issued to you.'}>
+              {activeMode === 'student' ? (
+                <Field id="auth-department" label="Department">
+                  <select
+                    className="input"
+                    required
+                    value={form.departmentCode || ''}
+                    onChange={(event) => setForm({ ...form, departmentCode: event.target.value })}
+                  >
+                    <option value="">Choose your department</option>
+                    {departments.map((department) => (
+                      <option key={department.id || department.code} value={department.code}>
+                        {department.code} · {department.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+
+              <Field id="auth-identifier" label={copy.identifierLabel}>
                 <input
                   className="input"
-                  type="email"
+                  type={activeMode === 'administrator' ? 'email' : 'text'}
                   required
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={(event) => setForm({ ...form, email: event.target.value })}
-                  placeholder="you@university.edu"
+                  autoComplete={copy.autoComplete}
+                  value={activeMode === 'administrator' ? form.email : form.identifier}
+                  onChange={(event) => setForm(activeMode === 'administrator'
+                    ? { ...form, email: event.target.value }
+                    : { ...form, identifier: event.target.value })}
+                  placeholder={copy.identifierPlaceholder}
                 />
               </Field>
-              <Field id="auth-password" label="Password" hint={signingIn ? undefined : 'At least six characters.'}>
+
+              <Field id="auth-password" label="Password">
                 <input
                   className="input"
                   type="password"
                   minLength={6}
                   required
-                  autoComplete={signingIn ? 'current-password' : 'new-password'}
+                  autoComplete="current-password"
                   value={form.password}
                   onChange={(event) => setForm({ ...form, password: event.target.value })}
                   placeholder="••••••••"
@@ -128,24 +175,17 @@ export function AuthScreen({ mode, setMode, form, setForm, onSubmit, busy, error
                 loading={busy}
                 iconAfter={busy ? null : <ArrowRight size={16} aria-hidden="true" />}
               >
-                {busy ? 'Working…' : signingIn ? 'Continue' : 'Create account'}
+                {busy ? 'Working…' : 'Sign in'}
               </Button>
             </form>
 
             <p className="auth-footnote">
-              {signingIn ? 'New to Northstar?' : 'Already have an account?'}{' '}
-              <button
-                type="button"
-                className="button-link"
-                onClick={() => setMode(signingIn ? 'signup' : 'signin')}
-              >
-                {signingIn ? 'Create an account' : 'Sign in instead'}
-              </button>
+              Institutional accounts are issued by your institution. Contact your department office or administrator for access.
             </p>
           </div>
 
           <p className="auth-note">
-            Access follows your campus identity.
+            Access follows your institutional identity and role.
           </p>
         </section>
       </div>

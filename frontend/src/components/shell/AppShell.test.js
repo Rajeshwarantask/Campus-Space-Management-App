@@ -81,7 +81,7 @@ test('shows the active reservation count on Book only when there is one', () => 
 test('exposes the signed-in identity and a labelled sign-out control', () => {
   const { props } = renderShell();
   expect(screen.getByText('ramesha@campus.edu')).toBeInTheDocument();
-  expect(screen.getByText('Administrator')).toBeInTheDocument();
+  expect(screen.getByText('Institution Administrator')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(props.onSignOut).toHaveBeenCalledTimes(1);
 });

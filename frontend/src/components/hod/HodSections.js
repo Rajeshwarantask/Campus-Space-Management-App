@@ -37,7 +37,7 @@ export default function HodSections({
       <div>
         <p className="eyebrow">ACADEMIC SECTIONS</p>
         <h2>Department sections.</h2>
-        <p>Section details are derived from the shared academic timetable for the selected term and limited to authoritative department section membership. Section names never establish department membership, and no student registry, attendance or performance data is stored in Northstar.</p>
+        <p>Section details are derived from the shared academic timetable for the selected term and limited to authoritative department section membership. Section names never establish department membership; student identities are listed in the Students area, and attendance or performance data is not stored.</p>
       </div>
     </div>
 
@@ -128,7 +128,7 @@ export default function HodSections({
             <div className="hod-actions">
               {onOpenTimetable && <button type="button" className="secondary-button" onClick={() => onOpenTimetable({ termId: term.id, sectionId: row.sectionId, dayOfWeek: weekdayForDate(today) })}>Open section timetable →</button>}
             </div>
-            <p className="hod-note">Read-only. No student roster, student count, registration number, attendance, performance metric or class advisor relationship exists in Northstar and none is shown. Section and timetable modifications are not offered because no verified authorization permits them.</p>
+            <p className="hod-note">Read-only section timetable view. Student identities are listed in the Students area from authoritative enrolment records; attendance and performance data are not stored or shown. Section and timetable modifications remain administrator operations.</p>
           </article>;
         })}
       </div>

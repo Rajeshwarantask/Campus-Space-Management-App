@@ -97,7 +97,7 @@ export default function HodFaculty({
             </div>
             <dl className="hod-facts">
               <div><dt>Staff identifier</dt><dd>{row.staffIdentifier || 'Not available to your account'}</dd></div>
-              <div><dt>Department</dt><dd>Not verified — no authoritative faculty-to-department relationship</dd></div>
+              <div><dt>Department</dt><dd>{scope.departmentName}</dd></div>
               <div><dt>Timetable completeness</dt><dd>{labelFor(row.timetableCompleteness)}</dd></div>
               <div><dt>Today</dt><dd>{row.today ? `${row.today.teaching} teaching · ${row.today.free} academically free · ${row.today.unknown} unknown` : 'Not evaluated'}</dd></div>
             </dl>
@@ -149,7 +149,7 @@ export default function HodFaculty({
               {onOpenTimetable && term && <button type="button" className="secondary-button" onClick={() => onOpenTimetable({ termId: term.id, facultyId: row.facultyId, dayOfWeek: weekdayForDate(today) })}>Open faculty timetable →</button>}
               {onOpenResourceDiscovery && <button type="button" className="secondary-button" onClick={onOpenResourceDiscovery}>Find resources →</button>}
             </div>
-            <p className="hod-note">Faculty account provisioning, profile management, department assignment and account activation or suspension are not offered here: no verified backend mechanism or department-scoped authorization exists for them. Schedules are academic records, not attendance.</p>
+            <p className="hod-note">Department-scoped management is limited to students in your department. Faculty account provisioning, profile changes, department assignment and account suspension are administrator operations. Schedules are academic records, not attendance.</p>
           </article>;
         })}
       </div>

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { useAuth } from './hooks/useAuth';
 import { LoadingScreen } from './components/ui/AppStates';
-import { env } from './config/env';
 import { AuthScreen } from './components/AuthScreen';
 import { AppShell } from './components/shell/AppShell';
 import { buildNavigation, tabsForPage } from './components/shell/navigation';
@@ -19,13 +18,16 @@ import Reservations from './components/Reservations';
 import TeacherWorkspace from './components/TeacherWorkspace';
 import StudentWorkspace from './components/StudentWorkspace';
 import HodWorkspace from './components/HodWorkspace';
+import AccountRestricted from './components/AccountRestricted';
+import AdminOverview from './components/admin/AdminOverview';
+import PeopleManagement from './components/people/PeopleManagement';
 import { bookingEligibility, resolveFacultyIdentity } from './domain/teacherWorkspace';
 import { studentWorkspaceAccess } from './domain/studentWorkspace';
 import { hodWorkspaceAccess, resolveDepartmentScope, resolveHodIdentity } from './domain/hodWorkspace';
 import { resolveDepartmentMembership } from './domain/academicStructure';
 import { activeDestination, canAccessPage, destinationTarget, resolveRoleProfile } from './domain/roleCapabilities';
 import { categoryForBookingPage } from './domain/resourceCategories';
-import { emptyAcademicData, fetchAllRows, loadAcademicData, loadRoomsWithCategory, loadTimetableEntries } from './services/academicService';
+import { emptyAcademicData, fetchAllRows, loadAcademicData, loadOwnFacultyProfile, loadRoomsWithCategory, loadTimetableEntries } from './services/academicService';
 const isValidDate = (value) => value instanceof Date && !Number.isNaN(value.getTime());
 const DEFAULT_CAMPUS_TIMEZONE = 'Asia/Kolkata';
 const safeTimeZone = (value) => { try { new Intl.DateTimeFormat('en-US', { timeZone: value || DEFAULT_CAMPUS_TIMEZONE }); return value || DEFAULT_CAMPUS_TIMEZONE; } catch { return DEFAULT_CAMPUS_TIMEZONE; } };
@@ -49,10 +51,13 @@ function App() {
   const [bookingSelection, setBookingSelection] = useState(null);
   const [bookingMode, setBookingMode] = useState('normal');
   const [toast, setToast] = useState('');
-  const [authMode, setAuthMode] = useState('signin');
-  const [authForm, setAuthForm] = useState({ email: '', password: '' });
+  const [authMode, setAuthMode] = useState('student');
+  const [authForm, setAuthForm] = useState({ identifier: '', departmentCode: '', email: '', password: '' });
+  const [loginDepartments, setLoginDepartments] = useState([]);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [roleResolved, setRoleResolved] = useState(false);
+  const [ownStaffProfile, setOwnStaffProfile] = useState(null);
   const [dataError, setDataError] = useState('');
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState('');
@@ -107,7 +112,15 @@ function App() {
       fetchAllRows(supabase.from('priority_allocations').select('id,room_id,title,starts_at,ends_at,release_at,claimed_booking_id,eligible_role').order('starts_at').order('id')),
       supabase.from('booking_policies').select('timezone,operating_days,normal_submission_open_time,normal_submission_close_time,normal_horizon_days,eligible_roles').eq('id', true).single(),
     ]);
-    const academicResult = await loadAcademicData(roleResult.data === 'admin', session?.user?.id || null);
+    const resolvedRole = roleResult.error ? null : roleResult.data;
+    const managesPeople = resolvedRole === 'admin' || resolvedRole === 'hod';
+    const academicResult = await loadAcademicData(managesPeople, session?.user?.id || null, managesPeople);
+    if (resolvedRole === 'faculty' && session?.user?.id) {
+      const ownProfile = await loadOwnFacultyProfile(session.user.id);
+      setOwnStaffProfile(ownProfile.data || null);
+    } else {
+      setOwnStaffProfile(null);
+    }
     const academicQueryFailure = (academicResult.failed || []).length > 0;
     const loadedAcademicData = academicResult.data || emptyAcademicData();
     setAcademicSchema({
@@ -144,6 +157,7 @@ function App() {
     setBookingsError(bookingsResult.error ? 'Reservation records could not be loaded. Please refresh and try again.' : '');
     setRoleVerified(!roleResult.error && Boolean(roleResult.data));
     if (!roleResult.error && roleResult.data) setRole(roleResult.data);
+    setRoleResolved(true);
     setRequestsError(requestsResult.error ? 'Your approval requests could not be loaded.' : '');
     if (!requestsResult.error) setBookingRequests(requestsResult.data || []);
     if (!closuresResult.error) setClosures(closuresResult.data || []);
@@ -168,20 +182,60 @@ function App() {
     setShowBooking(false);
     setTimetableContext(null);
     setSearchContext(null);
-  }, [session?.user?.id]);
+    setRoleResolved(false);
+    setRoleVerified(false);
+    setRole('unassigned');
+    setOwnStaffProfile(null);
+    setBookings([]);
+    setBookingRequests([]);
+    if (!session) {
+      setAuthForm({ identifier: '', departmentCode: '', email: '', password: '' });
+      setAuthError('');
+      setAuthMode('student');
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (session) return undefined;
+    let active = true;
+    supabase.rpc('public_login_departments').then(({ data, error }) => {
+      if (active && !error && Array.isArray(data)) setLoginDepartments(data);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [session]);
 
   async function authenticate(event) {
-    event.preventDefault(); setAuthBusy(true); setAuthError('');
-    const action = authMode === 'signin' ? supabase.auth.signInWithPassword(authForm) : supabase.auth.signUp({ ...authForm, options: { emailRedirectTo: env.authRedirectUrl || window.location.origin + '/auth/callback' } });
-    const { error } = await action;
-    if (error) {
-      const message = error.message.toLowerCase();
-      if (message.includes('invalid login credentials') || message.includes('invalid email or password')) setAuthError('Invalid email or password.');
-      else if (message.includes('email not confirmed')) setAuthError('Confirm your email before signing in.');
-      else if (message.includes('already registered') || message.includes('already exists')) setAuthError('If this address can receive account instructions, follow the email sent to it.');
-      else if (message.includes('password') || message.includes('rate limit') || message.includes('email address')) setAuthError(error.message);
-      else setAuthError('Authentication could not be completed. Please try again.');
-    } else if (authMode === 'signup') setAuthError('Check your inbox to confirm your account.');
+    event.preventDefault();
+    setAuthBusy(true);
+    setAuthError('');
+    if (authMode === 'administrator') {
+      const { error } = await supabase.auth.signInWithPassword({ email: authForm.email.trim(), password: authForm.password });
+      if (error) {
+        const message = error.message.toLowerCase();
+        if (message.includes('invalid login credentials') || message.includes('invalid email or password')) setAuthError('Invalid email or password.');
+        else if (message.includes('email not confirmed')) setAuthError('This institutional account is not confirmed yet. Contact your administrator.');
+        else if (message.includes('rate limit')) setAuthError('Too many attempts. Try again in a few minutes.');
+        else setAuthError('Authentication could not be completed. Please try again.');
+      }
+    } else {
+      const body = {
+        mode: authMode === 'student' ? 'student' : 'faculty',
+        identifier: authForm.identifier.trim(),
+        departmentCode: authMode === 'student' ? authForm.departmentCode : undefined,
+        password: authForm.password,
+      };
+      const { data, error } = await supabase.functions.invoke('identifier-sign-in', { body });
+      if (error || !data?.access_token) {
+        let code = '';
+        try { code = (await error?.context?.json())?.error || ''; } catch { code = ''; }
+        if (code === 'Choose your department.') setAuthError('Choose your department.');
+        else if (code.startsWith('Too many sign-in attempts')) setAuthError('Too many sign-in attempts. Try again in a few minutes.');
+        else setAuthError('Invalid identifier or password.');
+      } else {
+        const { error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+        if (sessionError) setAuthError('Authentication could not be completed. Please try again.');
+      }
+    }
     setAuthBusy(false);
   }
 
@@ -199,7 +253,7 @@ function App() {
     if (isPastInterval(start)) return setToast('Choose a future campus-local date and period.');
     if (!session || !form.room) return setToast('Choose a room before confirming.');
     const roomId = form.room;
-    if (form.category === 'event' && (role === 'event_organizer' || role === 'admin') && bookingMode === 'priority') {
+    if (form.category === 'event' && role === 'admin' && bookingMode === 'priority') {
       const { data, error } = await supabase.rpc('reserve_booking', { p_room_id: roomId, p_title: form.title.trim(), p_purpose: form.purpose.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString(), p_booking_type: 'priority' });
       if (error || !data?.id) return setToast(error?.message === 'priority_unavailable' ? 'No eligible priority allocation covers that interval.' : error?.message === 'priority_not_eligible' ? 'Your role cannot claim priority inventory.' : 'Could not confirm the priority reservation.');
       setBookings((current) => [...current, data]); setShowBooking(false); setToast(`Priority reservation confirmed · ${data.confirmation_code}`); returnAfterReservation(); await loadData(); return;
@@ -236,7 +290,8 @@ function App() {
   }
 
   if (loading) return <LoadingScreen />;
-  if (!session) return <AuthScreen mode={authMode} setMode={setAuthMode} form={authForm} setForm={setAuthForm} onSubmit={authenticate} busy={authBusy} error={authError} />;
+  if (!session) return <AuthScreen mode={authMode} setMode={(next) => { setAuthMode(next); setAuthError(''); }} form={authForm} setForm={setAuthForm} departments={loginDepartments} onSubmit={authenticate} busy={authBusy} error={authError} />;
+  if (!roleResolved) return <LoadingScreen />;
 
   const activeBookings = bookings.filter((b) => b.status !== 'cancelled');
   const isAdmin = role === 'admin';
@@ -262,23 +317,22 @@ function App() {
   });
   const hodAccess = hodWorkspaceAccess({ role, roleVerified, identity: hodIdentity });
   const booking = bookingEligibility({ role, roleVerified });
-  const roleProfile = resolveRoleProfile({
-    isAdmin,
-    role,
-    roleVerified,
-    canTeach: facultyIdentity.status === 'verified',
-    canLearn: studentAccess.allowed,
-    canLead: hodAccess.allowed,
-    bookingAllowed: booking.allowed,
-  });
-  const navigation = buildNavigation({
-    profile: roleProfile,
-    canTeach: facultyIdentity.status === 'verified',
-    canLearn: studentAccess.allowed,
-    canLead: hodAccess.allowed,
-  });
-  // Each role's overview lives in its verified workspace. Until an identity resolves, the neutral
-  // member profile shows the shared overview; then the role's own overview becomes the landing.
+  // The single authoritative role from current_role() decides navigation and capabilities.
+  const roleProfile = resolveRoleProfile({ role, roleVerified, bookingAllowed: booking.allowed });
+  const navigation = buildNavigation({ profile: roleProfile });
+  if (roleProfile.restricted) {
+    const restrictedName = session.user.user_metadata?.display_name || '';
+    return (
+      <AccountRestricted
+        role={role}
+        name={restrictedName}
+        email={session.user.email}
+        reason={roleProfile.restrictedReason}
+        onSignOut={signOut}
+      />
+    );
+  }
+  // The role's own overview becomes the landing surface; shared destinations lead into it.
   const roleLanding = roleProfile.overviewTarget;
   const landing = page === 'overview' && roleLanding.page !== 'overview';
   const currentPage = landing ? roleLanding.page : page;
@@ -338,6 +392,17 @@ function App() {
   const monitorNavigate = (nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); };
   const hodOpenTimetable = (context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); };
   const openAvailabilityReservation = (room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setPreferredBookingDate(selection.date); setBookingMode('normal'); setPage('book'); };
+  const directoryFaculty = (academicData.facultyProfiles || []).find((person) => person.id === session.user.id);
+  const accountName = roleProfile.id === 'admin'
+    ? (session.user.user_metadata?.display_name || 'Institution Administrator')
+    : roleProfile.id === 'student'
+      ? (academicData.studentProfile?.display_name || 'Student')
+      : (ownStaffProfile?.display_name || facultyIdentity.displayName || hodIdentity.displayName || 'Faculty member');
+  const accountIdentifier = roleProfile.id === 'student'
+    ? (academicData.studentProfile?.registration_number || '')
+    : roleProfile.id === 'admin'
+      ? ''
+      : (ownStaffProfile?.staff_identifier || directoryFaculty?.staff_identifier || '');
 
   return (
     <AppShell
@@ -349,27 +414,28 @@ function App() {
       activeTab={currentPage}
       onNavigate={openDestination}
       onTabChange={openTab}
-      account={{ name: session.user.email?.split('@')[0] || 'Account', email: session.user.email || '', role }}
+      account={{ name: accountName, identifier: accountIdentifier, email: session.user.email || '', role: roleProfile.id }}
       onSignOut={signOut}
       alert={dataError}
       onRetry={loadData}
       toast={toast}
     >
       {(currentPage === 'book' || currentPage === 'book-labs' || currentPage === 'book-halls') && canAccessPage(roleProfile, currentPage) && <BookingWorkspace rooms={roomsInCategory(categoryForBookingPage(currentPage))} academicData={academicData} academicSchema={academicSchema} bookings={activeBookings} timetableEntries={timetableEntries} closures={closures} allocations={allocations} role={role} policy={policy} mode={bookingMode} setMode={setBookingMode} preferredRoom={selectedRoom} initialCategory={categoryForBookingPage(currentPage)} initialDate={preferredBookingDate} initialSelection={bookingSelection} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} />}
-      {currentPage === 'overview' && <Monitor rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
+      {currentPage === 'overview' && roleProfile.id === 'admin' && <AdminOverview academicData={academicData} academicSchema={academicSchema} rooms={rooms} bookings={bookings} requests={bookingRequests} onNavigate={monitorNavigate} />}
+      {currentPage === 'overview' && roleProfile.id !== 'admin' && <Monitor rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
       {currentPage === 'plan' && canAccessPage(roleProfile, currentPage) && <PlanningWorkspace rooms={availabilityRooms} bookings={activeBookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} onReservationSearch={searchReservationAvailability} onReserve={openAvailabilityReservation} />}
 
       {['rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(currentPage) && canAccessPage(roleProfile, currentPage) && <CampusAvailability initialContext={searchContext} view={currentPage} rooms={availabilityRooms} entries={timetableEntries} bookings={activeBookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableLoading={timetableLoading} timetableSelection={timetableSelection} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={openAvailabilityReservation} onViewChange={(nextPage, context) => { if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); }} />}
       {currentPage === 'bookings' && canAccessPage(roleProfile, currentPage) && <Reservations bookings={bookings} requests={bookingRequests} rooms={rooms} userId={session.user.id} loading={bookingsLoading} error={bookingsError} requestsError={requestsError} timeZone={safeTimeZone(policy.timezone)} onRefresh={loadData} onCancel={cancelBooking} onCheckIn={checkIn} />}
-      {currentPage === 'teacher' && canAccessPage(roleProfile, currentPage) && <TeacherWorkspace session={session} identity={facultyIdentity} role={role} roleVerified={roleVerified} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} bookingRequests={bookingRequests} closures={closures} closuresError={closuresError} requestsError={requestsError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} policy={policy} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} mode={bookingMode} setMode={setBookingMode} safeTimeZone={safeTimeZone} getBookingWindowStatus={getBookingWindowStatus} section={currentTeacherSection} onSectionChange={changeTeacherSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} onCancel={cancelBooking} onCheckIn={checkIn} onRefresh={loadData} onBookingsRefresh={loadData} onNavigatePage={(nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); setPage(nextPage); }} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} />}
+      {currentPage === 'teacher' && canAccessPage(roleProfile, 'teacher') && <TeacherWorkspace session={session} identity={facultyIdentity} role={role} roleVerified={roleVerified} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} bookingRequests={bookingRequests} closures={closures} closuresError={closuresError} requestsError={requestsError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} policy={policy} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} mode={bookingMode} setMode={setBookingMode} safeTimeZone={safeTimeZone} getBookingWindowStatus={getBookingWindowStatus} section={currentTeacherSection} onSectionChange={changeTeacherSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} onCancel={cancelBooking} onCheckIn={checkIn} onRefresh={loadData} onBookingsRefresh={loadData} onNavigatePage={(nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); setPage(nextPage); }} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} />}
       {currentPage === 'student' && studentAccess.allowed && <StudentWorkspace session={session} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={currentStudentSection} onSectionChange={changeStudentSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} onRefresh={loadData} />}
-      {currentPage === 'hod' && hodAccess.allowed && <HodWorkspace session={session} identity={hodIdentity} departmentScope={hodScope} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} closuresError={closuresError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={currentHodSection} onSectionChange={changeHodSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onOpenTimetable={hodOpenTimetable} onNavigatePage={monitorNavigate} onRefresh={loadData} />}
+      {currentPage === 'hod' && canAccessPage(roleProfile, 'hod') && <HodWorkspace session={session} identity={hodIdentity} departmentScope={hodScope} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} closuresError={closuresError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={currentHodSection} onSectionChange={changeHodSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onOpenTimetable={hodOpenTimetable} onNavigatePage={monitorNavigate} onRefresh={loadData} onToast={setToast} />}
       {currentPage === 'timetable' && canAccessPage(roleProfile, currentPage) && <AcademicTimetableView rooms={rooms} bookings={activeBookings} entries={timetableEntries} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} initialContext={timetableContext} onScheduleQuery={queryTimetable} />}
       {currentPage === 'analytics' && canAccessPage(roleProfile, currentPage) && <Monitor analytics rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
       {currentPage === 'academic' && isAdmin && <AcademicManagement available={academicSchema.available} schemaMissing={academicSchema.schemaMissing} schemaError={academicSchema.error} academicData={academicData} rooms={rooms} entries={timetableEntries} onRefresh={loadData} onToast={setToast} />}
       {currentPage === 'admin' && isAdmin && <AdminConsole rooms={rooms} bookings={bookings} requests={bookingRequests} closures={closures} onRefresh={loadData} onToast={setToast} />}
       {currentPage === 'rooms-admin' && isAdmin && <><RoomManagement rooms={rooms} closures={closures} onRefresh={loadData} onToast={setToast} /><RoomClassificationPanel rooms={rooms} available={academicSchema.available} schemaError={academicSchema.error} onRefresh={loadData} /></>}
-      {currentPage === 'users' && isAdmin && <UsersPermissions role={role} onToast={setToast} onRefresh={loadData} />}
+      {currentPage === 'users' && isAdmin && <PeopleManagement academicData={academicData} academicSchema={academicSchema} onToast={setToast} onRefresh={loadData} />}
       {showBooking && bookingSelection && selectedRoom && <FocusedBookingModal room={selectedRoom} selection={bookingSelection} onClose={() => setShowBooking(false)} onSubmit={createBooking} />}
     </AppShell>
   );
@@ -383,7 +449,11 @@ export function AdminConsole({ rooms, bookings, requests, closures, onRefresh, o
 
 export function RoomManagement({ rooms, closures, onRefresh, onToast }) { const [form, setForm] = useState({ code: '', name: '', building: '', floor: '', capacity: '', equipment: '' }); const [editing, setEditing] = useState(null); async function saveRoom(event) { event.preventDefault(); const code = form.code.trim(); const name = form.name.trim(); const building = form.building.trim(); const floor = Number(form.floor); const capacity = Number(form.capacity); if (!code || !name || !building || !Number.isInteger(floor) || floor < 0 || !Number.isInteger(capacity) || capacity <= 0) return onToast('Enter a room code, name, building, non-negative floor, and positive capacity.'); const payload = { code, name, building, floor, capacity, equipment: form.equipment.split(',').map((item) => item.trim()).filter(Boolean) }; const query = editing ? supabase.from('rooms').update(payload).eq('id', editing) : supabase.from('rooms').insert(payload); const { error } = await query; if (error) return onToast('Room could not be saved.'); onToast(editing ? 'Room updated.' : 'Room added.'); setEditing(null); setForm({ code: '', name: '', building: '', floor: '', capacity: '', equipment: '' }); onRefresh(); } async function toggleRoom(room) { const { error } = await supabase.from('rooms').update({ is_active: room.is_active === false }).eq('id', room.id); if (error) return onToast('Room status could not be changed.'); onToast(room.is_active === false ? 'Room reactivated.' : 'Room deactivated.'); onRefresh(); } async function removeClosure(id) { const { error } = await supabase.from('room_closures').delete().eq('id', id); if (error) return onToast('Closure could not be removed.'); onToast('Closure removed.'); onRefresh(); } return <section className="page-content"><PageHead title="Resources" actions={<span className="pill mint">Live data</span>} /><div className="admin-grid"><form className="utilization-card" onSubmit={saveRoom}><div className="card-heading"><div><p className="eyebrow">ROOM INVENTORY</p><h3>{editing ? 'Edit room' : 'Add room'}</h3></div></div><div className="form-grid"><label>Code<input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></label><label>Name<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label><label>Building<input required value={form.building} onChange={(e) => setForm({ ...form, building: e.target.value })} /></label><label>Floor<input type="number" min="0" required value={form.floor} onChange={(e) => setForm({ ...form, floor: e.target.value })} /></label><label>Capacity<input type="number" min="1" required value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} /></label><label>Equipment<input value={form.equipment} onChange={(e) => setForm({ ...form, equipment: e.target.value })} placeholder="Projector, Whiteboard" /></label></div><button className="primary-button full">{editing ? 'Save changes' : 'Add room'}</button>{editing && <button type="button" className="text-button full" onClick={() => { setEditing(null); setForm({ code: '', name: '', building: '', floor: '', capacity: '', equipment: '' }); }}>Cancel edit</button>}</form><div className="utilization-card"><div className="card-heading"><div><p className="eyebrow">ROOMS</p><h3>{rooms.length} spaces</h3></div></div>{rooms.map((room) => <div className="admin-request" key={room.id}><div><strong>{room.code} · {room.name}</strong><p>{room.building} · {room.capacity} seats · {room.is_active === false ? 'Inactive' : room.operational_status || 'Available'}</p></div><div className="admin-actions"><button className="text-button" onClick={() => { setEditing(room.id); setForm({ code: room.code, name: room.name, building: room.building, floor: room.floor, capacity: room.capacity, equipment: (room.equipment || []).join(', ') }); }}>Edit</button><button className="cancel-button" onClick={() => toggleRoom(room)}>{room.is_active === false ? 'Reactivate' : 'Deactivate'}</button></div></div>)}</div></div><div className="utilization-card"><div className="card-heading"><div><p className="eyebrow">CLOSURES</p><h3>Scheduled room closures</h3></div></div>{closures.length ? closures.map((closure) => <div className="admin-request" key={closure.id}><div><strong>{rooms.find((room) => room.id === closure.room_id)?.code || 'Room'}</strong><p>{closure.reason} · {new Date(closure.starts_at).toLocaleString()} – {new Date(closure.ends_at).toLocaleString()}</p></div><button className="cancel-button" onClick={() => removeClosure(closure.id)}>Remove</button></div>) : <p className="muted">No scheduled closures.</p>}</div></section> }
 
-export function UsersPermissions({ role, onToast, onRefresh }) { const [userId, setUserId] = useState(''); const [nextRole, setNextRole] = useState('user'); async function assignRole(event) { event.preventDefault(); if (!userId.trim()) return onToast('Enter an existing Auth user ID.'); const user = (await supabase.auth.getUser()).data.user; const { error } = await supabase.from('user_roles').upsert({ user_id: userId.trim(), role: nextRole, granted_by: user?.id }, { onConflict: 'user_id' }); if (error) return onToast('Role change rejected by database policy.'); const { error: auditError } = await supabase.from('admin_audit_events').insert({ actor_id: user?.id, action: 'assign_role', entity_type: 'user_role', entity_id: userId.trim(), details: { role: nextRole } }); onToast(auditError ? `Role assigned: ${nextRole}, but the audit event could not be recorded.` : `Role assigned: ${nextRole}.`); setUserId(''); onRefresh(); } return <section className="page-content"><PageHead title="People" actions={<span className="pill mint">Current role · {role}</span>} /><div className="admin-grid"><div className="utilization-card"><div className="card-heading"><div><p className="eyebrow">ROLE MODEL</p><h3>Explicit permissions</h3></div></div>{[['user', 'Normal bookings and personal cancellations'], ['event_organizer', 'Eligible priority allocations and event requests'], ['admin', 'Operational decisions and role management']].map(([name, description]) => <div className="empty-row" key={name}><div><strong>{name}</strong><p>{description}</p></div></div>)}</div><form className="utilization-card" onSubmit={assignRole}><div className="card-heading"><div><p className="eyebrow">AUTHORIZED ASSIGNMENT</p><h3>Assign an existing account</h3></div></div><p className="muted">Only an administrator approved by the database policy can write this record. Use the Supabase Auth user UUID; no account is created here.</p><label>User ID<input required value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="Existing Auth UUID" /></label><label>Role<select value={nextRole} onChange={(e) => setNextRole(e.target.value)}><option value="user">User</option><option value="event_organizer">Event organizer</option><option value="admin">Administrator</option></select></label><button className="primary-button full">Assign role</button></form></div></section> }
+// Compatibility export for the standalone preview harness: the legacy free-form role assignment
+// console is retired. People management now lives in the role-aware People workspace.
+export function UsersPermissions({ onToast, onRefresh }) {
+  return <PeopleManagement academicData={{}} academicSchema={{ available: false, error: 'Institutional records are not loaded in this preview.' }} onToast={onToast} onRefresh={onRefresh} />;
+}
 
 export function FocusedBookingModal({ room, selection, onClose, onSubmit }) {
   const [form, setForm] = useState({ title: '', purpose: '' });

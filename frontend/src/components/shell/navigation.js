@@ -7,7 +7,6 @@ import {
   Compass,
   DoorOpen,
   FlaskConical,
-  GraduationCap,
   Presentation,
   Search,
   Settings2,
@@ -15,17 +14,18 @@ import {
 import { DESTINATIONS, resolveRoleProfile } from '../../domain/roleCapabilities';
 
 export const ROLE_LABELS = {
-  admin: 'Administrator',
-  event_organizer: 'Event organizer',
-  user: 'Campus member',
-  blocked: 'Restricted access',
+  admin: 'Institution Administrator',
+  hod: 'Head of Department',
+  faculty: 'Faculty',
+  student: 'Student',
+  suspended: 'Suspended account',
+  unassigned: 'Unassigned account',
 };
 
 /*
- * The six shared destinations (Overview, Book, Search, Plan, Timetable, Manage) plus
- * role-specific ones are declared here so the shell tabs and sidebar highlight never drift apart.
- * Manage is administrative; Department is HOD-only; role primary destinations lead into the
- * existing role workspace areas instead of duplicating pages.
+ * The shared destinations (Overview, Book, Search, Plan, Timetable) plus the role-specific ones
+ * (Department for HOD, Manage for the Administrator) are declared here so the shell tabs and
+ * sidebar highlight never drift apart.
  */
 export const VIEW_TABS = {
   overview: [
@@ -76,7 +76,7 @@ const LABEL_BY_ID = {
   'rooms-admin': 'Manage',
   users: 'Manage',
   admin: 'Manage',
-  teacher: 'Teacher Workspace',
+  teacher: 'Faculty Workspace',
   student: 'Student Workspace',
   hod: 'HOD Workspace',
 };
@@ -102,7 +102,7 @@ export const PAGE_META = {
   'rooms-admin': { title: 'Manage', group: 'Campus workspace' },
   users: { title: 'Manage', group: 'Campus workspace' },
   admin: { title: 'Manage', group: 'Campus workspace' },
-  teacher: { title: 'Teacher Workspace', group: 'Role workspace' },
+  teacher: { title: 'Faculty Workspace', group: 'Role workspace' },
   student: { title: 'Student Workspace', group: 'Role workspace' },
   hod: { title: 'HOD Workspace', group: 'Role workspace' },
 };
@@ -151,29 +151,21 @@ export function destinationTitle(itemId) {
 }
 
 export function roleLabel(role) {
-  return ROLE_LABELS[role] || 'Campus member';
+  return ROLE_LABELS[role] || 'No institutional access';
 }
 
 /*
- * Primary navigation comes from the resolved role profile. Verified workspaces that are not
- * the primary role stay reachable through the Role workspaces group. Entries are only ever
- * added from verified inputs; nothing here broadens access.
+ * Primary navigation comes solely from the resolved institutional role profile. No secondary
+ * role workspaces are appended: an account has one authoritative role.
  */
-export function buildNavigation({ profile, isAdmin = false, canTeach = false, canLearn = false, canLead = false, role, roleVerified = false, bookingAllowed } = {}) {
-  const resolved = profile || resolveRoleProfile({ isAdmin, canTeach, canLearn, canLead, role, roleVerified, bookingAllowed });
+export function buildNavigation({ profile, role, roleVerified = false, bookingAllowed } = {}) {
+  const resolved = profile || resolveRoleProfile({ role, roleVerified, bookingAllowed });
   const items = resolved.destinations.map((id) => ({
     id,
     label: DESTINATIONS[id]?.label || destinationTitle(id),
     icon: DESTINATION_ICONS[id] || Compass,
     ...(id === 'book' ? { count: 'bookings' } : {}),
   }));
-  const groups = [{ id: 'workspace', label: 'Workspace', items }];
-
-  const workspaces = [];
-  if (canTeach && resolved.id !== 'teacher') workspaces.push({ id: 'teacher', label: 'Teacher Workspace', icon: Presentation });
-  if (canLearn && resolved.id !== 'student') workspaces.push({ id: 'student', label: 'Student Workspace', icon: GraduationCap });
-  if (canLead && resolved.id !== 'hod') workspaces.push({ id: 'hod', label: 'HOD Workspace', icon: Building2 });
-  if (workspaces.length) groups.push({ id: 'workspaces', label: 'Role workspaces', items: workspaces });
-
-  return groups;
+  if (!items.length) return [];
+  return [{ id: 'workspace', label: 'Workspace', items }];
 }
