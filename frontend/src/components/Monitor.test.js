@@ -11,8 +11,8 @@ const props = {
 
 test('discloses unavailable schedule and drills down by real room identity', () => {
   render(<Monitor {...props} />);
-  expect(screen.getByText(/selected timetable has not been loaded/i)).toBeInTheDocument();
-  expect(screen.getByText(/not proof of physical occupancy/i)).toBeInTheDocument();
+  expect(screen.getByText(/timetable not loaded/i)).toBeInTheDocument();
+  expect(screen.getByText('Not measured')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /View resource/i }));
   expect(props.onNavigate).toHaveBeenCalledWith('rooms', expect.objectContaining({ roomId: 'room-1', termId: 't' }));
 });

@@ -143,7 +143,7 @@ export default function HodWorkspace({
   return <section className="page-content hod-workspace">
     <div className="hod-masthead">
       <div>
-        <p className="eyebrow">HOD WORKSPACE · {yearName ? `${yearName} · ` : ''}{term ? term.name : 'No term selected'}</p>
+        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
         <h2>{departmentScope.departmentName}</h2>
         <p>Head of Department: {departmentScope.hodDisplayName}{session?.user?.email ? ` · ${session.user.email}` : ''}</p>
       </div>

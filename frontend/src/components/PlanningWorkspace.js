@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { campusDate, weekdayForDate } from '../domain/bookingWindow';
 import { alternativePeriods, evaluatePlan, planningHandoff, validatePlan } from '../domain/planning';
 import { loadTimetableEntries } from '../services/academicService';
-import { PageHead } from './ui';
 import './CampusAvailability.css';
 import './PlanningWorkspace.css';
 
@@ -52,14 +51,10 @@ export default function PlanningWorkspace({ rooms, bookings, closures, academicD
   const canHandoff = typeof onReserve === 'function';
   const continueToBooking = (room, date, interval, periodRange) => { if (!canHandoff) return; const handoff = planningHandoff(room, date, interval, periodRange); onReserve(handoff.room, { ...handoff.selection, termId: term.id }); };
   return <section className="page-content planning-workspace">
-    <PageHead
-      title="Find options"
-      meta={form.date}
-      actions={<div className="planning-advisory"><strong>Planning is advisory</strong><span>No room is held or booked here. Availability is checked again when you book.</span></div>}
-    />
     <form onSubmit={evaluate} className="planning-form">
       <section className="planning-section">
         <h3>Requirements</h3>
+        <small>Planning is advisory. No room is held or booked here.</small>
         <div className="planning-fields">
           <label>Date<input type="date" required value={form.date} onChange={(e) => update('date', e.target.value)} /></label>
           {termsForDate.length > 1 && <label>Academic term<select required value={term?.id || ''} onChange={e => update('termId', e.target.value)}>

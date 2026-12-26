@@ -197,7 +197,7 @@ export default function TeacherWorkspace({
   return <section className="page-content teacher-workspace">
     <div className="teacher-masthead">
       <div>
-        <p className="eyebrow">TEACHER WORKSPACE{term ? ` · ${yearName ? `${yearName} · ` : ''}${term.name}` : ''}</p>
+        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
         <h2>{resolvedIdentity.displayName}</h2>
         <p>{fieldSummary}</p>
       </div>

@@ -486,3 +486,40 @@
     padding-inline: 0;
   }
 }
+
+/* Bound result collections without constraining surrounding forms and filters. */
+.shell-main :is(.monitor-room-list, .availability-list, .people-table, .academic-record-list,
+  .period-record-list, .academic-import-table-wrap, .academic-grid-wrap, .teacher-room-list,
+  .teacher-section-list, .teacher-class-list, .teacher-period-list, .student-class-list,
+  .student-section-list, .student-period-list, .hod-card-list, .hod-row-list, .hod-schedule-list,
+  .hod-assignment-list, .hod-relationship-list, .hod-upcoming-list,
+  .utilization-card:has(> .admin-request), .department-bars) {
+  overflow: auto;
+  max-height: clamp(240px, 58dvh, 640px);
+  scrollbar-width: thin;
+  scrollbar-color: #a49bb3 transparent;
+}
+.shell-main .department-bars { max-height: 174px; }
+.shell-main .page-header-heading { font-size: clamp(22px, 2vw, 30px); line-height: 1.15; }
+
+/* Keep role identity and campus time together beneath the single page title. */
+.shell-main :is(.teacher-masthead, .student-masthead, .hod-masthead) {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  gap: 10px;
+}
+.shell-main :is(.teacher-masthead, .student-masthead, .hod-masthead) > div:first-child {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+.shell-main :is(.teacher-masthead, .student-masthead, .hod-masthead) h2 {
+  order: -1;
+  font-size: 16px;
+  margin: 0;
+  letter-spacing: normal;
+}
+.shell-main :is(.teacher-masthead, .student-masthead, .hod-masthead) p { margin: 0; }
+.shell-main :is(.teacher-clock, .student-clock, .hod-clock) strong { font-size: 16px; }
