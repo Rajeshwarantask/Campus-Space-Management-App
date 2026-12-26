@@ -1,4 +1,4 @@
-import { academicAvailability, personPeriodAvailability, resourceAvailability } from './availability';
+import { academicAvailability, createAvailabilityIndex, personPeriodAvailability, resourceAvailability } from './availability';
 import { resolvePeriodRange } from './roomAvailability';
 
 const scope = (type, status, section_id) => ({ term_id: 't', scope_type: type, status, section_id });
@@ -58,4 +58,33 @@ test('identifies known reservations independently from teaching', () => {
   expect(result.academic.status).toBe('free');
   expect(result.reservation.status).toBe('occupied');
   expect(result.status).toBe('occupied');
+});
+
+test('the shared index returns the same availability evidence as a direct scan', () => {
+  const room = { id: 'r', is_active: true, operational_status: 'available' };
+  const otherRoom = { id: 'r2', is_active: true, operational_status: 'available' };
+  const entries = [
+    { room_id: 'r', faculty_id: 'f', section_id: 's', starts_at: '10:00:00', ends_at: '10:30:00' },
+    { room_id: 'r2', faculty_id: 'f2', section_id: 's2', starts_at: '10:00:00', ends_at: '10:30:00' },
+    { room_id: 'r2', faculty_id: 'f', section_id: 's', starts_at: '11:00:00', ends_at: '12:00:00', is_active: false },
+  ];
+  const reservations = [
+    { room_id: 'r2', status: 'confirmed', starts_at: '2026-01-01T09:30:00Z', ends_at: '2026-01-01T10:30:00Z' },
+    { room_id: 'r', status: 'confirmed', starts_at: '2026-01-02T09:30:00Z', ends_at: '2026-01-02T10:30:00Z' },
+  ];
+  const closures = [{ room_id: 'r2', starts_at: '2026-01-01T09:00:00Z', ends_at: '2026-01-01T10:00:00Z' }];
+  const shared = { completeness: base.completeness, termId: 't', startsAt: '2026-01-01T09:00:00Z', endsAt: '2026-01-01T10:00:00Z', reservationError: true };
+  const index = createAvailabilityIndex({ entries, reservations, closures });
+  const scanRoom = resourceAvailability({ room, start: base.start, end: base.end, entries, reservations, closures, ...shared });
+  const indexedRoom = resourceAvailability({ room, start: base.start, end: base.end, entries, reservations, closures, index, ...shared });
+  expect(indexedRoom).toEqual(scanRoom);
+  expect(indexedRoom.status).toBe('occupied');
+  const scanOther = resourceAvailability({ room: otherRoom, start: base.start, end: base.end, entries, reservations, closures, ...shared });
+  const indexedOther = resourceAvailability({ room: otherRoom, start: base.start, end: base.end, entries, reservations, closures, index, ...shared });
+  expect(indexedOther).toEqual(scanOther);
+  expect(indexedOther.operational.status).toBe('operationally_unavailable');
+  expect(academicAvailability({ ...base, entries, index }).status).toBe('occupied');
+  expect(academicAvailability({ ...base, identity: 'f', kind: 'faculty', entries, index }).status).toBe('occupied');
+  expect(academicAvailability({ ...base, identity: 's2', kind: 'section', entries, index }).status).toBe('occupied');
+  expect(index.entriesFor('section', 's').every((entry) => entry.section_id === 's')).toBe(true);
 });

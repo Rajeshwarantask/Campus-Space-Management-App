@@ -158,7 +158,7 @@ test('verified faculty receive the Faculty navigation and faculty workspace by d
   expect(primaryNav().queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
   expect((await screen.findAllByText('Dr. John Peter')).length).toBeGreaterThan(0);
 
-  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
+  fireEvent.click(await screen.findByRole('tab', { name: 'My Timetable' }));
   expect(await screen.findByRole('heading', { name: 'Your teaching week.' })).toBeInTheDocument();
   expect(primaryNav().getByRole('button', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page');
 

@@ -1,17 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './CampusAvailability.css';
 import { resolvePeriodRange } from '../domain/roomAvailability';
-import { academicAvailability, personPeriodAvailability, resourceAvailability } from '../domain/availability';
-import { campusDate } from '../domain/bookingWindow';
+import { academicAvailability, createAvailabilityIndex, personPeriodAvailability, resourceAvailability } from '../domain/availability';
+import { campusDate, weekdayForDate } from '../domain/bookingWindow';
+import { isCompleteTimetableScope as complete } from '../domain/timetable';
 import { campusCurrentInterval, filterSearchRooms, resolveSearchInterval } from '../domain/resourceSearch';
 import { PageHead } from './ui';
+import { shortTime } from './shared/format';
 import { categoryForSearchView, isBookableResourceCategory } from '../domain/resourceCategories';
 
 const EMPTY_COMPLETENESS = [];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const weekdayForDate = (value) => new Date(`${value}T12:00:00Z`).getUTCDay();
-const complete = (status) => ['complete', 'published'].includes(status);
-const shortTime = (value) => String(value || '').slice(0, 5);
 
 export default function CampusAvailability({ initialContext, view, rooms = [], entries = [], bookings = [], closures = [], academicData = {}, academicSchema = {}, timetableLoading = false, timetableSelection, timeZone = 'Asia/Kolkata', onScheduleQuery, onReservationSearch, onReserve, onViewChange }) {
   const initialYear = (academicData.years || []).find((item) => item.status === 'active') || (academicData.years || [])[0];
@@ -53,7 +52,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
   const term = terms.find((item) => item.id === termId) || null;
   const periods = (academicData.periods || []).filter((item) => item.term_id === termId && item.is_active).slice().sort((a, b) => Number(a.period_number) - Number(b.period_number));
   const weekday = weekdayForDate(date);
-  const timetableDay = weekday === 0 ? 7 : weekday;
+  const timetableDay = weekday;
   const queryMatches = timetableSelection ? timetableSelection.termId === termId && Number(timetableSelection.dayOfWeek) === timetableDay : !onScheduleQuery;
   const scheduleUnavailable = timetableLoading || !queryMatches || Boolean(academicSchema.timetableError || academicSchema.academicDataError || academicSchema.roomDataError);
   const requestSchedule = (nextTermId, nextDate = date) => {
@@ -62,11 +61,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
     onScheduleQuery(nextTermId, nextWeekday);
   };
   const dayEntries = useMemo(() => queryMatches ? entries.filter((entry) => entry.term_id === termId && entry.is_active !== false && Number(entry.day_of_week) === timetableDay) : [], [queryMatches, entries, termId, timetableDay]);
-  const entriesByRoom = useMemo(() => {
-    const grouped = new Map();
-    dayEntries.forEach((entry) => { if (entry.room_id) grouped.set(entry.room_id, [...(grouped.get(entry.room_id) || []), entry]); });
-    return grouped;
-  }, [dayEntries]);
+  const availabilityIndex = useMemo(() => createAvailabilityIndex({ entries: dayEntries, reservations: bookings, closures }), [dayEntries, bookings, closures]);
   const completeness = academicData.completeness || EMPTY_COMPLETENESS;
   const institutionStatus = completeness.find((item) => item.term_id === termId && item.scope_type === 'institution')?.status;
   const termSections = (academicData.sections || []).filter((item) => item.term_id === termId && item.is_active);
@@ -142,7 +137,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
   }, [roomView, intervalValid, requestedStart, requestedEnd, onReservationSearch, scheduleUnavailable, reservationOptions, reservationKey, hasRoomRows]);
 
   const roomResults = roomRows.map((room) => {
-    const result = resourceAvailability({ room, start: intervalStart, end: intervalEnd, entries: entriesByRoom.get(room.id) || [], completeness, termId, dataReady: !scheduleUnavailable, dateInTerm, reservationResult: reservationFresh ? reservationResults?.[room.id] : undefined, reservationError: !reservationFresh || Boolean(reservationError), reservations: bookings, closures, startsAt: requestedStart, endsAt: requestedEnd });
+    const result = resourceAvailability({ room, start: intervalStart, end: intervalEnd, entries: dayEntries, completeness, termId, dataReady: !scheduleUnavailable, dateInTerm, reservationResult: reservationFresh ? reservationResults?.[room.id] : undefined, reservationError: !reservationFresh || Boolean(reservationError), reservations: bookings, closures, startsAt: requestedStart, endsAt: requestedEnd, index: availabilityIndex });
     return { room, status: result.academic.status, assignments: result.academic.assignments, result };
   }).filter(({ result }) => statusFilter === 'all' || result.status === statusFilter);
 
@@ -172,7 +167,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
     {academicSchema.academicDataError && <div className="availability-empty" role="alert"><strong>Academic reference data could not be loaded.</strong><p>{academicSchema.academicDataError} Missing references are not interpreted as free.</p></div>}
     {academicSchema.roomDataError && <div className="availability-empty" role="alert"><strong>Room records could not be loaded.</strong><p>{academicSchema.roomDataError}</p></div>}
       {!term ? <Empty title="No academic term is configured." text="An administrator must configure a term before availability can be shown." /> : <>
-      <div className="availability-notice" role="status">{years.find((item) => item.id === term.academic_year_id)?.name} · {term.name} · {dateInTerm ? WEEKDAYS[weekday] : 'Selected day is outside this term'} · {scopeLabel(selectedScopeStatus)}</div>
+      <div className="availability-notice" role="status">{years.find((item) => item.id === term.academic_year_id)?.name} · {term.name} · {dateInTerm ? WEEKDAYS[weekday % 7] : 'Selected day is outside this term'} · {scopeLabel(selectedScopeStatus)}</div>
       {!dateInTerm ? <Empty title="No timetable applies to this date." text={`Choose a date inside ${term.starts_on}–${term.ends_on}.`} /> : !periods.length && timeMode === 'period' ? <Empty title="No periods are configured." text="Configure period times for this term, or use a custom interval." /> : null}
       {roomView && dateInTerm && (periods.length > 0 || timeMode !== 'period') && <>
         {intervalValid && <div className="availability-notice" role="status">{timeMode === 'current' ? 'Current campus time' : 'Requested interval'}: {shortTime(interval.start)}–{shortTime(interval.end)} · {date} · {timeZone}</div>}

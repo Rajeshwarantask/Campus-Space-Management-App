@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookmarkCheck, Building2, CalendarClock, ChevronDown, ShieldAlert } from 'lucide-react';
-import { campusDate } from '../domain/bookingWindow';
+import { campusDate, weekdayForDate } from '../domain/bookingWindow';
 import { resolveSearchInterval, filterSearchRooms } from '../domain/resourceSearch';
 import { monitorSnapshot } from '../domain/monitor';
 import { PageHead } from './ui';
+import { shortTime as short } from './shared/format';
 import './Monitor.css';
-
-const dayFor = (date) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
-const short = (time) => String(time || '').slice(0, 5);
 
 export default function Monitor({ analytics, embedded = false, rooms, bookings, closures, academicData, academicSchema, timetableSelection, timetableLoading, entries, bookingsLoading, bookingsError, closuresError, timeZone, onScheduleQuery, onNavigate }) {
   const [now, setNow] = useState(() => new Date());
@@ -31,7 +29,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
   const end = customInterval ? customEnd : period?.ends_at || '24:00:00';
   const interval = resolveSearchInterval(date, start, end, timeZone);
   const inTerm = Boolean(term && date >= term.starts_on && date <= term.ends_on);
-  const matching = timetableSelection?.termId === term?.id && Number(timetableSelection?.dayOfWeek) === dayFor(date);
+  const matching = timetableSelection?.termId === term?.id && Number(timetableSelection?.dayOfWeek) === weekdayForDate(date);
   const academicReady = Boolean(academicSchema.available && !academicSchema.academicDataError && !academicSchema.timetableError && !timetableLoading && matching && interval);
   const filteredRooms = useMemo(() => filterSearchRooms(rooms, { category, building, floor, includeInactive: true }).filter((room) => status === 'all' || (status === 'active' ? room.is_active === true : status === 'inactive' ? room.is_active === false : room.operational_status === status)), [rooms, category, building, floor, status]);
   const snapshot = useMemo(() => monitorSnapshot({ rooms: filteredRooms, entries: matching ? entries : [], bookings, closures, completeness: academicData.completeness, termId: term?.id, start, end, startsAt: interval?.startsAt, endsAt: interval?.endsAt, reservationStatus, academicReady, dateInTerm: inTerm, bookingsReady: !bookingsLoading && !bookingsError, closuresReady: !closuresError && !bookingsLoading, now }), [filteredRooms, entries, bookings, closures, academicData.completeness, term?.id, start, end, interval?.startsAt, interval?.endsAt, reservationStatus, academicReady, inTerm, bookingsLoading, bookingsError, closuresError, matching, now]);
@@ -40,7 +38,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
   const sectionCounts = sectionScopes.reduce((acc, item) => ({ ...acc, [item.status]: (acc[item.status] || 0) + 1 }), {});
   const buildings = [...new Set(rooms.map((room) => room.building).filter(Boolean))].sort();
   const floors = [...new Set(rooms.filter((room) => !building || room.building === building).map((room) => room.floor).filter((value) => value != null))].sort();
-  const loadSelection = (nextTerm, nextDate) => { if (nextTerm && nextDate) onScheduleQuery(nextTerm, dayFor(nextDate)); };
+  const loadSelection = (nextTerm, nextDate) => { if (nextTerm && nextDate) onScheduleQuery(nextTerm, weekdayForDate(nextDate)); };
   const roomError = academicSchema.roomDataError;
   return <section className="page-content monitor-page">
     <PageHead
@@ -93,7 +91,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
     {timetableLoading && <div className="monitor-alert" role="status">Loading timetable…</div>}
     <div className="monitor-grid overview-bento">
       <Panel title="Campus resources" action={() => onNavigate('rooms')} actionLabel="Search resources">{roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : <Metrics items={[[snapshot.inventory.active, 'Active rooms'], [snapshot.inventory.classrooms, 'Classrooms'], [snapshot.inventory.labs, 'Laboratories'], [snapshot.inventory.seminarHalls, 'Seminar halls'], [snapshot.inventory.other, 'Other'], [snapshot.inventory.unclassified, 'Unclassified']]} />}</Panel>
-      <Panel title="Scheduled assignments" action={() => onNavigate('timetable', { termId: term?.id, dayOfWeek: dayFor(date) })} actionLabel="Open timetable">{snapshot.academic && !roomError ? <><Metrics items={[[snapshot.academic.assignments, 'Assignments'], [snapshot.academic.rooms, 'Rooms'], [snapshot.academic.faculty, 'Faculty'], [snapshot.academic.sections, 'Sections'], [snapshot.academic.unknown, 'Unknown status']]} />{snapshot.academic.assignments === 0 ? <p className="monitor-coverage-note">No classes are scheduled on {date}.</p> : null}</> : <Unavailable loading={timetableLoading} />}</Panel>
+      <Panel title="Scheduled assignments" action={() => onNavigate('timetable', { termId: term?.id, dayOfWeek: weekdayForDate(date) })} actionLabel="Open timetable">{snapshot.academic && !roomError ? <><Metrics items={[[snapshot.academic.assignments, 'Assignments'], [snapshot.academic.rooms, 'Rooms'], [snapshot.academic.faculty, 'Faculty'], [snapshot.academic.sections, 'Sections'], [snapshot.academic.unknown, 'Unknown status']]} />{snapshot.academic.assignments === 0 ? <p className="monitor-coverage-note">No classes are scheduled on {date}.</p> : null}</> : <Unavailable loading={timetableLoading} />}</Panel>
       <Panel title="Reservation activity" action={() => onNavigate('bookings')} actionLabel="My bookings">{snapshot.reservations && !roomError ? <><Metrics items={[[snapshot.reservations.total, 'In window'], [snapshot.reservations.current, 'Active now'], [snapshot.reservations.upcoming, 'Upcoming']]} /><div className="monitor-statuses">{Object.entries(snapshot.reservations.statuses).map(([key, count]) => <span key={key}>{key.replaceAll('_', ' ')} <strong>{count}</strong></span>)}</div></> : <Unavailable loading={bookingsLoading} />}</Panel>
       <Panel title="Resource status" action={() => onNavigate('rooms')} actionLabel="Inspect resources">{roomError || bookingsLoading ? <Unavailable loading={bookingsLoading} /> : <Metrics items={[[snapshot.inventory.active, 'Active'], [snapshot.inventory.inactive, 'Inactive'], [snapshot.inventory.unknown, 'Status unknown'], [snapshot.inventory.restricted, 'Restricted'], [snapshot.closures ?? '—', 'Closures']]} />}</Panel>
     </div>

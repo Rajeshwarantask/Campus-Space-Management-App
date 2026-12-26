@@ -64,8 +64,8 @@ JOIN (VALUES
 WHERE t.name = 'Semester 2' AND t.status = 'active'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.academic_subjects (code, name, department, department_id)
-SELECT v.code, v.name, v.department, d.id
+INSERT INTO public.academic_subjects (code, name, department_id)
+SELECT v.code, v.name, d.id
 FROM (VALUES
     ('IT-S11', 'Programming Fundamentals', 'IT'),
     ('IT-S12', 'Data Structures', 'IT'),
@@ -164,8 +164,8 @@ JOIN public.academic_programmes p ON p.code = v.programme_code
 JOIN public.admission_cohorts c ON c.programme_id = p.id AND c.label = v.cohort_label
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.faculty_profiles (id, display_name, staff_identifier, department, department_id, institution_id)
-SELECT u.id, v.display_name, v.staff_identifier, v.department, d.id, d.institution_id
+INSERT INTO public.faculty_profiles (id, display_name, staff_identifier, department_id, institution_id)
+SELECT u.id, v.display_name, v.staff_identifier, d.id, d.institution_id
 FROM (VALUES
     ('fac-it-01@northstar.dev', 'Prof. Anil Kumar', 'FAC-IT-01', 'IT'),
     ('fac-it-02@northstar.dev', 'Prof. Divya Nair', 'FAC-IT-02', 'IT'),
@@ -852,8 +852,8 @@ WITH src(section_code, subject_code, staff_identifier, room_code, day_of_week, p
     ('ECE-Y4-B', 'ECE-S44', 'FAC-ECE-06', 'B2-103', 5, 3),
     ('ECE-Y4-B', 'ECE-S41', 'FAC-ECE-08', 'B2-103', 5, 4)
 )
-INSERT INTO public.timetable_entries (term_id, section_id, subject_id, academic_period_id, day_of_week, period, subject, faculty_id, room_id, starts_at, ends_at, is_active)
-SELECT t.id, s.id, su.id, p.id, src.day_of_week, p.period_number, su.name, f.id, r.id, p.starts_at, p.ends_at, true
+INSERT INTO public.timetable_entries (section_id, subject_id, academic_period_id, day_of_week, faculty_id, room_id, is_active)
+SELECT s.id, su.id, p.id, src.day_of_week, f.id, r.id, true
 FROM src
 JOIN public.academic_terms t ON t.name = 'Semester 2' AND t.status = 'active'
 JOIN public.academic_sections s ON s.term_id = t.id AND s.code = src.section_code
@@ -863,7 +863,7 @@ JOIN public.faculty_profiles f ON f.staff_identifier = src.staff_identifier
 JOIN public.rooms r ON r.code = src.room_code
 WHERE NOT EXISTS (
   SELECT 1 FROM public.timetable_entries e
-  WHERE e.term_id = t.id AND e.section_id = s.id AND e.day_of_week = src.day_of_week AND e.period = p.period_number
+  WHERE e.term_id = t.id AND e.section_id = s.id AND e.day_of_week = src.day_of_week AND e.academic_period_id = p.id
 )
 ON CONFLICT DO NOTHING;
 INSERT INTO public.timetable_completeness (term_id, scope_type, status, published_at)

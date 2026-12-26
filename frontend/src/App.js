@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { useAuth } from './hooks/useAuth';
 import { LoadingScreen } from './components/ui/AppStates';
@@ -9,35 +9,32 @@ import { Button, Dialog, Field, PageHead } from './components/ui';
 import { CircleAlert } from 'lucide-react';
 import { isPastInterval } from './domain/timetable';
 import { campusLocalToUtc } from './domain/roomAvailability';
+import { DEFAULT_CAMPUS_TIMEZONE, campusDate, getBookingWindowStatus, isValidDate, safeTimeZone, weekdayForDate } from './domain/bookingWindow';
 import CampusAvailability from './components/CampusAvailability';
 import ResourceBookingWorkspace from './components/BookingWorkspace';
 import PlanningWorkspace from './components/PlanningWorkspace';
 import Monitor from './components/Monitor';
-import AcademicManagement, { AcademicTimetableView, RoomClassificationPanel } from './components/AcademicManagement';
 import Reservations from './components/Reservations';
-import TeacherWorkspace from './components/TeacherWorkspace';
-import StudentWorkspace from './components/StudentWorkspace';
-import HodWorkspace from './components/HodWorkspace';
 import AccountRestricted from './components/AccountRestricted';
-import AdminOverview from './components/admin/AdminOverview';
-import PeopleManagement from './components/people/PeopleManagement';
 import { bookingEligibility, resolveFacultyIdentity } from './domain/teacherWorkspace';
 import { studentWorkspaceAccess } from './domain/studentWorkspace';
 import { hodWorkspaceAccess, resolveDepartmentScope, resolveHodIdentity } from './domain/hodWorkspace';
 import { resolveDepartmentMembership } from './domain/academicStructure';
 import { activeDestination, canAccessPage, destinationTarget, resolveRoleProfile } from './domain/roleCapabilities';
 import { categoryForBookingPage } from './domain/resourceCategories';
-import { emptyAcademicData, fetchAllRows, loadAcademicData, loadOwnFacultyProfile, loadRoomsWithCategory, loadTimetableEntries } from './services/academicService';
-const isValidDate = (value) => value instanceof Date && !Number.isNaN(value.getTime());
-const DEFAULT_CAMPUS_TIMEZONE = 'Asia/Kolkata';
-const safeTimeZone = (value) => { try { new Intl.DateTimeFormat('en-US', { timeZone: value || DEFAULT_CAMPUS_TIMEZONE }); return value || DEFAULT_CAMPUS_TIMEZONE; } catch { return DEFAULT_CAMPUS_TIMEZONE; } };
-const campusParts = (value, timeZone) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false }).formatToParts(value).reduce((acc, item) => ({ ...acc, [item.type]: item.value }), {});
-const dateKey = (value) => `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`;
-const shiftDate = (value, days) => { const result = new Date(`${value}T12:00:00Z`); result.setUTCDate(result.getUTCDate() + days); return dateKey(result); };
-const campusDay = (value) => new Date(`${value}T12:00:00Z`).getUTCDay() || 7;
-const nextOperatingDate = (value, operatingDays) => { let candidate = value; for (let index = 0; index < 8; index += 1) { if (operatingDays.includes(campusDay(candidate))) return candidate; candidate = shiftDate(candidate, 1); } return value; };
-const minutesFor = (time = '00:00:00') => { const [hours, minutes] = time.split(':').map(Number); return hours * 60 + minutes; };
-const getBookingWindowStatus = (mode, now, timeZone = DEFAULT_CAMPUS_TIMEZONE, selectedDate, policy = {}) => { const local = campusParts(now, safeTimeZone(timeZone)); const today = `${local.year}-${local.month}-${local.day}`; const currentMinutes = Number(local.hour) * 60 + Number(local.minute); const selected = selectedDate || today; const operatingDays = policy.operating_days || [1, 2, 3, 4, 5]; const open = mode === 'normal' ? minutesFor(policy.normal_submission_open_time || '09:00') : 9 * 60; const close = mode === 'normal' ? minutesFor(policy.normal_submission_close_time || '14:00') : 16 * 60; const requestedWindowDate = mode === 'normal' ? selected : shiftDate(selected, -1); const validTarget = operatingDays.includes(campusDay(selected)); const activeDate = mode === 'normal' ? nextOperatingDate(today, operatingDays) : requestedWindowDate; const isActiveDate = requestedWindowDate === today && validTarget; let status = 'CLOSED'; if (isActiveDate && currentMinutes < open) status = 'NOT OPEN'; if (isActiveDate && currentMinutes >= open && currentMinutes < close) status = 'OPEN'; let nextOpenDate = activeDate; if (status === 'CLOSED' || !isActiveDate) { nextOpenDate = mode === 'normal' ? nextOperatingDate(currentMinutes >= close && operatingDays.includes(campusDay(today)) ? shiftDate(today, 1) : today, operatingDays) : nextOperatingDate(shiftDate(today, 1), operatingDays); if (mode === 'priority' && selected !== shiftDate(nextOpenDate, 1)) nextOpenDate = shiftDate(selected, -1); } const transition = (status === 'NOT OPEN' || (status === 'CLOSED' && nextOpenDate >= today)) ? campusLocalToUtc(nextOpenDate, `${String(Math.floor(open / 60)).padStart(2, '0')}:${String(open % 60).padStart(2, '0')}`, safeTimeZone(timeZone)) : null; const countdownMs = transition && transition > now ? transition.getTime() - now.getTime() : null; const zoneLabel = safeTimeZone(timeZone) === 'Asia/Kolkata' ? 'IST' : safeTimeZone(timeZone); const openingLabel = nextOpenDate === today ? 'today' : new Intl.DateTimeFormat('en-US', { timeZone: safeTimeZone(timeZone), weekday: 'long' }).format(transition || now); const message = status === 'OPEN' ? `Closes at ${String(Math.floor(close / 60)).padStart(2, '0')}:${String(close % 60).padStart(2, '0')} ${zoneLabel}` : status === 'NOT OPEN' ? `Opens ${openingLabel} at ${String(Math.floor(open / 60)).padStart(2, '0')}:${String(open % 60).padStart(2, '0')} ${zoneLabel}` : mode === 'priority' ? 'Priority reservations are closed for this booking day.' : `Next opening ${openingLabel} at ${String(Math.floor(open / 60)).padStart(2, '0')}:${String(open % 60).padStart(2, '0')} ${zoneLabel}`; return { status, today, selected, isTargetDay: isActiveDate, countdownMs, message, zoneLabel, open, close, nextOpenDate }; };
+import { emptyAcademicData, fetchAllRows, loadAcademicData, loadOwnFacultyProfile, loadRoomsWithCategory, loadTimetableEntries, resetAcademicCache } from './services/academicService';
+
+// Role workspaces and administration screens are split into their own chunks so that, for
+// example, a student opening Overview does not download academic management, timetable import
+// or department administration code.
+const AcademicManagement = lazy(() => import('./components/AcademicManagement'));
+const AcademicTimetableView = lazy(() => import('./components/AcademicManagement').then((module) => ({ default: module.AcademicTimetableView })));
+const RoomClassificationPanel = lazy(() => import('./components/AcademicManagement').then((module) => ({ default: module.RoomClassificationPanel })));
+const TeacherWorkspace = lazy(() => import('./components/TeacherWorkspace'));
+const StudentWorkspace = lazy(() => import('./components/StudentWorkspace'));
+const HodWorkspace = lazy(() => import('./components/HodWorkspace'));
+const AdminOverview = lazy(() => import('./components/admin/AdminOverview'));
+const PeopleManagement = lazy(() => import('./components/people/PeopleManagement'));
 
 function App() {
   const { session, loading, signOut } = useAuth();
@@ -101,17 +98,36 @@ function App() {
     setTimetableLoading(false);
   }, []);
 
-  const loadData = useCallback(async () => {
+  // Reservations, approval requests, closures and priority allocations change on every booking
+  // action. Reference data (rooms, roles, policy, academic configuration) is reloaded only on a
+  // full refresh so that creating or cancelling a reservation does not re-download static data.
+  const refreshOperationalData = useCallback(async () => {
     setBookingsLoading(true);
-    const [roomsResult, bookingsResult, roleResult, requestsResult, closuresResult, allocationsResult, policyResult] = await Promise.all([
-      loadRoomsWithCategory(),
+    const [bookingsResult, requestsResult, closuresResult, allocationsResult] = await Promise.all([
       fetchAllRows(supabase.from('bookings').select('id,room_id,user_id,title,purpose,starts_at,ends_at,status,confirmation_code,checked_in_at,booking_type').order('starts_at', { ascending: true }).order('id')),
-      supabase.rpc('current_role'),
       fetchAllRows(supabase.from('booking_requests').select('id,user_id,room_id,title,purpose,category,starts_at,ends_at,status,decision_reason,created_at').order('created_at', { ascending: false }).order('id')),
       fetchAllRows(supabase.from('room_closures').select('id,room_id,reason,starts_at,ends_at').order('starts_at').order('id')),
       fetchAllRows(supabase.from('priority_allocations').select('id,room_id,title,starts_at,ends_at,release_at,claimed_booking_id,eligible_role').order('starts_at').order('id')),
-      supabase.from('booking_policies').select('timezone,operating_days,normal_submission_open_time,normal_submission_close_time,normal_horizon_days,eligible_roles').eq('id', true).single(),
     ]);
+    if (!bookingsResult.error) setBookings(bookingsResult.data || []);
+    setBookingsError(bookingsResult.error ? 'Reservation records could not be loaded. Please refresh and try again.' : '');
+    setRequestsError(requestsResult.error ? 'Your approval requests could not be loaded.' : '');
+    if (!requestsResult.error) setBookingRequests(requestsResult.data || []);
+    if (!closuresResult.error) setClosures(closuresResult.data || []);
+    setClosuresError(closuresResult.error ? 'Closure records could not be loaded.' : '');
+    if (!allocationsResult.error) setAllocations(allocationsResult.data || []);
+    setBookingsLoading(false);
+    return { bookingsResult, requestsResult, closuresResult, allocationsResult };
+  }, []);
+
+  const loadData = useCallback(async () => {
+    const [roomsResult, roleResult, policyResult, operational] = await Promise.all([
+      loadRoomsWithCategory(),
+      supabase.rpc('current_role'),
+      supabase.from('booking_policies').select('timezone,operating_days,normal_submission_open_time,normal_submission_close_time,normal_horizon_days,eligible_roles').eq('id', true).single(),
+      refreshOperationalData(),
+    ]);
+    const { bookingsResult, requestsResult, closuresResult, allocationsResult } = operational;
     const resolvedRole = roleResult.error ? null : roleResult.data;
     const managesPeople = resolvedRole === 'admin' || resolvedRole === 'hod';
     const academicResult = await loadAcademicData(managesPeople, session?.user?.id || null, managesPeople);
@@ -135,8 +151,7 @@ function App() {
     const activeYear = loadedAcademicData.years.find((year) => year.status === 'active') || loadedAcademicData.years[0];
     const activeTerm = loadedAcademicData.terms.find((item) => item.academic_year_id === activeYear?.id && item.status === 'active')
       || loadedAcademicData.terms.find((item) => item.academic_year_id === activeYear?.id);
-    const campusToday = campusParts(new Date(), safeTimeZone(policyResult.data?.timezone || DEFAULT_CAMPUS_TIMEZONE));
-    const initialDay = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(campusToday.weekday) + 1;
+    const initialDay = weekdayForDate(campusDate(new Date(), safeTimeZone(policyResult.data?.timezone || DEFAULT_CAMPUS_TIMEZONE)));
     if (academicResult.available && activeTerm) await queryTimetable(activeTerm.id, initialDay);
     else {
       setTimetableEntries([]);
@@ -153,19 +168,17 @@ function App() {
       setAvailabilityRooms(roomsResult.data || []);
       setRooms((roomsResult.data || []).filter((room) => room.is_active !== false && room.operational_status !== 'retired'));
     }
-    if (!bookingsResult.error) setBookings(bookingsResult.data || []);
-    setBookingsError(bookingsResult.error ? 'Reservation records could not be loaded. Please refresh and try again.' : '');
     setRoleVerified(!roleResult.error && Boolean(roleResult.data));
     if (!roleResult.error && roleResult.data) setRole(roleResult.data);
     setRoleResolved(true);
-    setRequestsError(requestsResult.error ? 'Your approval requests could not be loaded.' : '');
-    if (!requestsResult.error) setBookingRequests(requestsResult.data || []);
-    if (!closuresResult.error) setClosures(closuresResult.data || []);
-    setClosuresError(closuresResult.error ? 'Closure records could not be loaded.' : '');
-    if (!allocationsResult.error) setAllocations(allocationsResult.data || []);
     if (!policyResult.error && policyResult.data) setPolicy(policyResult.data);
-    setBookingsLoading(false);
-  }, [queryTimetable, session?.user?.id]);
+  }, [queryTimetable, refreshOperationalData, session?.user?.id]);
+
+  // Cached academic reads are scoped to one signed-in account; switching accounts or signing out
+  // must never reuse data fetched under the previous permissions.
+  useEffect(() => {
+    resetAcademicCache();
+  }, [session?.user?.id]);
 
   useEffect(() => {
     if (!session) return;
@@ -256,12 +269,12 @@ function App() {
     if (form.category === 'event' && role === 'admin' && bookingMode === 'priority') {
       const { data, error } = await supabase.rpc('reserve_booking', { p_room_id: roomId, p_title: form.title.trim(), p_purpose: form.purpose.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString(), p_booking_type: 'priority' });
       if (error || !data?.id) return setToast(error?.message === 'priority_unavailable' ? 'No eligible priority allocation covers that interval.' : error?.message === 'priority_not_eligible' ? 'Your role cannot claim priority inventory.' : 'Could not confirm the priority reservation.');
-      setBookings((current) => [...current, data]); setShowBooking(false); setToast(`Priority reservation confirmed · ${data.confirmation_code}`); returnAfterReservation(); await loadData(); return;
+      setBookings((current) => [...current, data]); setShowBooking(false); setToast(`Priority reservation confirmed · ${data.confirmation_code}`); returnAfterReservation(); await refreshOperationalData(); return;
     }
     if (form.category !== 'normal') {
       const { error } = await supabase.from('booking_requests').insert({ room_id: roomId, user_id: session.user.id, title: form.title.trim(), purpose: form.purpose.trim(), category: form.category, starts_at: start.toISOString(), ends_at: end.toISOString() });
       if (error) return setToast('Could not submit the approval request.');
-      setShowBooking(false); setToast('Request submitted for admin review.'); returnAfterReservation(); await loadData(); return;
+      setShowBooking(false); setToast('Request submitted for admin review.'); returnAfterReservation(); await refreshOperationalData(); return;
     }
     const collision = bookings.some((b) => b.room_id === roomId && ['confirmed', 'checked_in'].includes(b.status) && new Date(b.starts_at) < end && new Date(b.ends_at) > start);
     if (collision) return setToast('That room is already reserved for this window.');
@@ -272,21 +285,21 @@ function App() {
       return setToast(messages[error?.message] || 'Could not create the reservation.');
     }
     setBookings((current) => [...current, data].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)));
-    setShowBooking(false); setToast(`Reservation confirmed · ${data.confirmation_code}`); returnAfterReservation(); await loadData();
+    setShowBooking(false); setToast(`Reservation confirmed · ${data.confirmation_code}`); returnAfterReservation(); await refreshOperationalData();
   }
 
   async function cancelBooking(booking) {
     if (!window.confirm(`Cancel the reservation for ${booking.title}?`)) return;
     const { error } = await supabase.rpc('cancel_booking', { p_booking_id: booking.id });
     if (error) return setToast(error.message === 'booking_not_cancellable' ? 'This reservation can no longer be cancelled.' : 'Could not cancel this reservation.');
-    setBookings((current) => current.map((b) => b.id === booking.id ? { ...b, status: 'cancelled' } : b)); setToast('Reservation cancelled.'); await loadData();
+    setBookings((current) => current.map((b) => b.id === booking.id ? { ...b, status: 'cancelled' } : b)); setToast('Reservation cancelled.'); await refreshOperationalData();
   }
 
   async function checkIn(code) {
     if (!code.trim()) return setToast('Enter your confirmation code.');
     const { data, error } = await supabase.rpc('check_in_booking', { p_code: code.trim() });
     if (error) { const messages = { checkin_not_authorized: 'That code does not belong to your account.', already_checked_in: 'This reservation is already checked in.', booking_not_active: 'This reservation is no longer active.', checkin_outside_window: 'Check-in opens 15 minutes before your reservation and closes when it ends.' }; return setToast(messages[error.message] || 'Check-in could not be completed.'); }
-    setBookings((current) => current.map((b) => b.id === data.id ? data : b)); setToast(`Checked in successfully: ${data.confirmation_code}. This does not confirm physical occupancy.`); await loadData();
+    setBookings((current) => current.map((b) => b.id === data.id ? data : b)); setToast(`Checked in successfully: ${data.confirmation_code}. This does not confirm physical occupancy.`); await refreshOperationalData();
   }
 
   if (loading) return <LoadingScreen />;
@@ -420,14 +433,15 @@ function App() {
       onRetry={loadData}
       toast={toast}
     >
+      <Suspense fallback={<section className="page-content" role="status" aria-live="polite">Loading workspace…</section>}>
       {(currentPage === 'book' || currentPage === 'book-labs' || currentPage === 'book-halls') && canAccessPage(roleProfile, currentPage) && <BookingWorkspace rooms={roomsInCategory(categoryForBookingPage(currentPage))} academicData={academicData} academicSchema={academicSchema} bookings={activeBookings} timetableEntries={timetableEntries} closures={closures} allocations={allocations} role={role} policy={policy} mode={bookingMode} setMode={setBookingMode} preferredRoom={selectedRoom} initialCategory={categoryForBookingPage(currentPage)} initialDate={preferredBookingDate} initialSelection={bookingSelection} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} />}
       {currentPage === 'overview' && roleProfile.id === 'admin' && <AdminOverview academicData={academicData} academicSchema={academicSchema} rooms={rooms} bookings={bookings} requests={bookingRequests} onNavigate={monitorNavigate} />}
       {currentPage === 'overview' && roleProfile.id !== 'admin' && <Monitor rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
       {currentPage === 'plan' && canAccessPage(roleProfile, currentPage) && <PlanningWorkspace rooms={availabilityRooms} bookings={activeBookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} onReservationSearch={searchReservationAvailability} onReserve={openAvailabilityReservation} />}
 
       {['rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(currentPage) && canAccessPage(roleProfile, currentPage) && <CampusAvailability initialContext={searchContext} view={currentPage} rooms={availabilityRooms} entries={timetableEntries} bookings={activeBookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableLoading={timetableLoading} timetableSelection={timetableSelection} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={openAvailabilityReservation} onViewChange={(nextPage, context) => { if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); }} />}
-      {currentPage === 'bookings' && canAccessPage(roleProfile, currentPage) && <Reservations bookings={bookings} requests={bookingRequests} rooms={rooms} userId={session.user.id} loading={bookingsLoading} error={bookingsError} requestsError={requestsError} timeZone={safeTimeZone(policy.timezone)} onRefresh={loadData} onCancel={cancelBooking} onCheckIn={checkIn} />}
-      {currentPage === 'teacher' && canAccessPage(roleProfile, 'teacher') && <TeacherWorkspace session={session} identity={facultyIdentity} role={role} roleVerified={roleVerified} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} bookingRequests={bookingRequests} closures={closures} closuresError={closuresError} requestsError={requestsError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} policy={policy} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} mode={bookingMode} setMode={setBookingMode} safeTimeZone={safeTimeZone} getBookingWindowStatus={getBookingWindowStatus} section={currentTeacherSection} onSectionChange={changeTeacherSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} onCancel={cancelBooking} onCheckIn={checkIn} onRefresh={loadData} onBookingsRefresh={loadData} onNavigatePage={(nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); setPage(nextPage); }} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} />}
+      {currentPage === 'bookings' && canAccessPage(roleProfile, currentPage) && <Reservations bookings={bookings} requests={bookingRequests} rooms={rooms} userId={session.user.id} loading={bookingsLoading} error={bookingsError} requestsError={requestsError} timeZone={safeTimeZone(policy.timezone)} onRefresh={refreshOperationalData} onCancel={cancelBooking} onCheckIn={checkIn} />}
+      {currentPage === 'teacher' && canAccessPage(roleProfile, 'teacher') && <TeacherWorkspace session={session} identity={facultyIdentity} role={role} roleVerified={roleVerified} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} bookingRequests={bookingRequests} closures={closures} closuresError={closuresError} requestsError={requestsError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} policy={policy} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} mode={bookingMode} setMode={setBookingMode} safeTimeZone={safeTimeZone} getBookingWindowStatus={getBookingWindowStatus} section={currentTeacherSection} onSectionChange={changeTeacherSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} onCancel={cancelBooking} onCheckIn={checkIn} onRefresh={loadData} onBookingsRefresh={refreshOperationalData} onNavigatePage={(nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); setPage(nextPage); }} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} />}
       {currentPage === 'student' && studentAccess.allowed && <StudentWorkspace session={session} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={currentStudentSection} onSectionChange={changeStudentSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} onRefresh={loadData} />}
       {currentPage === 'hod' && canAccessPage(roleProfile, 'hod') && <HodWorkspace session={session} identity={hodIdentity} departmentScope={hodScope} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} closuresError={closuresError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={currentHodSection} onSectionChange={changeHodSection} onScheduleQuery={queryTimetable} onReservationSearch={searchReservationAvailability} onOpenTimetable={hodOpenTimetable} onNavigatePage={monitorNavigate} onRefresh={loadData} onToast={setToast} />}
       {currentPage === 'timetable' && canAccessPage(roleProfile, currentPage) && <AcademicTimetableView rooms={rooms} bookings={activeBookings} entries={timetableEntries} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} initialContext={timetableContext} onScheduleQuery={queryTimetable} />}
@@ -437,6 +451,7 @@ function App() {
       {currentPage === 'rooms-admin' && isAdmin && <><RoomManagement rooms={rooms} closures={closures} onRefresh={loadData} onToast={setToast} /><RoomClassificationPanel rooms={rooms} available={academicSchema.available} schemaError={academicSchema.error} onRefresh={loadData} /></>}
       {currentPage === 'users' && isAdmin && <PeopleManagement academicData={academicData} academicSchema={academicSchema} onToast={setToast} onRefresh={loadData} />}
       {showBooking && bookingSelection && selectedRoom && <FocusedBookingModal room={selectedRoom} selection={bookingSelection} onClose={() => setShowBooking(false)} onSubmit={createBooking} />}
+      </Suspense>
     </AppShell>
   );
 }

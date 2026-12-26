@@ -56,10 +56,10 @@ export const previewAcademicData = {
     { id: 'p6', term_id: 'term-current', period_number: 6, display_name: 'Period 6', starts_at: '15:00:00', ends_at: '16:00:00', is_active: true },
   ],
   subjects: [
-    { id: 'sub-cs201', code: 'CS201', name: 'Algorithms', department: 'Computing' },
-    { id: 'sub-ph110', code: 'PH110', name: 'Optics', department: 'Physical sciences' },
-    { id: 'sub-me305', code: 'ME305', name: 'Materials', department: 'Engineering' },
-    { id: 'sub-hs101', code: 'HS101', name: 'Academic writing', department: 'Humanities' },
+    { id: 'sub-cs201', code: 'CS201', name: 'Algorithms', department_id: 'dept-cs' },
+    { id: 'sub-ph110', code: 'PH110', name: 'Optics', department_id: 'dept-cs' },
+    { id: 'sub-me305', code: 'ME305', name: 'Materials', department_id: 'dept-cs' },
+    { id: 'sub-hs101', code: 'HS101', name: 'Academic writing', department_id: 'dept-cs' },
   ],
   sections: [
     { id: 'sec-a', term_id: 'term-current', code: 'CS-2A', name: 'A', subject_id: 'sub-cs201', strength: 48, year_of_study: 2, department_id: 'dept-cs', programme_id: 'prog-btech-cse', cohort_id: 'cohort-2026', is_active: true },
