@@ -64,3 +64,9 @@ test('preserves canonical period identifiers in the booking handoff when periods
   const handoff = planningHandoff(room, request.date, interval, { startPeriodNumber: 1, endPeriodNumber: 2 });
   expect(handoff).toEqual({ room, selection: { date: request.date, start: '09:00:00', end: '10:00:00', startPeriodNumber: 1, endPeriodNumber: 2 } });
 });
+
+test('overlapping academic terms require a matching choice for period times', () => {
+  const terms = [term, { ...term, id: 'other' }];
+  expect(validatePlan(request, terms, periods, 'UTC').errors.length).toBeGreaterThan(0);
+  expect(validatePlan({ ...request, termId: 't' }, terms, periods, 'UTC').errors).toEqual([]);
+});

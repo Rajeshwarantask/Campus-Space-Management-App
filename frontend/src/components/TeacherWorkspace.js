@@ -39,7 +39,7 @@ export default function TeacherWorkspace({
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   mode = 'normal', setMode, safeTimeZone, getBookingWindowStatus,
   section: controlledSection, onSectionChange,
-  onScheduleQuery, onReservationSearch, onReserve, onCancel, onCheckIn, onRefresh, onBookingsRefresh,
+  onScheduleQuery, onPlanningSearch, onReservationSearch, onReserve, onCancel, onCheckIn, onRefresh, onBookingsRefresh,
   onNavigatePage, onOpenSectionTimetable,
 }) {
   const userId = session?.user?.id || '';
@@ -358,7 +358,7 @@ export default function TeacherWorkspace({
           academicData={academicData}
           academicSchema={academicSchema}
           timeZone={timeZone}
-          onReservationSearch={onReservationSearch}
+          onReservationSearch={onPlanningSearch || onReservationSearch}
           onReserve={handoffToBooking}
         />
       </div>}

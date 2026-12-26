@@ -55,7 +55,8 @@ export function resourceAvailability({ room, start, end, entries, completeness, 
   const academic = academicAvailability({ identity: room?.id, kind: 'room', start, end, entries, completeness, termId, dataReady, dateInTerm, index });
   const roomClosures = index ? index.closuresFor(room?.id) : (closures || []).filter((item) => item.room_id === room?.id);
   const matchingClosures = roomClosures.filter((item) => startsAt && endsAt && intervalOverlaps(startsAt, endsAt, item.starts_at, item.ends_at));
-  const operational = room && (room.is_active === false || (room.operational_status && room.operational_status !== 'available') || matchingClosures.length)
+  const snapshot = !reservationError && reservationResult?.availability_status;
+  const operational = room && (snapshot === 'closed' || room.is_active === false || (room.operational_status && room.operational_status !== 'available') || matchingClosures.length)
     ? { status: 'operationally_unavailable', closures: matchingClosures, reason: matchingClosures.length ? 'A closure overlaps this interval.' : 'The room is operationally unavailable.' }
     : !room || room.is_active == null || !room.operational_status
       ? { status: 'unknown', closures: [], reason: 'Room operational status is not available.' }
@@ -63,7 +64,9 @@ export function resourceAvailability({ room, start, end, entries, completeness, 
   const roomReservations = index ? index.reservationsFor(room?.id) : (reservations || []).filter((item) => item.room_id === room?.id);
   const conflicts = roomReservations.filter((item) => isActiveReservation(item) && startsAt && endsAt && intervalOverlaps(startsAt, endsAt, item.starts_at, item.ends_at));
   let reservation = { status: 'unknown', conflicts, reason: 'Reservation availability is not established.' };
-  if (conflicts.length) reservation = { status: 'occupied', conflicts, reason: 'An active reservation overlaps this interval.' };
+  if (snapshot === 'occupied') reservation = { status: 'occupied', conflicts, reason: 'A scheduled class or confirmed reservation overlaps this interval.' };
+  else if (snapshot === 'protected') reservation = { status: 'protected', conflicts, reason: 'Protected priority allocation.' };
+  else if (conflicts.length) reservation = { status: 'occupied', conflicts, reason: 'An active reservation overlaps this interval.' };
   else if (!reservationError && reservationResult?.availability_status === 'available') reservation = { status: 'free', conflicts, reason: 'The reservation search found no blocking restriction.' };
   else if (!reservationError && reservationResult) reservation = { status: 'unknown', conflicts, reason: reservationResult.reason || 'Reservation search did not establish availability.', result: reservationResult };
   else if (!reservationError && reservationsComplete) reservation = { status: 'free', conflicts, reason: 'No active reservation overlaps this interval.' };
