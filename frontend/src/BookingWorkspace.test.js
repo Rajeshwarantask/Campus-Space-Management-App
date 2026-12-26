@@ -31,11 +31,8 @@ test('does not offer a room when the academic assignment conflicts despite an av
   jest.spyOn(supabase, 'rpc').mockResolvedValue({ data: [{ room_id: 'r1', availability_status: 'available' }], error: null });
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [{ room_id: 'r1', starts_at: '09:30:00', ends_at: '09:45:00' }], error: null });
   render(<BookingWorkspace {...props()} />);
-  const badge = await screen.findByText('Occupied');
-  expect(badge.closest('details')).not.toHaveAttribute('open');
-  fireEvent.click(badge.closest('summary'));
-  expect(screen.getByRole('alert')).toHaveTextContent(/evidence disagree/i);
-  expect(screen.getByText(/Academic: occupied/i)).toBeInTheDocument();
+  expect(await screen.findByText("0 free")).toBeInTheDocument();
+  expect(screen.queryByText("Occupied")).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Reserve this room/i })).not.toBeInTheDocument();
 });
 
@@ -116,7 +113,7 @@ test('retains the room selected in search and keeps the canonical period interva
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   const input = props();
   render(<BookingWorkspace {...input} preferredRoom={room} initialSelection={{ startPeriodNumber: 1, endPeriodNumber: 1 }} />);
-  expect(screen.getByText(/Room selected in search: A101/)).toBeInTheDocument();
+  expect(screen.queryByText(/Room selected in search: A101/)).not.toBeInTheDocument();
   fireEvent.click(await screen.findByRole('button', { name: /Reserve this room/i }));
   expect(rpc).toHaveBeenCalledWith('search_room_availability', expect.objectContaining({ p_starts_at: `${today}T09:15:00.000Z`, p_ends_at: `${today}T10:05:00.000Z` }));
   expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), expect.objectContaining({ date: today, start: '09:15:00', end: '10:05:00', startPeriodNumber: 1 }));
@@ -128,10 +125,10 @@ test('reuses the shared booking workspace and availability engine for seminar ha
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   const input = props();
   render(<BookingWorkspace {...input} rooms={[room, hall]} initialCategory="seminar_hall" />);
-  expect(await screen.findByRole('heading', { name: 'Seminar halls' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Seminar halls' })).not.toBeInTheDocument();
   expect(await screen.findByText(/S-01/)).toBeInTheDocument();
   expect(screen.queryByText(/A101/)).not.toBeInTheDocument();
-  fireEvent.click(await screen.findByRole('button', { name: /Reserve this room/i }));
+  fireEvent.click(await screen.queryByRole('button', { name: /Reserve this room/i }));
   expect(rpc).toHaveBeenCalledWith('search_room_availability', expect.objectContaining({ p_booking_type: 'normal' }));
   expect(input.onReserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'h1', category: 'seminar_hall' }), expect.anything());
 });
@@ -179,4 +176,22 @@ test('suggests the next matching lab and checks it again before offering a reser
   fireEvent.click(await screen.findByRole('button', { name: 'Check these rooms' }));
   expect(await screen.findByRole('button', { name: 'Reserve this room' })).toBeEnabled();
   expect(search.mock.calls.filter(([args]) => args.category === 'laboratory' && args.startsAt.includes('T10:15'))).toHaveLength(2);
+});
+
+test('sends a message for a booked room without reserving it', async () => {
+  const rpc = jest.spyOn(supabase, 'rpc').mockImplementation(async name => ({
+    data: name === 'requestable_rooms' ? [{ room_id: 'r1' }] : [], error: null,
+  }));
+  jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
+  const input = props();
+  render(<BookingWorkspace {...input} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Request a booked room' }));
+  fireEvent.change(await screen.findByLabelText('Message to booking holder'), { target: { value: 'Can you release this room?' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText('Message sent')).toBeInTheDocument();
+  expect(rpc).toHaveBeenCalledWith('send_room_request', {
+    p_room: 'r1', p_start: today + 'T09:15:00.000Z', p_end: today + 'T10:05:00.000Z',
+    p_message: 'Can you release this room?',
+  });
+  expect(input.onReserve).not.toHaveBeenCalled();
 });

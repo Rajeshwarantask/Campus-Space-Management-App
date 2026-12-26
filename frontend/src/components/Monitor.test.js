@@ -23,12 +23,11 @@ test('does not display fabricated reservation totals on failure', () => {
   expect(screen.queryByText('Records in window')).not.toBeInTheDocument();
 });
 
-test('offers a custom interval and uses the exact selected boundaries inside Analytics', () => {
+test("analytics uses the daily dashboard without redundant navigation or filters", () => {
   render(<Monitor {...props} analytics />);
-  fireEvent.change(screen.getByLabelText('Time range'), { target: { value: 'custom' } });
-  fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '08:15' } });
-  fireEvent.change(screen.getByLabelText('End time'), { target: { value: '09:45' } });
-  expect(screen.getByText(/08:15–09:45/)).toBeInTheDocument();
+  expect(screen.queryByText("Filters")).not.toBeInTheDocument();
+  expect(screen.queryByText("Campus overview")).not.toBeInTheDocument();
+  expect(screen.queryByText(/00:00–24:00/)).not.toBeInTheDocument();
 });
 
 test('reservation status filter limits reservation metrics without changing room scope', () => {

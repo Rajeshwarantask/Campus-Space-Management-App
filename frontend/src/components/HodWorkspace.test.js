@@ -286,9 +286,8 @@ test('rooms and laboratories distinguish shared inventory, ownership and departm
   expect(screen.getByText('1 room used by department assignments')).toBeInTheDocument();
   const labCard = screen.getByRole('heading', { name: 'L201 · Science Lab' }).closest('article');
   expect(within(labCard).getByText('Used by department academic assignments')).toBeInTheDocument();
-  expect(within(labCard).getByText(/Academic:/)).toBeInTheDocument();
-  expect(within(labCard).getByText(/Operational:/)).toBeInTheDocument();
-  expect(within(labCard).getByText(/Reservation:/)).toBeInTheDocument();
+  expect(labCard.querySelector(".hod-state")).toHaveTextContent(/Free|Occupied|Unknown|unavailable/);
+  expect(within(labCard).queryByText(/Academic:/)).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'A102 · Other Room' })).toBeInTheDocument();
 });
 
