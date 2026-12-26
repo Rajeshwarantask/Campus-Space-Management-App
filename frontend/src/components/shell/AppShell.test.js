@@ -51,7 +51,7 @@ test('view tabs sit in the top bar and report the selected view', () => {
 test('search sub-views keep Search highlighted', () => {
   renderShell({ page: 'labs' });
   expect(screen.getByRole('button', { name: /Search/ })).toHaveAttribute('aria-current', 'page');
-  expect(screen.getByRole('heading', { level: 1, name: 'Search' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Laboratories' })).toBeInTheDocument();
   expect(screen.getByText('Campus workspace')).toBeInTheDocument();
 });
 
@@ -143,4 +143,13 @@ test('personal tools are grouped inside the sidebar navigation', () => {
   const nav = screen.getByRole('navigation', { name: 'Workspace' });
   const personal = within(nav).getByRole('group', { name: 'Personal' });
   expect(within(personal).getAllByRole('button').map(button => button.textContent)).toEqual(['Notes', 'Reminders', 'Profile']);
+});
+
+test('desktop sidebar toggles while preserving navigation names', () => {
+  renderShell();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+  expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('title', 'Search');
+  fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+  expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute('aria-expanded', 'true');
 });

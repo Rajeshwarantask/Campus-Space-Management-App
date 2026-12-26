@@ -122,6 +122,8 @@ test('narrows real room metadata with category, building, floor, capacity and eq
   props.onReservationSearch = jest.fn(async () => ({ data: props.rooms.map((room) => ({ room_id: room.id, availability_status: 'available' })) }));
   render(<CampusAvailability {...props} />);
   expect(await screen.findByText(/A101 · Room 101/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Category')).not.toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'unclassified' } });
   expect(await screen.findByText(/U001 · Unclassified space/)).toBeInTheDocument();
   expect(screen.queryByText(/A101 · Room 101/)).not.toBeInTheDocument();
@@ -145,7 +147,7 @@ test('queries the newly selected term and day and never reuses stale availabilit
   props.timetableSelection = { termId: 'term-1', dayOfWeek: currentDay };
   props.onScheduleQuery = jest.fn();
   const { rerender } = render(<CampusAvailability {...props} />);
-  fireEvent.change(screen.getByLabelText('Academic year'), { target: { value: 'year-2' } });
+  fireEvent.change(screen.getByLabelText('Term'), { target: { value: 'term-2' } });
   expect(props.onScheduleQuery).toHaveBeenCalledWith('term-2', currentDay);
   rerender(<CampusAvailability {...props} timetableSelection={{ termId: 'term-2', dayOfWeek: currentDay }} />);
   expect(await screen.findByText('Unknown', { selector: '.booking-state' })).toBeInTheDocument();

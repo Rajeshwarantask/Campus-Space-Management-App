@@ -27,6 +27,7 @@ export function AppShell({
   children,
 }) {
   const [navOpen, setNavOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const sidebarRef = useRef(null);
   const meta = pageMeta(page);
   const activeId = activeNav || navItemForPage(page);
@@ -48,7 +49,7 @@ export function AppShell({
   const drawerProps = navOpen ? { role: 'dialog', 'aria-modal': 'true', onKeyDown: trapKeyDown } : {};
 
   return (
-    <div className={navOpen ? 'app-shell nav-open' : 'app-shell'}>
+    <div className={['app-shell', navOpen && 'nav-open', collapsed && 'sidebar-compact'].filter(Boolean).join(' ')}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
@@ -61,6 +62,9 @@ export function AppShell({
             <Sparkle size={18} strokeWidth={1.75} />
           </span>
           <span className="brand-word">northstar</span>
+          <IconButton className="sidebar-toggle" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed} aria-controls="app-navigation" icon={<Menu />}
+            onClick={() => setCollapsed(value => !value)} />
           <IconButton className="shell-brand-close" label="Close navigation" icon={<X />} onClick={closeNav} />
         </div>
 
@@ -80,6 +84,7 @@ export function AppShell({
                       <button
                         type="button"
                         className="shell-link"
+                        title={item.label}
                         aria-current={active ? 'page' : undefined}
                         onClick={() => navigate(item.id)}
                       >
@@ -105,7 +110,7 @@ export function AppShell({
                 ['reminder', 'Reminders', Bell],
                 ['profile', 'Profile', UserRound],
               ].map(([id, label, Icon]) => <li key={id}>
-                <button type="button" className="shell-link" aria-haspopup="dialog" onClick={() => { closeNav(); setTool(id); }}>
+                <button type="button" className="shell-link" title={label} aria-haspopup="dialog" onClick={() => { closeNav(); setTool(id); }}>
                   <Icon className="icon shell-link-icon" size={18} strokeWidth={1.75} aria-hidden="true" />
                   <span className="shell-link-label">{label}</span>
                 </button>
@@ -137,7 +142,7 @@ export function AppShell({
             aria-controls="app-navigation"
             onClick={() => setNavOpen((open) => !open)}
           />
-          <PageHeader eyebrow={meta.group} title={['book', 'book-labs', 'book-halls', 'bookings', 'analytics'].includes(activeTab)
+          <PageHeader eyebrow={meta.group} title={['book', 'book-labs', 'book-halls', 'bookings', 'analytics', 'rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(activeTab)
             ? tabs.find(tab => tab.id === activeTab)?.label || meta.title : meta.title} />
 
           {tabs.length > 1 ? (
