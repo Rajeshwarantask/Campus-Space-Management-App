@@ -89,7 +89,7 @@ test('App gives verified faculty the Faculty navigation and opens the teaching w
   expect(screen.queryByRole('button', { name: /Users & permissions/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
   const labels = Array.from(primary.querySelectorAll('.shell-link')).map((button) => button.textContent.replace(/\d+$/, ''));
-  expect(labels).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']);
+  expect(labels).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Room messages']);
   const subjects = await screen.findAllByText('Integration Test Class');
   expect(subjects.length).toBeGreaterThan(0);
   expect(screen.getAllByText('Dr. John Peter').length).toBeGreaterThan(0);
