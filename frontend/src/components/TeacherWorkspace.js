@@ -118,7 +118,8 @@ export default function TeacherWorkspace({
       : profileState.status === 'restricted' ? 'restricted'
         : profileState.status === 'unavailable' ? 'unavailable' : 'loading';
   const staffIdentifier = resolvedIdentity.staffIdentifier ?? profileState.record?.staff_identifier ?? null;
-  const department = resolvedIdentity.department ?? profileState.record?.department ?? null;
+  const recordDepartment = (academicData.departments || []).find((item) => item && item.id === profileState.record?.department_id);
+  const department = resolvedIdentity.department ?? recordDepartment?.name ?? null;
 
   const [findState, setFindState] = useState({ view: 'rooms', context: null, nonce: 0 });
   const openFind = useCallback((context, view = 'rooms') => {

@@ -1,4 +1,4 @@
-import { academicAvailability, resourceAvailability } from './availability';
+import { academicAvailability, createAvailabilityIndex, resourceAvailability } from './availability';
 import { filterSearchRooms, resolveSearchInterval } from './resourceSearch';
 import { resolvePeriodRange } from './roomAvailability';
 import { isBookableResourceCategory } from './resourceCategories';
@@ -22,7 +22,8 @@ export function validatePlan(request, terms, periods, timeZone) {
 }
 
 export function evaluatePlan({ request, term, interval, rooms, entries, completeness, reservations, closures, reservationRows, reservationError = false, dataReady = true }) {
-  const participant = (kind, identity) => identity ? academicAvailability({ kind, identity, start: interval.start, end: interval.end, entries, completeness, termId: term.id, dataReady }) : null;
+  const index = createAvailabilityIndex({ entries, reservations, closures });
+  const participant = (kind, identity) => identity ? academicAvailability({ kind, identity, start: interval.start, end: interval.end, entries, completeness, termId: term.id, dataReady, index }) : null;
   const faculty = participant('faculty', request.facultyId);
   const section = participant('section', request.sectionId);
   const participantsReady = [faculty, section].every((item) => !item || item.status === 'free');
@@ -35,7 +36,7 @@ export function evaluatePlan({ request, term, interval, rooms, entries, complete
       if (request.equipment && !(room.equipment || []).includes(request.equipment)) reasons.push('Required equipment is not listed.');
     }
     if (request.building && room.building !== request.building) reasons.push('Outside the preferred building.');
-    const availability = resourceAvailability({ room, start: interval.start, end: interval.end, entries, completeness, termId: term.id, dataReady, reservationResult: byRoom.get(room.id), reservationError, reservations, closures, startsAt: interval.startsAt, endsAt: interval.endsAt });
+    const availability = resourceAvailability({ room, start: interval.start, end: interval.end, entries, completeness, termId: term.id, dataReady, reservationResult: byRoom.get(room.id), reservationError, reservations, closures, startsAt: interval.startsAt, endsAt: interval.endsAt, index });
     return { room, availability, reasons, suitable: reasons.length === 0 && availability.suitable && participantsReady };
   });
   const suitable = rows.filter((row) => row.suitable);

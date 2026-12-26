@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Button, Dialog, Field, PageHead } from '../ui';
+import useIncrementalList from '../ui/useIncrementalList';
 import {
   accountStatusTone,
   buildPeopleDirectory,
@@ -116,6 +117,8 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
   }), [directory.students, studentQuery, studentDept, studentProgramme, studentYear, studentSection]);
 
   const visibleFaculty = useMemo(() => filterFaculty(directory.faculty, { query: facultyQuery, departmentId: facultyDept }), [directory.faculty, facultyQuery, facultyDept]);
+  const studentList = useIncrementalList(visibleStudents, `${studentQuery}|${studentDept}|${studentProgramme}|${studentYear}|${studentSection}`);
+  const facultyList = useIncrementalList(visibleFaculty, `${facultyQuery}|${facultyDept}`);
 
   const provisionProgrammes = programmesForDepartment(programmes, studentForm.departmentId);
   const provisionSections = useMemo(() => sectionsForProgramme(sections, studentForm.programmeId)
@@ -286,7 +289,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           {directory.students.length > 0 && visibleStudents.length === 0 && <p className="people-empty">No students match the current filters.</p>}
 
           <div className="people-table" role="table" aria-label="Students">
-            {visibleStudents.map((student) => (
+            {studentList.visible.map((student) => (
               <div className="people-row" role="row" key={student.id}>
                 <div className="people-cell people-cell-main">
                   <strong>{student.name}</strong>
@@ -309,6 +312,12 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               </div>
             ))}
           </div>
+          {studentList.hasMore && (
+            <div className="people-more">
+              <span>Showing {studentList.visible.length} of {studentList.total} students</span>
+              <Button type="button" variant="secondary" onClick={studentList.showMore}>Show more students</Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -329,7 +338,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           {directory.faculty.length === 0 && <p className="people-empty">No faculty profiles are recorded or visible to this account.</p>}
 
           <div className="people-table" role="table" aria-label="Faculty">
-            {visibleFaculty.map((person) => (
+            {facultyList.visible.map((person) => (
               <div className="people-row" role="row" key={person.id}>
                 <div className="people-cell people-cell-main">
                   <strong>{person.name}</strong>
@@ -352,6 +361,12 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               </div>
             ))}
           </div>
+          {facultyList.hasMore && (
+            <div className="people-more">
+              <span>Showing {facultyList.visible.length} of {facultyList.total} faculty</span>
+              <Button type="button" variant="secondary" onClick={facultyList.showMore}>Show more faculty</Button>
+            </div>
+          )}
         </div>
       )}
 

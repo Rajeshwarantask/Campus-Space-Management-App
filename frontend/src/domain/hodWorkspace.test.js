@@ -99,7 +99,7 @@ describe('HOD identity, scope and access', () => {
     expect(emptyScope.relationships.sections.status).toBe('unavailable');
     expect(emptyScope.relationships.rooms.status).toBe('unavailable');
     expect(emptyScope.relationships.reservations.status).toBe('restricted');
-    expect(emptyScope.relationships.faculty.reason).toMatch(/free text/i);
+    expect(emptyScope.relationships.faculty.reason).toMatch(/free-text/i);
 
     const fullScope = scoped({ facultyIds: ['f2', 'f1', 'f1'], sectionIds: ['s1'], roomIds: ['r1'], reservations: true });
     expect(fullScope.members.facultyIds).toEqual(['f1', 'f2']);
