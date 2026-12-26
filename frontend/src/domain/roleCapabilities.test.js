@@ -9,9 +9,9 @@ import {
 
 test('the four institutional roles receive distinct primary destinations', () => {
   expect(ROLE_IDS).toMatchObject({ ADMIN: 'admin', HOD: 'hod', FACULTY: 'faculty', STUDENT: 'student', RESTRICTED: 'restricted' });
-  expect(resolveRoleProfile({ role: 'admin', roleVerified: true }).destinations).toEqual(['overview', 'book', 'search', 'timetable', 'plan', 'manage']);
-  expect(resolveRoleProfile({ role: 'hod', roleVerified: true }).destinations).toEqual(['overview', 'book', 'search', 'timetable', 'plan', 'department']);
-  expect(resolveRoleProfile({ role: 'faculty', roleVerified: true }).destinations).toEqual(['overview', 'book', 'search', 'timetable', 'plan']);
+  expect(resolveRoleProfile({ role: 'admin', roleVerified: true }).destinations).toEqual(['overview', 'book', 'search', 'timetable', 'manage']);
+  expect(resolveRoleProfile({ role: 'hod', roleVerified: true }).destinations).toEqual(['overview', 'book', 'search', 'timetable', 'department']);
+  expect(resolveRoleProfile({ role: 'faculty', roleVerified: true }).destinations).toEqual(['overview', 'book', 'search', 'timetable']);
   expect(resolveRoleProfile({ role: 'student', roleVerified: true }).destinations).toEqual(['overview', 'search', 'timetable']);
 });
 
@@ -78,12 +78,12 @@ test('primary destinations resolve into existing role-aware surfaces', () => {
   const faculty = resolveRoleProfile({ role: 'faculty', roleVerified: true });
   expect(destinationTarget(faculty, 'overview')).toMatchObject({ page: 'teacher', section: 'overview' });
   expect(destinationTarget(faculty, 'book')).toMatchObject({ page: 'teacher', section: 'book' });
-  expect(destinationTarget(faculty, 'plan')).toMatchObject({ page: 'teacher', section: 'planning' });
+  expect(destinationTarget(faculty, 'plan')).toBeNull();
 
   const hod = resolveRoleProfile({ role: 'hod', roleVerified: true });
   expect(destinationTarget(hod, 'overview')).toMatchObject({ page: 'hod', section: 'overview' });
   expect(destinationTarget(hod, 'department')).toMatchObject({ page: 'hod', section: 'faculty' });
-  expect(destinationTarget(hod, 'plan')).toMatchObject({ page: 'hod', section: 'planning' });
+  expect(destinationTarget(hod, 'plan')).toBeNull();
 
   const admin = resolveRoleProfile({ role: 'admin', roleVerified: true });
   expect(destinationTarget(admin, 'manage')).toMatchObject({ page: 'academic' });
@@ -117,7 +117,7 @@ test('workspace areas highlight the matching primary destination', () => {
   expect(activeDestination(faculty, 'teacher', 'overview')).toBe('overview');
   expect(activeDestination(faculty, 'teacher', 'book')).toBe('book');
   expect(activeDestination(faculty, 'teacher', 'find')).toBe('search');
-  expect(activeDestination(faculty, 'teacher', 'planning')).toBe('plan');
+  expect(canAccessPage(faculty, 'plan')).toBe(false);
   expect(activeDestination(faculty, 'teacher', 'reservations')).toBe('book');
 
   const student = resolveRoleProfile({ role: 'student', roleVerified: true });

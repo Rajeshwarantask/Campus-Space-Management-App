@@ -178,7 +178,6 @@ per headline, never in body copy.
 | **Overview** | Campus overview · Analytics |
 | **Book** | Classrooms · Laboratories · My reservations |
 | **Search** | Explore · Classrooms · Laboratories · Faculty · Sections |
-| **Plan** | — |
 | **Timetable** | — |
 | **Manage** (administrators only) | Academics · Resources · People · Permissions |
 | **Role workspaces** (only when verified) | Teacher Workspace · Student Workspace · HOD Workspace |
@@ -241,8 +240,6 @@ The workhorse rule: **operational areas do not animate on load**; only page entr
   building and equipment inside Filters. Results appear directly below.
 - **Search** — compact `PageHead` per view (Explore, Classrooms, Laboratories, Faculty, Sections)
   with lookup/discovery pills, then the filter panel and evidence-based results.
-- **Plan** — compact `PageHead` ("Find options", date chip, advisory note), then Requirements,
-  Preferences, Faculty, Section sections and the results.
 - **Timetable** — compact `PageHead` ("Weekly timetable", term chip, completeness badge); the grid,
   period column and occupied cells are the composition.
 - **Manage** — compact `PageHead` per tab ("Academics", "Resources", "People", "Permissions"),
@@ -305,7 +302,6 @@ Verified with `documentElement.scrollWidth - clientWidth === 0` at 1440, 1180, 8
 | `frontend/src/components/Monitor.js` | Overview/Analytics compact header, stat strip, disclosures, bento |
 | `frontend/src/components/CampusAvailability.js` | Search discovery header and evidence views |
 | `frontend/src/components/BookingWorkspace.js` | Book compact header, window badge, filter disclosure, injectable search |
-| `frontend/src/components/PlanningWorkspace.js` | Plan compact header, sectioned requirements form and advisory |
 | `frontend/src/components/ui/*` | Shared primitives and focus-trap hook |
 | `frontend/public/images/auth-tower.webp` | The single remaining illustration (sign-in panel) |
 | `frontend/src/preview/*` | Development-only visual review harness (fixtures + shell), excluded from production builds |

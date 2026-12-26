@@ -108,7 +108,6 @@ test('renders the HOD Workspace shell with department identity, clock and all ei
     'Academic Sections',
     'Rooms and Laboratories',
     'Reservations',
-    'Academic Planning',
     'Institution Overview',
   ]);
   expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1');
@@ -137,8 +136,6 @@ test('closes the workspace for accounts without an authoritative HOD assignment'
   expect(screen.queryByRole('heading', { name: 'Computer Science' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Search campus resources' }));
   expect(input.onNavigatePage).toHaveBeenCalledWith('rooms');
-  fireEvent.click(screen.getByRole('button', { name: 'Open planning' }));
-  expect(input.onNavigatePage).toHaveBeenCalledWith('plan');
   fireEvent.click(screen.getByRole('button', { name: 'Refresh account data' }));
   expect(input.onRefresh).toHaveBeenCalled();
 });
@@ -318,25 +315,6 @@ test('department reservations stay restricted and point to personal reservations
   expect(input.onNavigatePage).toHaveBeenCalledWith('bookings');
   fireEvent.click(screen.getByRole('button', { name: 'Open rooms and laboratories →' }));
   expect(await screen.findByRole('heading', { name: 'Department resource intelligence.' })).toBeInTheDocument();
-});
-
-test('academic planning reuses the shared planning engine as advisory-only with no booking handoff', async () => {
-  renderWorkspace();
-  await screen.findByRole('heading', { name: 'Computer Science at a glance.' });
-  fireEvent.click(screen.getByRole('tab', { name: 'Academic Planning' }));
-
-  expect(await screen.findByRole('heading', { name: 'Plan department activities.' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Requirements' })).toBeInTheDocument();
-  expect(screen.getByText(/Planning is advisory/i)).toBeInTheDocument();
-  expect(screen.getByText(/never reserves a room, changes a timetable or grants booking privileges/i)).toBeInTheDocument();
-
-  fireEvent.change(screen.getByLabelText('Start period'), { target: { value: '1' } });
-  fireEvent.change(screen.getByLabelText('End period'), { target: { value: '1' } });
-  fireEvent.click(screen.getByRole('button', { name: /Find options/i }));
-
-  expect(await screen.findByRole('heading', { name: 'Suitable options' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Continue with/i })).not.toBeInTheDocument();
 });
 
 test('institution overview reuses the existing Monitor in a read-only context', async () => {

@@ -5,12 +5,12 @@ const labels = (groups) => groups.flatMap((group) => group.items.map((item) => i
 test('primary navigation is derived per institutional role instead of one shared list', () => {
   const admin = buildNavigation({ role: 'admin', roleVerified: true });
   expect(admin.map((group) => group.label)).toEqual(['Workspace']);
-  expect(labels(admin)).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Manage']);
+  expect(labels(admin)).toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Manage']);
 
   expect(labels(buildNavigation({ role: 'hod', roleVerified: true })))
-    .toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan', 'Department']);
+    .toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Department']);
   expect(labels(buildNavigation({ role: 'faculty', roleVerified: true })))
-    .toEqual(['Overview', 'Book', 'Search', 'Timetable', 'Plan']);
+    .toEqual(['Overview', 'Book', 'Search', 'Timetable']);
   expect(labels(buildNavigation({ role: 'student', roleVerified: true })))
     .toEqual(['Overview', 'Search', 'Timetable']);
 });
@@ -46,7 +46,6 @@ test('every former top-level page resolves to its destination and view tab', () 
     ['halls', 'search'],
     ['faculty', 'search'],
     ['students', 'search'],
-    ['plan', 'plan'],
     ['timetable', 'timetable'],
     ['academic', 'manage'],
     ['rooms-admin', 'manage'],
@@ -73,7 +72,7 @@ test('view tabs follow the destination and include seminar halls', () => {
   expect(tabsForPage('halls').map((tab) => tab.label)).toEqual(['Explore', 'Classrooms', 'Laboratories', 'Seminar halls', 'Faculty', 'Sections']);
   expect(tabsForPage('academic').map((tab) => tab.label)).toEqual(['Academics', 'Resources', 'People', 'Permissions']);
   expect(tabsForPage('admin').map((tab) => tab.label)).toEqual(['Academics', 'Resources', 'People', 'Permissions']);
-  expect(tabsForPage('plan')).toEqual([]);
+  expect(tabsForPage('plan')).toEqual(tabsForPage('overview'));
   expect(tabsForPage('timetable')).toEqual([]);
 });
 
@@ -89,9 +88,9 @@ test('HOD Department is offered only to the HOD role and never to other roles', 
 
 test('booking is removed from navigation when the verified role cannot book', () => {
   expect(labels(buildNavigation({ role: 'faculty', roleVerified: true, bookingAllowed: false })))
-    .toEqual(['Overview', 'Search', 'Timetable', 'Plan']);
+    .toEqual(['Overview', 'Search', 'Timetable']);
   expect(labels(buildNavigation({ role: 'hod', roleVerified: true, bookingAllowed: false })))
-    .toEqual(['Overview', 'Search', 'Timetable', 'Plan', 'Department']);
+    .toEqual(['Overview', 'Search', 'Timetable', 'Department']);
   expect(labels(buildNavigation({ role: 'student', roleVerified: true, bookingAllowed: false })))
     .toEqual(['Overview', 'Search', 'Timetable']);
 });

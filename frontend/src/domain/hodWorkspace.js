@@ -23,7 +23,6 @@ export const HOD_AREAS = [
   ['sections', 'Academic Sections'],
   ['rooms', 'Rooms and Laboratories'],
   ['reservations', 'Reservations'],
-  ['planning', 'Academic Planning'],
   ['institution', 'Institution Overview'],
 ];
 

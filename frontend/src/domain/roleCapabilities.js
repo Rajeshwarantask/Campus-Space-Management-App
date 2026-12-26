@@ -25,7 +25,6 @@ export const CAPABILITIES = Object.freeze({
   'book.reserve': { label: 'Reserve shared resources', status: 'implemented' },
   'search.discover': { label: 'Search resources and faculty', status: 'implemented' },
   'timetable.read': { label: 'Read timetables', status: 'implemented' },
-  'plan.assess': { label: 'Assess resource options', status: 'implemented' },
   'department.view': { label: 'Department workspace', status: 'implemented' },
   'manage.institution': { label: 'Institution administration', status: 'implemented' },
   'notes.personal': { label: 'Personal notes and reminders', status: 'implemented' },
@@ -36,7 +35,6 @@ export const DESTINATIONS = Object.freeze({
   book: { id: 'book', label: 'Book', status: 'implemented' },
   search: { id: 'search', label: 'Search', status: 'implemented' },
   timetable: { id: 'timetable', label: 'Timetable', status: 'implemented' },
-  plan: { id: 'plan', label: 'Plan', status: 'implemented' },
   department: { id: 'department', label: 'Department', status: 'implemented' },
   manage: { id: 'manage', label: 'Manage', status: 'implemented' },
   notes: { id: 'notes', label: 'Notes', status: 'planned' },
@@ -45,18 +43,18 @@ export const DESTINATIONS = Object.freeze({
 export const ROLE_DEFINITIONS = Object.freeze({
   admin: {
     label: 'Institution Administrator',
-    capabilities: ['overview.institution', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess', 'manage.institution', 'notes.personal'],
-    destinations: ['overview', 'book', 'search', 'timetable', 'plan', 'manage', 'notes'],
+    capabilities: ['overview.institution', 'book.reserve', 'search.discover', 'timetable.read', 'manage.institution', 'notes.personal'],
+    destinations: ['overview', 'book', 'search', 'timetable', 'manage', 'notes'],
   },
   hod: {
     label: 'Head of Department',
-    capabilities: ['overview.department', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess', 'department.view', 'notes.personal'],
-    destinations: ['overview', 'book', 'search', 'timetable', 'plan', 'department', 'notes'],
+    capabilities: ['overview.department', 'book.reserve', 'search.discover', 'timetable.read', 'department.view', 'notes.personal'],
+    destinations: ['overview', 'book', 'search', 'timetable', 'department', 'notes'],
   },
   faculty: {
     label: 'Faculty',
-    capabilities: ['overview.faculty', 'book.reserve', 'search.discover', 'timetable.read', 'plan.assess', 'notes.personal'],
-    destinations: ['overview', 'book', 'search', 'timetable', 'plan', 'notes'],
+    capabilities: ['overview.faculty', 'book.reserve', 'search.discover', 'timetable.read', 'notes.personal'],
+    destinations: ['overview', 'book', 'search', 'timetable', 'notes'],
   },
   student: {
     label: 'Student',
@@ -81,7 +79,6 @@ const DESTINATION_REQUIREMENT = Object.freeze({
   book: 'book.reserve',
   search: 'search.discover',
   timetable: 'timetable.read',
-  plan: 'plan.assess',
   department: 'department.view',
   manage: 'manage.institution',
   notes: 'notes.personal',
@@ -90,7 +87,7 @@ const DESTINATION_REQUIREMENT = Object.freeze({
 /*
  * Every destination resolves to an existing, implemented surface. Role workspaces keep their
  * own internal tabs, so primary destinations lead into the role-appropriate area instead of
- * duplicating pages. Shared surfaces (Book, Search, Timetable, Plan, Manage) stay shared.
+ * duplicating pages. Shared surfaces (Book, Search, Timetable, Manage) stay shared.
  */
 const ROLE_TARGETS = Object.freeze({
   admin: {
@@ -98,7 +95,6 @@ const ROLE_TARGETS = Object.freeze({
     book: { page: 'book' },
     search: { page: 'rooms' },
     timetable: { page: 'timetable' },
-    plan: { page: 'plan' },
     manage: { page: 'academic' },
   },
   hod: {
@@ -106,7 +102,6 @@ const ROLE_TARGETS = Object.freeze({
     book: { page: 'book' },
     search: { page: 'rooms' },
     timetable: { page: 'timetable' },
-    plan: { page: 'hod', section: 'planning' },
     department: { page: 'hod', section: 'faculty' },
   },
   faculty: {
@@ -114,7 +109,6 @@ const ROLE_TARGETS = Object.freeze({
     book: { page: 'teacher', section: 'book' },
     search: { page: 'teacher', section: 'find' },
     timetable: { page: 'teacher', section: 'timetable' },
-    plan: { page: 'teacher', section: 'planning' },
   },
   student: {
     overview: { page: 'student', section: 'overview' },
@@ -188,7 +182,6 @@ const PAGE_DESTINATIONS = Object.freeze({
   halls: 'search',
   faculty: 'search',
   students: 'search',
-  plan: 'plan',
   timetable: 'timetable',
   academic: 'manage',
   'rooms-admin': 'manage',
@@ -198,8 +191,8 @@ const PAGE_DESTINATIONS = Object.freeze({
 
 const WORKSPACE_DESTINATIONS = Object.freeze({
   student: { overview: 'overview', timetable: 'timetable', find: 'search', sections: 'search' },
-  teacher: { overview: 'overview', timetable: 'timetable', find: 'search', book: 'book', reservations: 'book', planning: 'plan', sections: 'search' },
-  hod: { overview: 'overview', monitor: 'department', faculty: 'department', students: 'department', sections: 'department', rooms: 'department', reservations: 'department', planning: 'plan', institution: 'overview' },
+  teacher: { overview: 'overview', timetable: 'timetable', find: 'search', book: 'book', reservations: 'book', sections: 'search' },
+  hod: { overview: 'overview', monitor: 'department', faculty: 'department', students: 'department', sections: 'department', rooms: 'department', reservations: 'department', institution: 'overview' },
 });
 
 // Internal workspace pages belong to exactly one institutional role.

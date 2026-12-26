@@ -3,7 +3,6 @@ import {
   Building2,
   CalendarDays,
   CalendarPlus,
-  CalendarRange,
   Compass,
   DoorOpen,
   FlaskConical,
@@ -23,7 +22,7 @@ export const ROLE_LABELS = {
 };
 
 /*
- * The shared destinations (Overview, Book, Search, Plan, Timetable) plus the role-specific ones
+ * The shared destinations (Overview, Book, Search, Timetable) plus the role-specific ones
  * (Department for HOD, Manage for the Administrator) are declared here so the shell tabs and
  * sidebar highlight never drift apart.
  */
@@ -58,7 +57,6 @@ const LABEL_BY_ID = {
   overview: 'Overview',
   book: 'Book',
   search: 'Search',
-  plan: 'Plan',
   timetable: 'Timetable',
   department: 'Department',
   manage: 'Manage',
@@ -98,7 +96,6 @@ export const PAGE_META = {
   halls: { title: 'Search', group: 'Campus workspace' },
   faculty: { title: 'Search', group: 'Campus workspace' },
   students: { title: 'Search', group: 'Campus workspace' },
-  plan: { title: 'Plan', group: 'Campus workspace' },
   timetable: { title: 'Timetable', group: 'Campus workspace' },
   manage: { title: 'Manage', group: 'Campus workspace' },
   academic: { title: 'Manage', group: 'Campus workspace' },
@@ -123,7 +120,6 @@ const NAV_BY_PAGE = {
   ...Object.fromEntries(BOOK_VIEWS.map((id) => [id, 'book'])),
   ...Object.fromEntries(SEARCH_VIEWS.map((id) => [id, 'search'])),
   ...Object.fromEntries(MANAGE_VIEWS.map((id) => [id, 'manage'])),
-  plan: 'plan',
   timetable: 'timetable',
   teacher: 'teacher',
   student: 'student',
@@ -135,7 +131,6 @@ const DESTINATION_ICONS = {
   book: CalendarPlus,
   search: Search,
   timetable: CalendarDays,
-  plan: CalendarRange,
   department: Building2,
   manage: Settings2,
 };
