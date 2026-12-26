@@ -13,10 +13,10 @@ export default function PlanningWorkspace({ rooms, bookings, closures, academicD
   const timetableCache = useRef(new Map());
   useEffect(() => () => { requestId.current += 1; }, []);
   useEffect(() => { requestId.current += 1; timetableCache.current.clear(); setState({}); }, [rooms, bookings, closures, academicData, academicSchema, timeZone]);
-  const update = (name, value) => { requestId.current += 1; setState({}); setForm((current) => ({ ...current, [name]: value, ...(name === 'date' ? { startPeriod: '', endPeriod: '', sectionId: '' } : {}) })); };
+  const update = (name, value) => { requestId.current += 1; setState({}); setForm((current) => ({ ...current, [name]: value, ...(['date', 'termId'].includes(name) ? { startPeriod: '', endPeriod: '', sectionId: '' } : {}) })); };
   const terms = academicData.terms || [];
   const termsForDate = terms.filter((item) => form.date >= item.starts_on && form.date <= item.ends_on);
-  const term = termsForDate.length === 1 ? termsForDate[0] : null;
+  const term = termsForDate.length === 1 ? termsForDate[0] : termsForDate.find(item => item.id === form.termId);
   const periods = (academicData.periods || []).filter((item) => item.term_id === term?.id && item.is_active).slice().sort((a, b) => Number(a.period_number) - Number(b.period_number));
   const buildings = [...new Set(rooms.map((room) => room.building).filter(Boolean))].sort();
   const equipmentOptions = [...new Set(rooms.flatMap((room) => Array.isArray(room.equipment) ? room.equipment : []))].sort();
@@ -49,7 +49,7 @@ export default function PlanningWorkspace({ rooms, bookings, closures, academicD
   // The handoff is offered only when the host workspace provides a booking continuation.
   // Read-only hosts (for example the HOD Workspace) use planning as an advisory-only tool.
   const canHandoff = typeof onReserve === 'function';
-  const continueToBooking = (room, date, interval, periodRange) => { if (!canHandoff) return; const handoff = planningHandoff(room, date, interval, periodRange); onReserve(handoff.room, handoff.selection); };
+  const continueToBooking = (room, date, interval, periodRange) => { if (!canHandoff) return; const handoff = planningHandoff(room, date, interval, periodRange); onReserve(handoff.room, { ...handoff.selection, termId: term.id }); };
   return <section className="page-content planning-workspace">
     <PageHead
       title="Find options"
@@ -61,6 +61,10 @@ export default function PlanningWorkspace({ rooms, bookings, closures, academicD
         <h3>Requirements</h3>
         <div className="planning-fields">
           <label>Date<input type="date" required value={form.date} onChange={(e) => update('date', e.target.value)} /></label>
+          {termsForDate.length > 1 && <label>Academic term<select required value={term?.id || ''} onChange={e => update('termId', e.target.value)}>
+            <option value="">Choose term for period times</option>
+            {termsForDate.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>}
           <label>Time selection<select value={form.timeMode} onChange={(e) => update('timeMode', e.target.value)}><option value="period">Academic period range</option><option value="custom">Custom interval</option></select></label>
           {form.timeMode === 'period' ? <><label>Start period<select required value={form.startPeriod} onChange={(e) => update('startPeriod', e.target.value)}><option value="">Choose start</option>{periods.map((period) => <option key={period.id} value={period.period_number}>{period.display_name} · {String(period.starts_at || '').slice(0, 5)}–{String(period.ends_at || '').slice(0, 5)}</option>)}</select></label><label>End period<select required value={form.endPeriod} onChange={(e) => update('endPeriod', e.target.value)}><option value="">Choose end</option>{periods.map((period) => <option key={period.id} value={period.period_number}>{period.display_name} · {String(period.starts_at || '').slice(0, 5)}–{String(period.ends_at || '').slice(0, 5)}</option>)}</select></label></> : <><label>Start time<input type="time" step="1" required value={form.start} onChange={(e) => update('start', e.target.value)} /></label><label>End time<input type="time" step="1" required value={form.end} onChange={(e) => update('end', e.target.value)} /></label></>}
           <label>Number of rooms<input type="number" min="1" max="50" required value={form.count} onChange={(e) => update('count', e.target.value)} /></label>

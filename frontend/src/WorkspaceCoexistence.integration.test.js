@@ -124,7 +124,9 @@ test('students receive the Student primary navigation with no booking, planning 
   expect(primaryNav().queryByRole('button', { name: 'Plan' })).not.toBeInTheDocument();
   expect(primaryNav().queryByRole('button', { name: 'Manage' })).not.toBeInTheDocument();
   expect(primaryNav().queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
-  expect(primaryNav().queryByRole('button', { name: 'Notes' })).not.toBeInTheDocument();
+  for (const name of ['Notes', 'Reminders', 'Profile']) {
+    expect(primaryNav().getByRole('button', { name })).toBeEnabled();
+  }
 
   expect((await screen.findAllByText('Student record not linked')).length).toBeGreaterThan(0);
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'My Timetable', 'Find Resources', 'Section Information']);

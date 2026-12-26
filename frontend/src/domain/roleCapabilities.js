@@ -7,8 +7,7 @@
  * email, display name or client state. Unverified, suspended or unassigned accounts receive no
  * destinations or capabilities.
  *
- * Destinations with a planned capability (Notes) are documented here but never rendered until the
- * feature exists — no placeholder pages or buttons are produced.
+ * Personal tools use account dialogs. There is no standalone Notes page.
  */
 export const ROLE_IDS = Object.freeze({
   ADMIN: 'admin',
@@ -29,7 +28,7 @@ export const CAPABILITIES = Object.freeze({
   'plan.assess': { label: 'Assess resource options', status: 'implemented' },
   'department.view': { label: 'Department workspace', status: 'implemented' },
   'manage.institution': { label: 'Institution administration', status: 'implemented' },
-  'notes.personal': { label: 'Personal notes and reminders', status: 'planned' },
+  'notes.personal': { label: 'Personal notes and reminders', status: 'implemented' },
 });
 
 export const DESTINATIONS = Object.freeze({

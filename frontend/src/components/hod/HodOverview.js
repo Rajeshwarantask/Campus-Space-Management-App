@@ -11,7 +11,7 @@ function Unavailable({ reason }) {
   </div>;
 }
 
-export default function HodOverview({
+export default function HodOverview({ weeklyReports,
   scope, term, yearName, now, timeZone, today,
   entries = [], entriesStatus = 'idle', entriesError = '',
   academicData = {}, rooms = [], bookings = [], closures = [],
@@ -140,11 +140,13 @@ export default function HodOverview({
           </div>
           <button type="button" className="hod-link" onClick={() => onOpenArea('reservations')}>Open reservations →</button>
         </div>
+        {weeklyReports ? <p>View scheduled meetings and events booked by department staff, including room and purpose.</p> : <>
         <div className="hod-unavailable" role="status">
           <strong>Restricted</strong>
           <p>{overview.reservations.reason}</p>
         </div>
         <p className="hod-note">Current and upcoming department reservations, pending requests and operational conflicts are not shown because no authorized department-scoped source exists. Your own reservations remain available in My bookings.</p>
+        </>}
       </section>
 
       <section className="hod-card" aria-labelledby="hod-completeness-heading">
@@ -170,7 +172,7 @@ export default function HodOverview({
       <h3 id="hod-relationships-heading">Relationships behind these numbers</h3>
       <p className="hod-muted">Each summary above depends on an authoritative relationship. Where a relationship is unavailable, the summary shows an unavailable state instead of an institution-wide substitute.</p>
       <ul className="hod-relationship-list">
-        {overview.relationships.map((item) => {
+        {overview.relationships.filter(item => !weeklyReports || item.key !== "reservations").map((item) => {
           const available = item.status === 'available';
           return <li key={item.key}>
             <div className="hod-relationship-head">
