@@ -136,3 +136,11 @@ test('surfaces a data warning with a retry action and announces toasts politely'
   expect(status).toHaveAttribute('aria-live', 'polite');
   expect(status).toHaveTextContent('Reservation cancelled.');
 });
+
+test('personal tools are grouped inside the sidebar navigation', () => {
+  renderShell({ account: { ...account, id: 'member' } });
+  expect(screen.queryByText('Campus operations')).toBeNull();
+  const nav = screen.getByRole('navigation', { name: 'Workspace' });
+  const personal = within(nav).getByRole('group', { name: 'Personal' });
+  expect(within(personal).getAllByRole('button').map(button => button.textContent)).toEqual(['Notes', 'Reminders', 'Profile']);
+});

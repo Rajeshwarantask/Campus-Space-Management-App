@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { CalendarDays, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { Bell, CalendarDays, NotebookPen, UserRound, LogOut, Menu, Sparkle, X } from 'lucide-react';
 import PersonalTools from '../PersonalTools';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
@@ -64,14 +64,6 @@ export function AppShell({
           <IconButton className="shell-brand-close" label="Close navigation" icon={<X />} onClick={closeNav} />
         </div>
 
-        <div className="shell-context">
-          <span className="shell-context-dot" aria-hidden="true" />
-          <div className="shell-context-id">
-            <strong>Campus operations</strong>
-            <span>{roleLabel(account.role)}</span>
-          </div>
-        </div>
-
         <nav className="shell-nav" aria-label="Workspace">
           {navigation.map((group) => (
             <div className="shell-group" key={group.id} role="group" aria-labelledby={`nav-group-${group.id}`}>
@@ -105,18 +97,30 @@ export function AppShell({
               </ul>
             </div>
           ))}
+          {account.id && <div className="shell-group" role="group" aria-label="Personal">
+            <p className="shell-group-label">Personal</p>
+            <ul className="shell-list">
+              {[
+                ['note', 'Notes', NotebookPen],
+                ['reminder', 'Reminders', Bell],
+                ['profile', 'Profile', UserRound],
+              ].map(([id, label, Icon]) => <li key={id}>
+                <button type="button" className="shell-link" aria-haspopup="dialog" onClick={() => { closeNav(); setTool(id); }}>
+                  <Icon className="icon shell-link-icon" size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="shell-link-label">{label}</span>
+                </button>
+              </li>)}
+            </ul>
+          </div>}
         </nav>
 
         <div className="shell-footer">
-          {account.id && <div className="personal-links">
-            {Object.entries({ note: 'Notes', reminder: 'Reminders', profile: 'Profile' }).map(([id, label]) =>
-              <button key={id} type="button" className="text-button" onClick={() => { closeNav(); setTool(id); }}>{label}</button>)}
-          </div>}
           <div className="shell-account">
             <Avatar name={account.name} />
             <div className="shell-account-id">
-              <strong>{account.name}</strong>
-              <span>{account.identifier || account.email}</span>
+              <strong title={account.name}>{account.name}</strong>
+              {account.name !== roleLabel(account.role) && <span className="sr-only">{roleLabel(account.role)}</span>}
+              <span title={account.email}>{account.identifier || account.email}</span>
             </div>
             <IconButton className="shell-signout" label="Sign out" icon={<LogOut />} onClick={onSignOut} />
           </div>
