@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { TriangleAlert, ChevronDown, SlidersHorizontal, Search } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, Search } from 'lucide-react';
 import './BookingWorkspace.css';
 import { supabase } from '../lib/supabase';
 import { bookingInterval, bookingWindow, campusDate, dateInBookingWindow, nextOperatingDate, shiftCampusDate, weekdayForDate } from '../domain/bookingWindow';
 import { campusLocalToUtc } from '../domain/roomAvailability';
 import { createAvailabilityIndex, resourceAvailability } from '../domain/availability';
 import { loadTimetableEntries } from '../services/academicService';
-import { PageHead } from './ui';
+import { RoomRequests } from './RoomRequests';
 import { shortTime } from './shared/format';
-import { RESOURCE_CATEGORIES, isBookableResourceCategory, roomCategoryPlural } from '../domain/resourceCategories';
+import { RESOURCE_CATEGORIES, isBookableResourceCategory } from '../domain/resourceCategories';
 
 export default function BookingWorkspace({ rooms, academicData, academicSchema, bookings = [], closures = [], role, policy, preferredRoom, initialCategory, initialDate, initialSelection, onReserve, safeTimeZone, searchAvailability, loadSchedule }) {
   const timeZone = safeTimeZone(policy.timezone);
@@ -151,15 +151,9 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
       {period.display_name || `Period ${period.period_number}`} · {shortTime(period.starts_at)}–{shortTime(period.ends_at)}
     </option>);
   const rows = selectedResult?.rows;
-  const freeCount = rows?.filter(row => row.result.suitable).length;
+  const free = rows?.filter(row => row.result.suitable);
   return <section className="page-content booking-page">
-    <PageHead title={roomCategoryPlural(category)} actions={
-      <button type="button" className="secondary-button booking-toggle" aria-expanded={filtersOpen}
-        aria-controls="room-filters" onClick={() => setFiltersOpen(open => !open)}>
-        <SlidersHorizontal size={16} aria-hidden="true" /> Filters{filterCount > 0 && ' (' + filterCount + ')'}
-        <ChevronDown size={15} aria-hidden="true" />
-      </button>
-    } />
+
     <form className="booking-search" onSubmit={event => { event.preventDefault(); setRetry(value => value + 1); }}>
       <div className="booking-times">
         {!initialCategory && <label>Room type<select value={category} onChange={event => setCategory(event.target.value)}>
@@ -186,6 +180,12 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
             {periodOptions.slice(startIndex + 1)}
           </select>
         </label>
+      <button type="button" className="secondary-button booking-toggle" aria-expanded={filtersOpen}
+        aria-controls="room-filters" onClick={() => setFiltersOpen(open => !open)}>
+        <SlidersHorizontal size={16} aria-hidden="true" /> Filters{filterCount > 0 && ' (' + filterCount + ')'}
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+
         <button className="primary-button" type="submit"><Search size={16} aria-hidden="true" />Find rooms</button>
       </div>
       <div id="room-filters" hidden={!filtersOpen}>
@@ -206,7 +206,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
         </div>
       </div>
     </form>
-    {preferredRoom && <p className="booking-notice">Room selected in search: {preferredRoom.code} · {preferredRoom.name}.</p>}
+
     {!eligibleDate && <p role="alert">Choose a booking date from {window.first} to {window.last}.</p>}
     {eligibleDate && !operatingDate && <p role="alert">Reservations are only accepted on campus operating days. Choose another date, such as {nextOperatingDate(date, operatingDays)}.</p>}
     {eligibleDate && operatingDate && !authorized && <p role="alert">Your account is not permitted to submit reservations.</p>}
@@ -228,43 +228,25 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
       }}>Check these rooms</button>
     </div>}
     {rows && (rows.length === 0 ? <p role="status">No resources match these filters.</p> : <>
-      <div className="booking-summary" role="status">
-        <strong>{rows.length} {rows.length === 1 ? 'room' : 'rooms'}</strong>
-        <span>{freeCount} free</span>
-      </div>
-      <div className="booking-results" role="region" aria-label="Room results" tabIndex={0} key={searchKey}>
-        {rows.map(({ room, result }) => <RoomResult key={room.id} room={room} result={result}
+      <RoomRequests key={searchKey} rows={rows} count={free.length} interval={interval} />
+      {free.length > 0 && <div className="booking-results" role="region" aria-label="Room results" tabIndex={0} key={searchKey}>
+        {free.map(({ room }) => <RoomResult key={room.id} room={room}
           onReserve={() => onReserve(room, selection)} />)}
-      </div>
+      </div>}
     </>)}
   </section>;
 }
 
-function RoomResult({ room, result, onReserve }) {
-  const status = result.suitable ? 'Free' : result.status === 'occupied' ? 'Occupied'
-    : result.status === 'operationally_unavailable' || result.reservation.status === 'protected' ? 'Unavailable' : 'Unknown';
+function RoomResult({ room, onReserve }) {
   const info = [room.building, room.floor != null && 'Floor ' + room.floor,
     room.capacity != null && room.capacity + ' seats'].filter(Boolean);
   return <article className="booking-result">
     <div className="booking-space">
       <strong>{room.code} · {room.name}</strong>
-      <p>{info.join(' · ')}</p>
-      {room.equipment?.length > 0 && <small>{room.equipment.join(' · ')}</small>}
+      <p>{info.concat(room.equipment || []).join(' · ')}</p>
     </div>
-    <details className="booking-evidence">
-      <summary title="Show availability details">
-        <span className="booking-state" data-status={status}>{status}</span>
-        {result.contradictions.length > 0 && <TriangleAlert size={15} className="booking-conflict" aria-label="Conflicting availability data" />}
-        <ChevronDown size={15} aria-hidden="true" />
-      </summary>
-      <div>
-        {result.contradictions.length > 0 && <span className="booking-conflict" role="alert">Availability evidence disagree: {result.contradictions.join(' ')}</span>}
-        <p>Academic: {result.academic.status} · {result.academic.reason}</p>
-        <p>Operational: {result.operational.status} · {result.operational.reason}</p>
-        <p>Reservation: {result.reservation.status} · {result.reservation.reason}</p>
-      </div>
-    </details>
-    {result.suitable && <button type="button" className="primary-button booking-reserve" onClick={onReserve}>Reserve this room</button>}
+    <span className="booking-state" data-status="Free">Free</span>
+    <button type="button" className="primary-button booking-reserve" onClick={onReserve}>Reserve this room</button>
 
   </article>;
 }

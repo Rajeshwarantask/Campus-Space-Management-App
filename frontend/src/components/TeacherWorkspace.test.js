@@ -238,7 +238,7 @@ test('timetable rooms open Find Resources with the selected room, date and canon
   fireEvent.click(within(daily).getByRole('button', { name: 'A101 · Lecture Hall' }));
   expect(first.input.onScheduleQuery).toHaveBeenCalledWith('t1', 1);
   expect(await screen.findByRole('heading', { name: 'Explore' })).toBeInTheDocument();
-  await screen.findByText(/Academic availability: occupied/i);
+  await screen.findByText('Occupied', { selector: '.booking-state' });
   expect(screen.getByLabelText('Room').value).toBe('r1');
   first.unmount();
 
@@ -262,14 +262,14 @@ test('find resources reuses shared search evidence and hands off the selected ro
   const { input } = renderWorkspace({ section: 'find' });
   const continueButtons = await screen.findAllByRole('button', { name: 'Continue to booking' });
   expect(continueButtons).toHaveLength(1);
-  expect(screen.getByText(/Academic availability: occupied/i)).toBeInTheDocument();
+  expect(screen.getByText('Occupied', { selector: '.booking-state' })).toBeInTheDocument();
   expect(input.onReservationSearch).toHaveBeenCalled();
   fireEvent.click(continueButtons[0]);
   expect(input.onReserve).not.toHaveBeenCalled();
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Laboratories' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Room type')).toHaveValue('laboratory');
   expect(screen.getByText(/Faculty status does not grant booking permission/i)).toBeInTheDocument();
-  expect(screen.getByText(/Room selected in search: L201 · Science Lab/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Room selected in search/i)).not.toBeInTheDocument();
   const reserveButton = await screen.findByRole('button', { name: 'Reserve this room' });
   expect(supabase.rpc.mock.calls.every(([name]) => name === 'search_room_availability')).toBe(true);
   fireEvent.click(reserveButton);
@@ -288,7 +288,7 @@ test('book resources stays unavailable when booking eligibility cannot be verifi
   expect(screen.queryByRole('button', { name: 'Reserve this room' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Inspect availability in Find Resources' }));
   expect(screen.getByRole('heading', { name: 'Explore' })).toBeInTheDocument();
-  await screen.findByText(/Academic availability: occupied/i);
+  await screen.findByText('Occupied', { selector: '.booking-state' });
   expect(input.onReserve).not.toHaveBeenCalled();
 });
 
@@ -302,7 +302,7 @@ test('blocked accounts cannot access booking submission while faculty identity s
 test('eligible roles render the shared booking workspace inside the teacher experience', async () => {
   renderWorkspace({ section: 'book' });
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
-  expect(await screen.findByRole('heading', { name: 'Classrooms' })).toBeInTheDocument();
+  expect(await screen.findByLabelText('Room type')).toHaveValue('classroom');
   expect(await screen.findByRole('button', { name: 'Reserve this room' })).toBeInTheDocument();
 });
 
@@ -331,7 +331,7 @@ test('academic planning reuses the shared plan workspace and hands off canonical
   expect(supabase.rpc.mock.calls.some(([name]) => name === 'reserve_booking')).toBe(false);
   fireEvent.click(continueButton);
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
-  expect(screen.getByText(/Room selected in search: A101 · Lecture Hall/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Room selected in search/i)).not.toBeInTheDocument();
   const reserveButton = await screen.findByRole('button', { name: 'Reserve this room' });
   expect(input.onReserve).not.toHaveBeenCalled();
   fireEvent.click(reserveButton);
