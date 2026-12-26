@@ -1,4 +1,4 @@
-import { resourceAvailability } from './availability';
+import { createAvailabilityIndex, resourceAvailability } from './availability';
 import { isActiveReservation, intervalOverlaps } from './timetable';
 import { timeRangesOverlap } from './roomAvailability';
 
@@ -6,7 +6,8 @@ export function monitorSnapshot({ rooms = [], entries = [], bookings = [], closu
   const ids = new Set(rooms.map((room) => room.id));
   const scopedEntries = academicReady && dateInTerm && start && end
     ? entries.filter((entry) => entry.is_active !== false && ids.has(entry.room_id) && timeRangesOverlap(start, end, entry.starts_at, entry.ends_at)) : null;
-  const roomSignals = rooms.map((room) => ({ room, ...resourceAvailability({ room, start, end, entries, completeness, termId, dataReady: academicReady, dateInTerm, closures: closuresReady ? closures : [], startsAt, endsAt }) }));
+  const index = createAvailabilityIndex({ entries, closures: closuresReady ? closures : [] });
+  const roomSignals = rooms.map((room) => ({ room, ...resourceAvailability({ room, start, end, entries, completeness, termId, dataReady: academicReady, dateInTerm, closures: closuresReady ? closures : [], startsAt, endsAt, index }) }));
   const selectedBookings = bookingsReady && startsAt && endsAt ? bookings.filter((booking) => ids.has(booking.room_id) && (reservationStatus === 'all' || booking.status === reservationStatus) && intervalOverlaps(startsAt, endsAt, booking.starts_at, booking.ends_at)) : null;
   const visibleClosures = closuresReady && startsAt && endsAt ? closures.filter((closure) => ids.has(closure.room_id) && intervalOverlaps(startsAt, endsAt, closure.starts_at, closure.ends_at)) : null;
   const unique = (items, key) => new Set(items.map((item) => item[key]).filter(Boolean)).size;

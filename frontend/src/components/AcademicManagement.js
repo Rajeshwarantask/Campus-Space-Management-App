@@ -3,7 +3,11 @@ import { supabase } from '../lib/supabase';
 import TimetableImport from './TimetableImport';
 import AcademicStructurePanel from './AcademicStructurePanel';
 import { explainAcademicError, validateDateRange, validatePeriod, validateSection, validateSubject, validateTimetableEntry } from '../domain/academic';
+import { weekdayForDate } from '../domain/bookingWindow';
+import { isCompleteTimetableScope } from '../domain/timetable';
+import { invalidateTimetableCache } from '../services/academicService';
 import { PageHead } from './ui';
+import { shortTime } from './shared/format';
 import useTermTimetable from '../hooks/useTermTimetable';
 import './AcademicManagement.css';
 import './AcademicTimetableWeek.css';
@@ -27,16 +31,8 @@ const emptySubject = { code: '', name: '', department_id: '', is_active: true };
 const emptyFaculty = { id: '', display_name: '', staff_identifier: '', department_id: '' };
 const emptyPeriod = { period_number: '', display_name: '', starts_at: '', ends_at: '', is_active: true };
 
-function isCompleteStatus(status) {
-  return status === 'complete' || status === 'published';
-}
-
 function statusLabel(status) {
   return String(status || 'not_configured').replaceAll('_', ' ');
-}
-
-function shortTime(value) {
-  return String(value || '').slice(0, 5);
 }
 
 function AcademicManagement({ available, schemaMissing = false, schemaError, academicData = {}, rooms = [], entries = [], onRefresh, onToast }) {
@@ -122,6 +118,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     setSaving(false);
     if (updateError) return setError(explainAcademicError(updateError));
     onToast(`${label} ${isActive ? 'deactivated' : 'reactivated'}.`);
+    if (table === 'academic_periods') invalidateTimetableCache(termId);
     onRefresh();
   }
 
@@ -174,6 +171,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     setSaving(false);
     if (deleteError) return setError(explainAcademicError(deleteError));
     onToast('Scheduled class removed.');
+    invalidateTimetableCache(entry.term_id);
     await onRefresh();
   }
 
@@ -193,6 +191,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     setSaving(false);
     if (result.error) return setError(explainAcademicError(result.error));
     onToast('Timetable completeness status saved.');
+    invalidateTimetableCache(targetTermId);
     await onRefresh();
   }
 
@@ -221,7 +220,10 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
       academic_period_id: period.id,
       is_active: true,
     };
-    await saveRecord('timetable_entries', entryEdit, values, entryEdit ? 'Scheduled class updated.' : 'Scheduled class added.', resetEntry);
+    await saveRecord('timetable_entries', entryEdit, values, entryEdit ? 'Scheduled class updated.' : 'Scheduled class added.', resetEntry, async () => {
+      invalidateTimetableCache(submission.term_id);
+      await onRefresh();
+    });
   }
 
   if (!available) {
@@ -408,8 +410,7 @@ function EmptyRecords({ text }) {
 const TIMETABLE_TIME_ZONE = 'Asia/Kolkata';
 const isoDateKey = (value) => new Intl.DateTimeFormat('en-CA', { timeZone: TIMETABLE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
 const shiftIsoDate = (key, days) => { const date = new Date(`${key}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
-const weekdayOfIsoDate = (key) => new Date(`${key}T12:00:00Z`).getUTCDay() || 7;
-const mondayOfIsoDate = (key) => shiftIsoDate(key, 1 - weekdayOfIsoDate(key));
+const mondayOfIsoDate = (key) => shiftIsoDate(key, 1 - weekdayForDate(key));
 const formatIsoDate = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
 function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSchema = {}, initialContext = null }) {
@@ -437,7 +438,7 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
   const scopeStatus = sectionId
     ? completeness.find((item) => item.term_id === termId && item.scope_type === 'section' && item.section_id === sectionId)?.status
     : completeness.find((item) => item.term_id === termId && item.scope_type === 'institution')?.status;
-  const isComplete = isCompleteStatus(scopeStatus);
+  const isComplete = isCompleteTimetableScope(scopeStatus);
   const visibleBookings = bookings.filter((booking) => ['confirmed', 'checked_in'].includes(booking.status)).slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
 
   const weekDates = weekdays.map(([day]) => shiftIsoDate(weekStart, day - 1));

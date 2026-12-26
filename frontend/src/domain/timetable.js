@@ -1,5 +1,11 @@
 export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
 
+export const COMPLETE_TIMETABLE_STATUSES = ['complete', 'published'];
+
+export function isCompleteTimetableScope(status) {
+  return COMPLETE_TIMETABLE_STATUSES.includes(status);
+}
+
 export const DEFAULT_PERIODS = Array.from({ length: 8 }, (_, index) => ({
   index: index + 1,
   label: `Period ${index + 1}`,
@@ -98,7 +104,7 @@ export function entryOverlapsPeriod(entry, period) {
 
 export function deriveAcademicStatus(assignments, completenessStatus) {
   if (assignments.length) return 'occupied';
-  return ['complete', 'published'].includes(completenessStatus) ? 'available' : 'unknown';
+  return isCompleteTimetableScope(completenessStatus) ? 'available' : 'unknown';
 }
 
 export function derivePeriodAvailability(periods, entries, { scopeStatus, matches = () => true } = {}) {

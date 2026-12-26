@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { campusDate } from '../domain/bookingWindow';
 import { reservationLifecycle } from '../domain/teacherWorkspace';
 import { PageHead } from './ui';
+import useIncrementalList from './ui/useIncrementalList';
 import './Reservations.css';
 
 const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
@@ -66,6 +67,7 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
   const visible = items.filter((item) => matchesStatus(item, filter) && matchesCategory(item, category) && matchesDate(item, fromDate))
     .sort((left, right) => new Date(left.startsAt) - new Date(right.startsAt));
   const bookingItems = items.filter((item) => item.kind === 'booking');
+  const list = useIncrementalList(visible, `${filter}|${category}|${fromDate}`);
   const filtersActive = filter !== 'all' || category !== 'all' || fromDate !== '';
   const clearFilters = () => { setFilter('all'); setCategory('all'); setFromDate(''); };
   const nameForRoom = (item) => { const room = roomById.get(item.record.room_id); return room ? `${room.code} · ${room.name}` : 'Room details unavailable'; };
@@ -92,7 +94,7 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
     {requestsError && <div className="reservation-warning" role="alert">Approval requests could not be loaded. Pending and rejected requests may be missing.</div>}
     {loading && items.length === 0 ? <div className="empty-state" role="status"><h3>Loading your reservations…</h3></div>
       : visible.length ? <div className="booking-list">
-        {visible.map((item) => {
+        {list.visible.map((item) => {
           const record = item.record;
           const isBooking = item.kind === 'booking';
           const stage = isBooking ? lifecycle(record) : record.status;
@@ -130,6 +132,7 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
             </div>}
           </article>;
         })}
+        {list.hasMore && <div className="reservation-more"><span>Showing {list.visible.length} of {list.total} reservations</span><button type="button" className="secondary-button" onClick={list.showMore}>Show more reservations</button></div>}
       </div>
       : <div className="empty-state"><span>▣</span><h3>{filtersActive ? 'No reservations match these filters.' : 'No reservations to show.'}</h3><p>{filtersActive ? 'Try another status, category or date.' : 'Reserve a room when you are ready to get started.'}</p></div>}
     {bookingItems.length > 0 && !items.some((item) => item.kind === 'request') && requests.length > 0 && requestsError && <p className="reservation-footnote">Requests are hidden because their source could not be loaded.</p>}

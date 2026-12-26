@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { TIMETABLE_CSV_TEMPLATE, matchEntity, parseCsv, parseDay, intervalsOverlap } from '../domain/academicImport';
+import { invalidateTimetableCache } from '../services/academicService';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const days = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -109,6 +110,7 @@ export default function TimetableImport({ academicData, rooms, entries, onRefres
       return;
     }
     setResult({ imported: Number(data), rejected: preview.length - validRows.length, message: '' });
+    invalidateTimetableCache(termId);
     await onRefresh();
     onToast(`Imported ${Number(data)} scheduled class${Number(data) === 1 ? '' : 'es'}. Timetable completeness was not changed.`);
   }
