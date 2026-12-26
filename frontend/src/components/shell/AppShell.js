@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { CalendarDays, CircleHelp, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { CalendarDays, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import PersonalTools from '../PersonalTools';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { navItemForPage, pageMeta, roleLabel } from './navigation';
@@ -33,6 +34,7 @@ export function AppShell({
   const closeNav = useCallback(() => setNavOpen(false), []);
   const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });
 
+  const [tool, setTool] = useState('');
   const dateLabel = useMemo(
     () => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()),
     []
@@ -106,10 +108,10 @@ export function AppShell({
         </nav>
 
         <div className="shell-footer">
-          <a className="shell-help" href="mailto:campus-admin@example.edu?subject=Northstar%20help">
-            <CircleHelp size={16} aria-hidden="true" />
-            <span className="shell-help-text">Contact campus admin</span>
-          </a>
+          {account.id && <div className="personal-links">
+            {Object.entries({ note: 'Notes', reminder: 'Reminders', profile: 'Profile' }).map(([id, label]) =>
+              <button key={id} type="button" className="text-button" onClick={() => { closeNav(); setTool(id); }}>{label}</button>)}
+          </div>}
           <div className="shell-account">
             <Avatar name={account.name} />
             <div className="shell-account-id">
@@ -175,6 +177,7 @@ export function AppShell({
         </main>
       </div>
 
+      {tool && account.id && <PersonalTools key={account.id + tool} account={account} kind={tool} onClose={() => setTool('')} />}
       <ToastRegion message={toast} />
     </div>
   );

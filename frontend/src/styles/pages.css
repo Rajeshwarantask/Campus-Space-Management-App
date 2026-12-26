@@ -757,3 +757,12 @@
     padding: var(--space-4);
   }
 }
+
+.weekly-report { min-width: 0; display: grid; gap: 14px; margin-block: 16px; }
+.week-scroll { overflow: auto; max-height: 22rem; }
+.week-scroll table { width: 100%; border-collapse: collapse; text-align: center; }
+.week-scroll th { position: sticky; top: 0; background: var(--surface-sunken); text-transform: capitalize; }
+.week-scroll :is(th, td) { padding: 8px; white-space: nowrap; }
+.week-scroll tr:has([aria-pressed="true"]) { background: var(--canvas-lavender); }
+.availability-summary { padding: clamp(12px, 2vw, 24px); }
+.availability-summary .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }

@@ -157,3 +157,17 @@ test('keeps confirmation open when submission fails', async () => {
   expect(await screen.findByText(/Could not confirm the reservation/i)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Confirm normal booking/i })).toBeEnabled();
 });
+
+test('suggests the next matching lab and checks it again before offering a reservation', async () => {
+  const lab = { ...room, category: 'laboratory', code: 'L12', id: 'lab' };
+  const data = { ...academicData, periods: [...academicData.periods,
+    { ...academicData.periods[0], id: 'p2', period_number: 2, starts_at: '10:15:00', ends_at: '11:05:00' }] };
+  const search = jest.fn(async ({ startsAt }) => ({ data: startsAt.includes('T10:15')
+    ? [{ room_id: 'lab', availability_status: 'available' }] : [] }));
+  render(<BookingWorkspace {...props()} rooms={[room, lab]} academicData={data}
+    searchAvailability={search} loadSchedule={async () => ({ data: [] })} />);
+  fireEvent.change(screen.getByLabelText('Room type'), { target: { value: 'laboratory' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Check these rooms' }));
+  expect(await screen.findByRole('button', { name: 'Reserve this room' })).toBeEnabled();
+  expect(search.mock.calls.filter(([args]) => args.category === 'laboratory' && args.startsAt.includes('T10:15'))).toHaveLength(2);
+});

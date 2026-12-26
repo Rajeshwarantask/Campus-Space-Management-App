@@ -6,12 +6,13 @@ import { isBookableResourceCategory } from './resourceCategories';
 export function validatePlan(request, terms, periods, timeZone) {
   const errors = [];
   const matchingTerms = terms.filter((term) => request.date >= term.starts_on && request.date <= term.ends_on);
-  if (matchingTerms.length !== 1) errors.push('Choose a date within exactly one academic term.');
+  const term = matchingTerms.length === 1 ? matchingTerms[0] : matchingTerms.find(item => item.id === request.termId);
+  if (!term) errors.push('Choose exactly one term covering the selected date.');
   if (!isBookableResourceCategory(request.category)) errors.push('Choose a resource category.');
   const count = Number(request.count);
   if (!Number.isInteger(count) || count < 1 || count > 50) errors.push('Number of rooms must be a whole number from 1 to 50.');
   if (request.capacity !== '' && (!Number.isInteger(Number(request.capacity)) || Number(request.capacity) < 0)) errors.push('Capacity must be a non-negative whole number.');
-  const term = matchingTerms[0];
+
   const termPeriods = periods.filter((period) => period.term_id === term?.id && period.is_active);
   const periodRange = request.timeMode === 'period' ? resolvePeriodRange(termPeriods, request.startPeriod, request.endPeriod) : null;
   const start = request.timeMode === 'period' ? periodRange?.start : request.start;
