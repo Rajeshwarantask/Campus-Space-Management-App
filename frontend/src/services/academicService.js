@@ -93,8 +93,8 @@ export async function loadAcademicData(includeFacultyProfiles, studentUserId = n
     )],
     ['subjects', () => optionalColumnRows(
       'academic_subjects',
-      'id,code,name,department,department_id,is_active,created_at',
-      'id,code,name,department,is_active,created_at',
+      'id,code,name,department_id,is_active,created_at',
+      'id,code,name,is_active,created_at',
       (query) => query.order('name').order('id')
     )],
     ['periods', () => supabase.from('academic_periods').select('id,term_id,period_number,display_name,starts_at,ends_at,is_active,created_at').order('period_number').order('id')],
@@ -102,8 +102,8 @@ export async function loadAcademicData(includeFacultyProfiles, studentUserId = n
     ['facultyProfiles', () => (includeFacultyProfiles
       ? optionalColumnRows(
         'faculty_profiles',
-        'id,display_name,staff_identifier,department,department_id',
-        'id,display_name,staff_identifier,department',
+        'id,display_name,staff_identifier,department_id',
+        'id,display_name,staff_identifier',
         (query) => query.order('display_name').order('id')
       )
       : optionalColumnRows(
@@ -203,17 +203,20 @@ export async function loadRoomsWithCategory() {
     .order('code').order('id'));
 }
 
+// Timetable reads go through the derived `timetable_schedule` view: subject names and
+// period numbers/timings are resolved from academic_subjects and academic_periods.
+const TIMETABLE_SCHEDULE_COLUMNS = 'id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active';
+
 export async function loadTimetableEntries(termId, dayOfWeek) {
   if (!termId || !Number.isInteger(Number(dayOfWeek))) return { data: [], error: null };
   const scoped = (query) => query.eq('term_id', termId).eq('day_of_week', Number(dayOfWeek)).order('period').order('id');
-  return fetchAllRows(scoped(supabase.from('timetable_entries')
-    .select('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active')));
+  return fetchAllRows(scoped(supabase.from('timetable_schedule').select(TIMETABLE_SCHEDULE_COLUMNS)));
 }
 
 export async function loadTermTimetableEntries(termId) {
   if (!termId) return { data: [], error: null };
-  return fetchAllRows(supabase.from('timetable_entries')
-    .select('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active')
+  return fetchAllRows(supabase.from('timetable_schedule')
+    .select(TIMETABLE_SCHEDULE_COLUMNS)
     .eq('term_id', termId)
     .order('day_of_week').order('period').order('id'));
 }
@@ -224,7 +227,7 @@ export async function loadTermTimetableEntries(termId) {
 export async function loadOwnFacultyProfile(userId) {
   if (!userId) return { data: null, error: null, restricted: false };
   const result = await supabase.from('faculty_profiles')
-    .select('id,display_name,staff_identifier,department')
+    .select('id,display_name,staff_identifier,department_id')
     .eq('id', userId)
     .maybeSingle();
   if (result?.error) return { data: null, error: result.error, restricted: false };

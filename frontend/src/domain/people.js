@@ -55,9 +55,7 @@ export function buildPeopleDirectory({
 
   const faculty = list(facultyProfiles).map((profile) => {
     const role = roleByUser.get(profile.id) || null;
-    const department = (profile.department_id && departmentById.get(profile.department_id))
-      || list(departments).find((row) => row.code === profile.department)
-      || null;
+    const department = (profile.department_id && departmentById.get(profile.department_id)) || null;
     const assignment = activeAssignments.find((row) => row.hod_user_id === profile.id) || null;
     return {
       id: profile.id,
@@ -65,7 +63,7 @@ export function buildPeopleDirectory({
       staffIdentifier: profile.staff_identifier || '',
       departmentId: department?.id || profile.department_id || null,
       departmentName: department?.name || '',
-      departmentCode: department?.code || profile.department || '',
+      departmentCode: department?.code || '',
       accountStatus: role?.account_status || 'unassigned',
       role: role?.role || null,
       isHod: Boolean(assignment),

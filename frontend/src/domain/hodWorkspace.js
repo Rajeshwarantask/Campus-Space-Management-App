@@ -39,7 +39,7 @@ const RELATIONSHIP_COPY = {
   faculty: {
     label: 'Faculty-to-department membership',
     requirement: 'An authoritative faculty_profiles.department_id reference exposed through the faculty directory.',
-    reason: 'No authoritative faculty-to-department relationship exists for the loaded faculty records yet (faculty_profiles.department_id). Free text faculty_profiles.department is never used as an access-control boundary.',
+    reason: 'No authoritative faculty-to-department relationship exists for the loaded faculty records yet (faculty_profiles.department_id). Departments are never inferred from names or free-text fields.',
   },
   sections: {
     label: 'Section-to-department relationship',
