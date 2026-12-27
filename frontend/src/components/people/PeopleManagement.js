@@ -89,6 +89,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
   const terms = useMemo(() => academicData.terms || [], [academicData.terms]);
 
   const directory = useMemo(() => buildPeopleDirectory({
+    years: academicData.years,
     departments,
     programmes,
     cohorts,
@@ -99,7 +100,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
     enrollments: academicData.enrollments || [],
     roleAssignments: academicData.roleAssignments || [],
     departmentAssignments: academicData.departmentAssignments || [],
-  }), [departments, programmes, cohorts, sections, terms, academicData.facultyProfiles, academicData.studentProfiles, academicData.enrollments, academicData.roleAssignments, academicData.departmentAssignments]);
+  }), [academicData.years, departments, programmes, cohorts, sections, terms, academicData.facultyProfiles, academicData.studentProfiles, academicData.enrollments, academicData.roleAssignments, academicData.departmentAssignments]);
 
   const studentProgrammes = useMemo(() => programmesForDepartment(programmes, studentDept), [programmes, studentDept]);
   const studentSectionOptions = useMemo(() => {
@@ -257,7 +258,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
       {tab === 'students' && (
         <div className="people-panel" id="people-panel-students" role="tabpanel" aria-labelledby="people-tab-students">
           <div className="people-toolbar">
-            <label>Search students<input type="search" value={studentQuery} onChange={(event) => setStudentQuery(event.target.value)} placeholder="Name or registration number" /></label>
+            <label>Search students<input type="search" value={studentQuery} onChange={(event) => setStudentQuery(event.target.value)} placeholder="Name or student ID" /></label>
             <label>Department
               <select value={studentDept} onChange={(event) => { setStudentDept(event.target.value); setStudentProgramme(''); setStudentYear(''); setStudentSection(''); }}>
                 <option value="">All departments</option>
@@ -294,11 +295,10 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               <div className="people-row" role="row" key={student.id}>
                 <div className="people-cell people-cell-main">
                   <strong>{student.name}</strong>
-                  <span>{student.registrationNumber || 'No registration number'}</span>
+                  <span>{student.directoryId || 'No student ID'}</span>
                 </div>
                 <div className="people-cell">
-                  <span>{student.departmentCode || 'No department'}{student.programmeCode ? ` · ${student.programmeCode}` : ''}</span>
-                  <span>{student.yearOfStudy ? `Year ${student.yearOfStudy}` : 'Year not recorded'}{student.sectionCode ? ` · ${student.sectionCode}` : ' · No section'}</span>
+                  <span>{student.academicLabel}</span>
                 </div>
                 <span className={`pill ${accountStatusTone(student.accountStatus)}`}>{student.accountStatus}</span>
                 <div className="people-actions">
@@ -325,7 +325,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
       {tab === 'faculty' && (
         <div className="people-panel" id="people-panel-faculty" role="tabpanel" aria-labelledby="people-tab-faculty">
           <div className="people-toolbar">
-            <label>Search faculty<input type="search" value={facultyQuery} onChange={(event) => setFacultyQuery(event.target.value)} placeholder="Name or staff identifier" /></label>
+            <label>Search faculty<input type="search" value={facultyQuery} onChange={(event) => setFacultyQuery(event.target.value)} placeholder="Name or staff ID" /></label>
             <label>Department
               <select value={facultyDept} onChange={(event) => setFacultyDept(event.target.value)}>
                 <option value="">All departments</option>
@@ -343,7 +343,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               <div className="people-row" role="row" key={person.id}>
                 <div className="people-cell people-cell-main">
                   <strong>{person.name}</strong>
-                  <span>{person.staffIdentifier || 'No staff identifier'}</span>
+                  <span>{person.directoryId || 'No staff identifier'}</span>
                 </div>
                 <div className="people-cell">
                   <span>{person.departmentCode ? `${person.departmentCode} · ${person.departmentName}` : 'No department'}</span>
@@ -393,7 +393,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               </div>
               {selectedDepartment.assignmentId ? (
                 <>
-                  <p><strong>{selectedDepartment.hodName}</strong>{selectedDepartment.hodStaffIdentifier ? ` · ${selectedDepartment.hodStaffIdentifier}` : ''}</p>
+                  <p><strong>{selectedDepartment.hodName}</strong>{selectedDepartment.hodDirectoryId ? ` · ${selectedDepartment.hodDirectoryId}` : ''}</p>
                   <Button type="button" variant="secondary" onClick={() => endHod(selectedDepartment)} loading={busy}>End assignment</Button>
                 </>
               ) : (
@@ -403,7 +403,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                 <label htmlFor="hod-candidate">Eligible faculty in this department
                   <select id="hod-candidate" disabled={busy} value={hodCandidate} onChange={(event) => setHodCandidate(event.target.value)}>
                     <option value="">Select a faculty member</option>
-                    {selectedDepartment.candidates.map((person) => <option key={person.id} value={person.id} disabled={person.isHod}>{person.name}{person.staffIdentifier ? ` · ${person.staffIdentifier}` : ''}{person.isHod ? ' (current HOD)' : ''}</option>)}
+                    {selectedDepartment.candidates.map((person) => <option key={person.id} value={person.id} disabled={person.isHod}>{person.name}{person.directoryId ? ` · ${person.directoryId}` : ''}{person.isHod ? ' (current HOD)' : ''}</option>)}
                   </select>
                 </label>
                 <Button type="button" onClick={() => assignHod(selectedDepartment)} loading={busy} disabled={!hodCandidate}>{selectedDepartment.assignmentId ? 'Replace HOD' : 'Assign HOD'}</Button>
@@ -421,7 +421,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               <div className="people-row" role="row" key={department.departmentId}>
                 <div className="people-cell people-cell-main">
                   <strong>{department.departmentCode} · {department.departmentName}</strong>
-                  <span>{department.hodName ? `${department.hodName}${department.hodStaffIdentifier ? ` · ${department.hodStaffIdentifier}` : ''}` : 'Vacant'}</span>
+                  <span>{department.hodName ? `${department.hodName}${department.hodDirectoryId ? ` · ${department.hodDirectoryId}` : ''}` : 'Vacant'}</span>
                 </div>
                 <span className={`pill ${department.assignmentId ? 'mint' : 'sand'}`}>{department.assignmentId ? 'Active assignment' : 'No assignment'}</span>
                 <div className="people-actions">
@@ -443,6 +443,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
         >
           {profileStudent && (
             <dl className="dialog-summary">
+              {profileStudent.directoryId !== profileStudent.registrationNumber && <div><dt>Student ID</dt><dd>{profileStudent.directoryId}</dd></div>}
               <div><dt>Registration number</dt><dd>{profileStudent.registrationNumber || 'Not recorded'}</dd></div>
               <div><dt>Department</dt><dd>{profileStudent.departmentName || 'Not recorded'}</dd></div>
               <div><dt>Programme</dt><dd>{profileStudent.programmeName || 'Not recorded'}</dd></div>
@@ -453,6 +454,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           )}
           {profileFaculty && (
             <dl className="dialog-summary">
+              {profileFaculty.directoryId !== profileFaculty.staffIdentifier && <div><dt>Directory ID</dt><dd>{profileFaculty.directoryId}</dd></div>}
               <div><dt>Staff identifier</dt><dd>{profileFaculty.staffIdentifier || 'Not recorded'}</dd></div>
               <div><dt>Department</dt><dd>{profileFaculty.departmentName || 'Not recorded'}</dd></div>
               <div><dt>Institutional role</dt><dd>{profileFaculty.isHod ? 'Head of Department' : profileFaculty.role || 'No institutional role'}</dd></div>
@@ -466,9 +468,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
         <Dialog
           eyebrow="ACCOUNT PROVISIONING"
           title={provision.role === 'student' ? 'Provision a student account' : 'Provision a faculty account'}
-          description={provision.role === 'student'
-            ? 'Creates a Supabase Auth identity and the linked student profile, enrolment and Student role. The student signs in with their registration number and department.'
-            : 'Creates a Supabase Auth identity and the linked faculty profile, staff identifier and Faculty role. Faculty sign in with their staff identifier.'}
+          description="The account holder signs in with their email address."
           onClose={() => { setProvision({ open: false, role: provision.role }); }}
           onSubmit={submitProvision}
           footer={
@@ -484,7 +484,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                 <input className="input" required value={studentForm.displayName} onChange={(event) => setStudentForm({ ...studentForm, displayName: event.target.value })} />
               </Field>
               <Field id="provision-student-registration" label="Registration number">
-                <input className="input" required value={studentForm.registrationNumber} onChange={(event) => setStudentForm({ ...studentForm, registrationNumber: event.target.value })} placeholder="e.g. NSIT-2026-IT-0007" />
+                <input className="input" required value={studentForm.registrationNumber} onChange={(event) => setStudentForm({ ...studentForm, registrationNumber: event.target.value })} placeholder="e.g. ST26Y2IT0007" />
               </Field>
               <Field id="provision-student-email" label="Institutional email">
                 <input className="input" type="email" required value={studentForm.email} onChange={(event) => setStudentForm({ ...studentForm, email: event.target.value })} />

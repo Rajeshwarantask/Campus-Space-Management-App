@@ -22,6 +22,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
   const [enrolment, setEnrolment] = useState({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' });
 
   const directory = useMemo(() => buildPeopleDirectory({
+    years: academicData.years,
     departments: academicData.departments || [],
     programmes: academicData.programmes || [],
     cohorts: academicData.cohorts || [],
@@ -32,7 +33,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
     enrollments: academicData.enrollments || [],
     roleAssignments: academicData.roleAssignments || [],
     departmentAssignments: [],
-  }), [academicData.departments, academicData.programmes, academicData.cohorts, academicData.sections, academicData.terms, academicData.studentProfiles, academicData.enrollments, academicData.roleAssignments]);
+  }), [academicData.years, academicData.departments, academicData.programmes, academicData.cohorts, academicData.sections, academicData.terms, academicData.studentProfiles, academicData.enrollments, academicData.roleAssignments]);
 
   const departmentId = scope?.departmentId || null;
   const departmentStudents = useMemo(
@@ -62,7 +63,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
       if (yearFilter && Number(student.yearOfStudy) !== Number(yearFilter)) return false;
       if (sectionFilter && student.sectionId !== sectionFilter) return false;
       if (!text) return true;
-      return `${student.name} ${student.registrationNumber}`.toLowerCase().includes(text);
+      return `${student.name} ${student.directoryId} ${student.registrationNumber}`.toLowerCase().includes(text);
     });
   }, [departmentStudents, query, programmeFilter, yearFilter, sectionFilter]);
 
@@ -145,7 +146,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
       </div>
 
       <div className="hod-toolbar" aria-label="Student search and filters">
-        <label>Search students<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or registration number" /></label>
+        <label>Search students<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or student ID" /></label>
         <label>Programme
           <select value={programmeFilter} onChange={(event) => { setProgrammeFilter(event.target.value); setYearFilter(''); setSectionFilter(''); }}>
             <option value="">All programmes</option>
@@ -189,7 +190,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
                       <div className="people-row" role="row" key={student.id}>
                         <div className="people-cell people-cell-main">
                           <strong>{student.name}</strong>
-                          <span>{student.registrationNumber || 'No registration number'}</span>
+                          <span>{student.directoryId || 'No student ID'}</span>
                         </div>
                         <span className={`pill ${accountStatusTone(student.accountStatus)}`}>{student.accountStatus}</span>
                         <div className="people-actions">

@@ -56,6 +56,8 @@ test('shows Students, Faculty and HODs tabs with data-backed student rows', () =
   expect(screen.getByRole('tab', { name: 'Students' })).toHaveAttribute('aria-selected', 'true');
   expect(screen.getByText('Aarav Sharma')).toBeInTheDocument();
   expect(screen.getByText('IT-Y1-A')).toBeInTheDocument();
+  expect(screen.getByText('ST26Y1IT0001')).toBeInTheDocument();
+  expect(screen.getByText('B.Tech IT Y1 A')).toBeInTheDocument();
   expect(screen.getByText('Kabir Singh')).toBeInTheDocument();
 });
 
@@ -73,7 +75,7 @@ test('filters students by department, programme, year and section', () => {
 test('faculty tab filters by identifier and exposes department assignment actions', () => {
   renderPeople();
   fireEvent.click(screen.getByRole('tab', { name: 'Faculty' }));
-  expect(screen.getByText('AKIT01')).toBeInTheDocument();
+  expect(screen.getByText('FAC IT 01')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText(/Search faculty/i), { target: { value: 'AMCS01' } });
   expect(screen.getByText('Dr. Arjun Mehta')).toBeInTheDocument();
   expect(screen.queryByText('Prof. Anil Kumar')).not.toBeInTheDocument();
@@ -87,7 +89,7 @@ test('HODs tab offers only eligible faculty from the selected department', () =>
   const candidateSelect = screen.getByLabelText(/Eligible faculty in this department/i);
   expect(Array.from(candidateSelect.options).map((option) => option.textContent)).toEqual([
     'Select a faculty member',
-    'Prof. Anil Kumar · AKIT01',
+    'Prof. Anil Kumar · FAC IT 01',
   ]);
   expect(screen.getByRole('button', { name: 'Assign HOD' })).toBeDisabled();
   fireEvent.change(candidateSelect, { target: { value: 'f1' } });
@@ -128,5 +130,6 @@ test('an existing HOD can be kept without replacing or ending their assignment',
   expect(department).toHaveFocus();
   expect(screen.queryByText('End assignment')).toBeNull();
   expect(screen.getByText('Active assignment')).toBeInTheDocument();
+  expect(screen.getByText('Prof. Anil Kumar · HOD IT 01')).toBeInTheDocument();
   expect(supabase.rpc).not.toHaveBeenCalled();
 });
