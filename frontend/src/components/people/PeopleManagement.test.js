@@ -133,3 +133,18 @@ test('an existing HOD can be kept without replacing or ending their assignment',
   expect(screen.getByText('Prof. Anil Kumar · HOD IT 01')).toBeInTheDocument();
   expect(supabase.rpc).not.toHaveBeenCalled();
 });
+
+test('Faculty excludes current heads from totals and search until their assignment ends', () => {
+  const data = { ...academicData, departmentAssignments: [
+    { id: 'head', department_id: 'd-it', hod_user_id: 'f1', is_active: true },
+  ] };
+  const view = render(<PeopleManagement academicData={data} academicSchema={{ available: true }} />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Faculty' }));
+  expect(screen.getByText('1 of 1 faculty identity')).toBeInTheDocument();
+  expect(screen.queryByText('Prof. Anil Kumar')).toBeNull();
+  fireEvent.change(screen.getByLabelText(/Search faculty/), { target: { value: 'Anil' } });
+  expect(screen.getByText('0 of 1 faculty identity')).toBeInTheDocument();
+  view.rerender(<PeopleManagement academicData={academicData} academicSchema={{ available: true }} />);
+  expect(screen.getByText('Prof. Anil Kumar')).toBeInTheDocument();
+  expect(screen.getByText('1 of 2 faculty identities')).toBeInTheDocument();
+});

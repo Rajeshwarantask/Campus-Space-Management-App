@@ -118,7 +118,8 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
     query: studentQuery, departmentId: studentDept, programmeId: studentProgramme, year: studentYear, sectionId: studentSection,
   }), [directory.students, studentQuery, studentDept, studentProgramme, studentYear, studentSection]);
 
-  const visibleFaculty = useMemo(() => filterFaculty(directory.faculty, { query: facultyQuery, departmentId: facultyDept }), [directory.faculty, facultyQuery, facultyDept]);
+  const facultyOnly = useMemo(() => directory.faculty.filter(person => !person.isHod && person.role === 'faculty'), [directory.faculty]);
+  const visibleFaculty = useMemo(() => filterFaculty(facultyOnly, { query: facultyQuery, departmentId: facultyDept }), [facultyOnly, facultyQuery, facultyDept]);
   const studentList = useIncrementalList(visibleStudents, `${studentQuery}|${studentDept}|${studentProgramme}|${studentYear}|${studentSection}`);
   const facultyList = useIncrementalList(visibleFaculty, `${facultyQuery}|${facultyDept}`);
 
@@ -236,7 +237,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
 
   const selectedDepartment = directory.hods.find((row) => row.departmentId === hodDepartment) || null;
   const profileStudent = profile?.kind === 'student' ? directory.students.find((row) => row.id === profile.id) : null;
-  const profileFaculty = profile?.kind === 'faculty' ? directory.faculty.find((row) => row.id === profile.id) : null;
+  const profileFaculty = profile?.kind === 'faculty' ? facultyOnly.find((row) => row.id === profile.id) : null;
 
   return (
     <section className="page-content people-management" aria-label="People management">
@@ -334,8 +335,8 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
             <Button type="button" onClick={() => { setFacultyForm(emptyFacultyForm); setProvision({ open: true, role: 'faculty' }); }}>Provision faculty</Button>
           </div>
 
-          <p className="people-count">{visibleFaculty.length} of {directory.faculty.length} faculty identit{directory.faculty.length === 1 ? 'y' : 'ies'}</p>
-          {directory.faculty.length === 0 && <p className="people-empty">No faculty profiles are recorded or visible to this account.</p>}
+          <p className="people-count">{visibleFaculty.length} of {facultyOnly.length} faculty identit{facultyOnly.length === 1 ? 'y' : 'ies'}</p>
+          {facultyOnly.length === 0 && <p className="people-empty">No faculty profiles are recorded or visible to this account.</p>}
 
           <div className="people-table" role="table" aria-label="Faculty">
             {facultyList.visible.map((person) => (
@@ -346,7 +347,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                 </div>
                 <div className="people-cell">
                   <span>{person.departmentCode ? `${person.departmentCode} · ${person.departmentName}` : 'No department'}</span>
-                  <span>{person.isHod ? 'Head of Department' : person.role === 'faculty' ? 'Faculty' : person.role || 'No institutional role'}</span>
+                  <span>Faculty</span>
                 </div>
                 <span className={`pill ${accountStatusTone(person.accountStatus)}`}>{person.accountStatus}</span>
                 <div className="people-actions">
