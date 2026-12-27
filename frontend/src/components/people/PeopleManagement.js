@@ -59,8 +59,8 @@ async function invokeProvisioning(body) {
   return { identity: data.identity };
 }
 
-const emptyStudentForm = { displayName: '', registrationNumber: '', email: '', password: '', departmentId: '', programmeId: '', cohortId: '', yearOfStudy: '', sectionId: '' };
-const emptyFacultyForm = { displayName: '', email: '', password: '', departmentId: '', staffIdentifier: '' };
+const emptyStudentForm = { displayName: '', email: '', password: '', departmentId: '', programmeId: '', cohortId: '', yearOfStudy: '', sectionId: '' };
+const emptyFacultyForm = { displayName: '', email: '', password: '', departmentId: '' };
 
 export default function PeopleManagement({ academicData = {}, academicSchema = {}, onToast = () => {}, onRefresh }) {
   const [tab, setTab] = useState('students');
@@ -179,13 +179,12 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
     if (!displayName) return onToast('Enter the full name.');
     let body;
     if (isStudent) {
-      if (!studentForm.registrationNumber.trim()) return onToast('Enter the student registration number.');
       if (!studentForm.sectionId) return onToast('Choose the section for the student.');
       const section = sections.find((row) => row.id === studentForm.sectionId);
-      body = { role: 'student', displayName, email, password, identifier: studentForm.registrationNumber.trim(), sectionId: studentForm.sectionId, termId: section?.term_id || null, programmeId: studentForm.programmeId || section?.programme_id || null, cohortId: studentForm.cohortId || section?.cohort_id || null };
+      body = { role: 'student', displayName, email, password, sectionId: studentForm.sectionId, termId: section?.term_id || null, programmeId: studentForm.programmeId || section?.programme_id || null, cohortId: studentForm.cohortId || section?.cohort_id || null };
     } else {
       if (!facultyForm.departmentId) return onToast('Choose a department for the faculty member.');
-      body = { role: 'faculty', displayName, email, password, identifier: facultyForm.staffIdentifier.trim() || null, departmentId: facultyForm.departmentId };
+      body = { role: 'faculty', displayName, email, password, departmentId: facultyForm.departmentId };
     }
     setBusy(true);
     const result = await invokeProvisioning(body);
@@ -483,9 +482,6 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               <Field id="provision-student-name" label="Full name">
                 <input className="input" required value={studentForm.displayName} onChange={(event) => setStudentForm({ ...studentForm, displayName: event.target.value })} />
               </Field>
-              <Field id="provision-student-registration" label="Registration number">
-                <input className="input" required value={studentForm.registrationNumber} onChange={(event) => setStudentForm({ ...studentForm, registrationNumber: event.target.value })} placeholder="e.g. ST26Y2IT0007" />
-              </Field>
               <Field id="provision-student-email" label="Institutional email">
                 <input className="input" type="email" required value={studentForm.email} onChange={(event) => setStudentForm({ ...studentForm, email: event.target.value })} />
               </Field>
@@ -539,9 +535,6 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                   <option value="">Choose a department</option>
                   {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
                 </select>
-              </Field>
-              <Field id="provision-faculty-identifier" label="Staff identifier" hint="Leave blank to generate one from the name initials, department and sequence (for example JPIT01). Existing identifiers are never replaced.">
-                <input className="input" value={facultyForm.staffIdentifier} onChange={(event) => setFacultyForm({ ...facultyForm, staffIdentifier: event.target.value })} placeholder="Generated automatically" />
               </Field>
             </>
           )}

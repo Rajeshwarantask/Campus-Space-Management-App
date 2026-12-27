@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Button, Dialog, Field } from '../ui';
 import { accountStatusTone, buildPeopleDirectory } from '../../domain/people';
 
-const emptyForm = { displayName: '', registrationNumber: '', email: '', password: '', sectionId: '' };
+const emptyForm = { displayName: '', email: '', password: '', sectionId: '' };
 
 /*
  * Department students for the HOD: Department → Programme → Year → Section → Students, built from
@@ -102,7 +102,6 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
         displayName: form.displayName.trim(),
         email: form.email.trim(),
         password: form.password,
-        identifier: form.registrationNumber.trim(),
         sectionId: form.sectionId,
         termId: formSection.term_id,
         programmeId: formSection.programme_id,
@@ -222,9 +221,6 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
         >
           <Field id="hod-student-name" label="Full name">
             <input className="input" required value={form.displayName} onChange={(event) => setForm({ ...form, displayName: event.target.value })} />
-          </Field>
-          <Field id="hod-student-registration" label="Registration number">
-            <input className="input" required value={form.registrationNumber} onChange={(event) => setForm({ ...form, registrationNumber: event.target.value })} />
           </Field>
           <Field id="hod-student-email" label="Institutional email">
             <input className="input" type="email" required value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
