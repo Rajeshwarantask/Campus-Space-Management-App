@@ -1,5 +1,23 @@
 # Northstar — Classroom & Faculty Availability and Reservation Management
 
+[![Assisted by OpenAI Codex](https://img.shields.io/badge/Assisted_by-OpenAI_Codex-2A2140)](https://openai.com/codex/)
+
+<details>
+<summary>10 commits developed with OpenAI Codex</summary>
+
+- [Show the recurring term timetable without week navigation](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/a2a74d16c9855c3b052c1b4860302ed0de2a48b3)
+- [Use Northstar surfaces and soft status badges in My bookings](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/9da27fff67f008273ff633a91daea31a3216d074)
+- [Remove Plan page and planning shortcuts across campus roles](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/68c093cb509d92c59743bf4ac6583ffd025af964)
+- [Add date ranges and independently scrolling lists to Notes and Reminders](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/d54198fd92f5fdb0c5f652805b0902bbeaff67dc)
+- [Build visual campus dashboards and full personal workspaces](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/b1b735a872c0dc00cc1f822dbf0aaec2f5d648a2)
+- [Prioritize active bookings and color-code scrollable reservation history](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/e464793eab849ffcde4f420e52a5639d5a18e50e)
+- [Keep the workspace mounted on same-account Supabase session refreshes](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/dd2aee018823302828498c144a84acd50eb8f1b0)
+- [Group room filters, compact search rows and remember sidebar layout](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/6d173bbd4760f11ee1b317e774739a9156114459)
+- [Streamline resource search, collapse desktop navigation and request booked rooms inline](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/93688ee9312ea013081dd9a6a7217876dfd350c5)
+- [Compact booking and analytics views and support private room release requests](https://github.com/Rajeshwarantask/Campus-Space-Management-App/commit/78f1842b51c337731241732c8e2bbf8dd5f89137)
+
+</details>
+
 > **Evidence-based project guide.** This README describes the checked-out source and the connected Supabase schema observed during this investigation. It distinguishes code that exists from behavior that has not been verified in a live end-to-end run. It does not describe a target design as though it were implemented.
 
 ## Contents
