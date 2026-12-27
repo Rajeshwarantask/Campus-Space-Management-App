@@ -126,7 +126,7 @@ test('students receive the Student primary navigation with no booking, planning 
   expect(primaryNav().queryByRole('button', { name: 'Manage' })).not.toBeInTheDocument();
   expect(primaryNav().queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
   for (const name of ['Notes', 'Reminders', 'Profile']) {
-    expect(primaryNav().getByRole('button', { name })).toBeEnabled();
+    expect(screen.getByRole('button', { name })).toBeEnabled();
   }
 
   expect((await screen.findAllByText('Student record not linked')).length).toBeGreaterThan(0);
@@ -360,10 +360,10 @@ test('personal navigation opens full pages and returns to the previous workspace
   render(<App />);
   await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
   for (const name of ['Profile', 'Notes', 'Reminders']) {
-    fireEvent.click(primaryNav().getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByRole('heading', { level: 1, name })).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(primaryNav().getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', { name: 'Campus overview' })).not.toBeInTheDocument();
   }
   fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));

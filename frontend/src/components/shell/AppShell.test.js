@@ -138,11 +138,14 @@ test('surfaces a data warning with a retry action and announces toasts politely'
 });
 
 test('personal tools are grouped inside the sidebar navigation', () => {
-  renderShell({ account: { ...account, id: 'member' } });
+  const { props } = renderShell({ account: { ...account, id: 'member' } });
   expect(screen.queryByText('Campus operations')).toBeNull();
   const nav = screen.getByRole('navigation', { name: 'Workspace' });
   const personal = within(nav).getByRole('group', { name: 'Personal' });
-  expect(within(personal).getAllByRole('button').map(button => button.textContent)).toEqual(['Notes', 'Reminders', 'Profile']);
+  expect(within(personal).getAllByRole('button').map(button => button.textContent)).toEqual(['Notes', 'Reminders']);
+  fireEvent.click(screen.getByRole('button', { name: 'Profile' }));
+  expect(props.onNavigate).toHaveBeenCalledWith('profile');
+  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
 });
 
 test('desktop sidebar toggles while preserving navigation names', () => {

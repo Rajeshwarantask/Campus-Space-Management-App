@@ -363,11 +363,11 @@ function AccountWorkspace({ session, signOut }) {
   const hodOpenTimetable = (context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); };
   const openAvailabilityReservation = (room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setPreferredBookingDate(selection.date); setBookingMode('normal'); setPage(room.category === 'laboratory' ? 'book-labs' : room.category === 'seminar_hall' ? 'book-halls' : 'book'); };
   const directoryFaculty = (academicData.facultyProfiles || []).find((person) => person.id === session.user.id);
-  const institutionalName = roleProfile.id === 'admin'
-    ? 'Institution Administrator'
-    : roleProfile.id === 'student'
-      ? (academicData.studentProfile?.display_name || 'Student')
-      : (ownStaffProfile?.display_name || facultyIdentity.displayName || hodIdentity.displayName || 'Faculty member');
+  const institutionalName = roleProfile.id === 'admin' ? ''
+    : roleProfile.id === 'student' ? academicData.studentProfile?.display_name
+      : ownStaffProfile?.display_name || facultyIdentity.displayName || hodIdentity.displayName;
+  const fallbackName = roleProfile.id === 'admin' ? 'Institution Administrator'
+    : roleProfile.id === 'student' ? 'Student' : 'Faculty member';
   const accountIdentifier = roleProfile.id === 'student'
     ? (academicData.studentProfile?.registration_number || '')
     : roleProfile.id === 'admin'
@@ -375,9 +375,11 @@ function AccountWorkspace({ session, signOut }) {
       : (ownStaffProfile?.staff_identifier || directoryFaculty?.staff_identifier || '');
 
   const displayName = session.user.user_metadata?.display_name;
+  const profileName = (typeof displayName === 'string' && displayName.trim()) || institutionalName || '';
   const account = {
     id: resourceFeatures ? session.user.id : undefined,
-    name: (typeof displayName === 'string' && displayName.trim()) || institutionalName,
+    name: profileName || fallbackName,
+    profileName,
     identifier: accountIdentifier, email: session.user.email || '', role: roleProfile.id,
     departmentId: ownStaffProfile?.department_id || directoryFaculty?.department_id,
   };
@@ -397,7 +399,7 @@ function AccountWorkspace({ session, signOut }) {
       onRetry={loadData}
       toast={toast}
     >
-      {personal && <PersonalTools key={currentPage} kind={currentPage} account={account}
+      {personal && <PersonalTools onSignOut={signOut} key={currentPage} kind={currentPage} account={account}
         academicData={academicData} academicSchema={academicSchema} />}
       {resourceFeatures && currentSection === 'overview' && !academicSchema.roomDataError && <AvailabilitySummary
         key={session.user.id + roleProfile.id} discover={discoverRooms} timeZone={safeTimeZone(policy.timezone)}

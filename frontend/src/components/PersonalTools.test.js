@@ -47,7 +47,10 @@ test('profile shows the signed-in student’s active section and edits private d
       studentEnrollments: [{ student_id: 'u', section_id: 'a' }, { student_id: 'other', section_id: 'b' }],
       sections: [{ id: 'a', term_id: 'term', code: 'IT-A', year_of_study: 2 }, { id: 'b', term_id: 'term', code: 'IT-B' }],
     }} />);
-  expect(await screen.findByLabelText('Bio')).toHaveValue('Existing bio');
+  expect(await screen.findByText('Existing bio')).toBeVisible();
+  expect(screen.queryByLabelText('Bio')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+  expect(screen.getByLabelText('Bio')).toHaveValue('Existing bio');
   expect(screen.getByText('IT-A')).toBeVisible();
   expect(screen.getByText('2')).toBeVisible();
   expect(screen.queryByText('IT-B')).toBeNull();
@@ -57,7 +60,10 @@ test('profile shows the signed-in student’s active section and edits private d
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
   expect(update).toHaveBeenCalledWith({ data: { display_name: 'Alex' } });
   expect(query.update.mock.calls[0][0].body).toContain('East wing');
-  expect(screen.getByLabelText('Bio')).toHaveValue('Existing bio');
+  expect(screen.getByText('Alex')).toBeVisible();
+  expect(screen.getByText('East wing')).toBeVisible();
+  expect(screen.queryByLabelText('Bio')).toBeNull();
+  expect(screen.getByLabelText('Contact')).toBeVisible();
 });
 
 test.each(['note', 'reminder'])('%s saves and edits a local date range', async kind => {
@@ -145,4 +151,29 @@ test('permission failures keep the draft and never trigger a second insert', asy
   await screen.findByText(/lacks permission/);
   expect(input).toHaveValue('Review');
   expect(query.insert).toHaveBeenCalledTimes(1);
+});
+
+test('only missing fields appear until completion, then edits can be cancelled and sign out remains available', async () => {
+  const row = { id: 'p', kind: 'profile', body: 'northstar-profile-v1:{"contact":"123","office":"Library","bio":""}' };
+  const query = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn().mockResolvedValue({ data: [row] }), update: jest.fn().mockReturnThis(),
+    single: jest.fn(async () => ({ data: { ...row, ...query.update.mock.calls[0][0] } })),
+  };
+  jest.spyOn(supabase, 'from').mockReturnValue(query);
+  const signOut = jest.fn();
+  render(<PersonalTools kind="profile" account={{ id: 'u', name: 'Alex' }} onSignOut={signOut} />);
+  const bio = await screen.findByLabelText('Bio');
+  expect(screen.getAllByRole('textbox')).toHaveLength(1);
+  fireEvent.change(bio, { target: { value: 'Librarian' } });
+  fireEvent.click(screen.getByText('Save profile'));
+  expect(await screen.findByText('Librarian', { selector: 'dd' })).toBeVisible();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+  expect(screen.getByLabelText('Contact')).toHaveValue('123');
+  fireEvent.change(screen.getByLabelText('Bio'), { target: { value: 'Draft' } });
+  fireEvent.click(screen.getByText('Cancel edit'));
+  expect(screen.getByText('Librarian')).toBeVisible();
+  fireEvent.click(screen.getByText('Sign out'));
+  expect(signOut).toHaveBeenCalledTimes(1);
 });

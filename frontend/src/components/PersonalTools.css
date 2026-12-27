@@ -40,3 +40,7 @@
 @container (min-width: 701px) {
   .personal-list { flex: 1 1 0; min-height: 0; max-height: none; contain: size; }
 }
+.profile-actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 16px; }
+.profile-facts dd { white-space: pre-wrap; }
+.profile-facts [role=status]:not(:empty) { margin: 12px 0 0; }
+.profile-complete { width: min(100%, 760px); margin-inline: auto; }
