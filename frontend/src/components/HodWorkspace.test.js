@@ -118,6 +118,7 @@ test('renders the HOD Workspace shell with department identity, clock and all ei
   fireEvent.click(screen.getByRole('tab', { name: 'Academic Sections' }));
   expect(await screen.findByRole('heading', { name: 'Department sections.' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Rooms and Laboratories' }));
+  await screen.findAllByText(/no blocking restriction found for this window/i);
   expect(await screen.findByRole('heading', { name: 'Department resource intelligence.' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Reservations' }));
   expect(await screen.findByRole('heading', { name: 'Department reservation monitoring.' })).toBeInTheDocument();
@@ -276,6 +277,7 @@ test('rooms and laboratories distinguish shared inventory, ownership and departm
   renderWorkspace({ departmentScope: scopeFor({ facultyIds: ['f2'] }) });
   await screen.findByRole('heading', { name: 'Computer Science at a glance.' });
   fireEvent.click(screen.getByRole('tab', { name: 'Rooms and Laboratories' }));
+  await screen.findAllByText(/no blocking restriction found for this window/i);
 
   expect(await screen.findByRole('heading', { name: 'Department resource intelligence.' })).toBeInTheDocument();
   expect(screen.getByText(/Institution-wide inventory \(shared, not department-owned\)\./)).toBeInTheDocument();
@@ -292,6 +294,7 @@ test('rooms and laboratories limit the inventory to authoritative department mem
   renderWorkspace({ departmentScope: scopeFor({ roomIds: ['r1'] }) });
   await screen.findByRole('heading', { name: 'Computer Science at a glance.' });
   fireEvent.click(screen.getByRole('tab', { name: 'Rooms and Laboratories' }));
+  await screen.findAllByText(/no blocking restriction found for this window/i);
 
   expect(await screen.findByText(/Department-associated rooms and laboratories\./)).toBeInTheDocument();
   expect(screen.getByText('Authoritative department membership')).toBeInTheDocument();
@@ -314,6 +317,7 @@ test('department reservations stay restricted and point to personal reservations
   fireEvent.click(screen.getByRole('button', { name: 'Open my reservations →' }));
   expect(input.onNavigatePage).toHaveBeenCalledWith('bookings');
   fireEvent.click(screen.getByRole('button', { name: 'Open rooms and laboratories →' }));
+  await screen.findAllByText(/no blocking restriction found for this window/i);
   expect(await screen.findByRole('heading', { name: 'Department resource intelligence.' })).toBeInTheDocument();
 });
 

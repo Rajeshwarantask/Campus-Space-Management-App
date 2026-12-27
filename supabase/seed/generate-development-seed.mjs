@@ -486,7 +486,8 @@ JOIN public.academic_terms t ON t.name = ${quote(ACTIVE_TERM)} AND t.status = 'a
 JOIN public.academic_sections s ON s.term_id = t.id AND s.code = src.section_code
 JOIN public.academic_subjects su ON su.code = src.subject_code
 JOIN public.academic_periods p ON p.term_id = t.id AND p.period_number = src.period_number
-JOIN public.faculty_profiles f ON f.staff_identifier = src.staff_identifier
+JOIN auth.users teacher ON lower(teacher.email) = lower(src.staff_identifier) || '@northstar.dev'
+JOIN public.faculty_profiles f ON f.id = teacher.id
 JOIN public.rooms r ON r.code = src.room_code
 WHERE NOT EXISTS (
   SELECT 1 FROM public.timetable_entries e

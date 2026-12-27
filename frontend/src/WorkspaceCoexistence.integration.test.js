@@ -207,9 +207,9 @@ test('administrators receive every shared destination plus Manage and the instit
   fireEvent.click(screen.getByRole('button', { name: 'People' }));
   expect(await screen.findByRole('heading', { name: 'People' })).toBeInTheDocument();
   expect(await screen.findByRole('tab', { name: 'Students' })).toHaveAttribute('aria-selected', 'true');
-  expect(await screen.findByText('NSIT-2026-IT-0001')).toBeInTheDocument();
+  expect(await screen.findByText('ST26Y2IT0001')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Faculty' }));
-  expect(await screen.findByText('JPIT01')).toBeInTheDocument();
+  expect(await screen.findByText('FAC IT 01')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'HODs' }));
   expect((await screen.findAllByText('IT · Information Technology')).length).toBeGreaterThan(0);
   expect(screen.getAllByText('No assignment').length).toBeGreaterThan(0);

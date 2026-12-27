@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import App, { campusLocalToUtc, getBookingWindowStatus, isValidDate, safeTimeZone } from './App';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import App, { AdminConsole, campusLocalToUtc, getBookingWindowStatus, isValidDate, safeTimeZone } from './App';
 
 import { supabase } from './lib/supabase';
 
@@ -74,4 +74,43 @@ test('opens priority booking for the previous day window', () => {
   const policy = { timezone: 'Asia/Kolkata', operating_days: [1, 2, 3, 4, 5] };
   expect(getBookingWindowStatus('priority', new Date('2026-10-12T03:30:00Z'), 'Asia/Kolkata', '2026-10-13', policy).status).toBe('OPEN');
   expect(getBookingWindowStatus('priority', new Date('2026-10-12T10:30:00Z'), 'Asia/Kolkata', '2026-10-13', policy).status).toBe('CLOSED');
+});
+
+test('deciding a request leaves an unrelated closure draft private and intact', async () => {
+  const rpc = jest.spyOn(supabase, 'rpc').mockResolvedValue({ error: null });
+  const onRefresh = jest.fn();
+  render(<AdminConsole rooms={[]} bookings={[]} closures={[]} onRefresh={onRefresh} onToast={jest.fn()}
+    requests={[{ id: 'r1', title: 'Meet', status: 'pending', starts_at: '2028-03-01T10:00Z' }]} />);
+  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Private maintenance' } });
+  jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  fireEvent.click(screen.getByText('Reject'));
+  expect(rpc).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Reject'));
+  await waitFor(() => expect(onRefresh).toHaveBeenCalled());
+  expect(rpc).toHaveBeenCalledWith('approve_booking_request', { p_request_id: 'r1', p_decision: 'rejected', p_reason: null });
+  expect(screen.getByLabelText('Reason')).toHaveValue('Private maintenance');
+  fireEvent.click(screen.getByText('Cancel'));
+  expect(screen.getByLabelText('Reason')).toHaveValue('');
+  expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+test('closure uses the selected campus time zone and the first asynchronously loaded room', async () => {
+  const props = { timeZone: 'Asia/Kolkata', bookings: [], closures: [], requests: [], onRefresh: jest.fn(), onToast: jest.fn() };
+  const insert = jest.fn().mockResolvedValue({ error: null });
+  jest.spyOn(supabase.auth, 'getUser').mockResolvedValue({ data: { user: { id: 'admin' } } });
+  jest.spyOn(supabase, 'from').mockReturnValue({ insert });
+  const view = render(<AdminConsole {...props} rooms={[]} />);
+  view.rerender(<AdminConsole {...props} rooms={[{ id: 'room1', code: '101' }]} />);
+  fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2028-03-01T09:00' } });
+  fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2028-03-01T08:00' } });
+  fireEvent.click(screen.getByText('Add closure'));
+  expect(props.onToast).toHaveBeenCalledWith('Closure end must be after the start.');
+  expect(insert).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2028-03-01T10:00' } });
+  fireEvent.click(screen.getByText('Add closure'));
+  await waitFor(() => expect(props.onRefresh).toHaveBeenCalledTimes(1));
+  expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+    room_id: 'room1', starts_at: '2028-03-01T03:30:00.000Z', ends_at: '2028-03-01T04:30:00.000Z',
+  }));
+  expect(screen.getByLabelText('Starts').value).toBe('');
 });

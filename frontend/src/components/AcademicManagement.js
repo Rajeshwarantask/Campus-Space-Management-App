@@ -53,7 +53,8 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
   const [facultyForm, setFacultyForm] = useState(emptyFaculty);
   const [periodForm, setPeriodForm] = useState(emptyPeriod);
   const [entryForm, setEntryForm] = useState({ term_id: '', section_id: '', day_of_week: '1', academic_period_id: '', subject_id: '', faculty_id: '', room_id: '' });
-  const [completenessForm, setCompletenessForm] = useState({ term_id: '', scope_type: 'institution', section_id: '', status: 'in_progress' });
+  const emptyCompleteness = { term_id: '', scope_type: 'institution', section_id: '', status: 'in_progress' };
+  const [completenessForm, setCompletenessForm] = useState(emptyCompleteness);
 
   const years = academicData.years || [];
   const terms = academicData.terms || [];
@@ -110,6 +111,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
   }
 
   async function updateActive(table, id, isActive, label) {
+    if (!window.confirm(`${isActive ? 'Deactivate' : 'Activate'} this ${label.toLowerCase()}?`)) return;
     setSaving(true);
     setError('');
     const { error: updateError } = await supabase.from(table).update({ is_active: !isActive }).eq('id', id);
@@ -120,13 +122,13 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     onRefresh();
   }
 
-  function resetYear() { setYearEdit(''); setYearForm(emptyYear); }
-  function resetTerm() { setTermEdit(''); setTermForm({ ...emptyTerm, academic_year_id: yearId }); }
-  function resetSection() { setSectionEdit(''); setSectionForm({ ...emptySection, academic_year_id: yearId, term_id: termId }); }
-  function resetSubject() { setSubjectEdit(''); setSubjectForm(emptySubject); }
-  function resetFaculty() { setFacultyEdit(''); setFacultyForm(emptyFaculty); }
-  function resetPeriod() { setPeriodEdit(''); setPeriodForm(emptyPeriod); }
-  function resetEntry() { setEntryEdit(''); setEntryForm({ term_id: termId, section_id: '', day_of_week: '1', academic_period_id: '', subject_id: '', faculty_id: '', room_id: '' }); }
+  function resetYear() { setError(''); setYearEdit(''); setYearForm(emptyYear); }
+  function resetTerm() { setError(''); setTermEdit(''); setTermForm({ ...emptyTerm, academic_year_id: yearId }); }
+  function resetSection() { setError(''); setSectionEdit(''); setSectionForm({ ...emptySection, academic_year_id: yearId, term_id: termId }); }
+  function resetSubject() { setError(''); setSubjectEdit(''); setSubjectForm(emptySubject); }
+  function resetFaculty() { setError(''); setFacultyEdit(''); setFacultyForm(emptyFaculty); }
+  function resetPeriod() { setError(''); setPeriodEdit(''); setPeriodForm(emptyPeriod); }
+  function resetEntry() { setError(''); setEntryEdit(''); setEntryForm({ term_id: termId, section_id: '', day_of_week: '1', academic_period_id: '', subject_id: '', faculty_id: '', room_id: '' }); }
 
   function editYear(year) {
     setYearEdit(year.id);
@@ -292,12 +294,12 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     </div>}
 
     {tab === 'faculty' && <div className="academic-layout">
-      <form className="academic-card" onSubmit={(event) => { event.preventDefault(); if (!facultyForm.id.trim() || !facultyForm.display_name.trim()) return setError('Enter an existing Auth user UUID and faculty name.'); const values = { id: facultyForm.id.trim(), display_name: facultyForm.display_name.trim(), staff_identifier: facultyForm.staff_identifier.trim() || null, department_id: facultyForm.department_id || null, updated_at: new Date().toISOString() }; if (facultyEdit && facultyEdit !== values.id) return setError('A linked Auth identity is stable and cannot be changed. Link a different existing user as a separate profile.'); saveRecord('faculty_profiles', facultyEdit, values, facultyEdit ? 'Faculty profile updated.' : 'Existing user linked as faculty.', resetFaculty); }}>
+      <form className="academic-card" onSubmit={(event) => { event.preventDefault(); if (!facultyForm.id.trim() || !facultyForm.display_name.trim()) return setError('Enter an existing Auth user UUID and faculty name.'); const values = { id: facultyForm.id.trim(), display_name: facultyForm.display_name.trim(), department_id: facultyForm.department_id || null, updated_at: new Date().toISOString() }; if (facultyEdit && facultyEdit !== values.id) return setError('A linked Auth identity is stable and cannot be changed. Link a different existing user as a separate profile.'); saveRecord('faculty_profiles', facultyEdit, values, facultyEdit ? 'Faculty profile updated.' : 'Existing user linked as faculty.', resetFaculty); }}>
         <CardHeading eyebrow="EXISTING AUTH IDENTITIES" title={facultyEdit ? 'Edit faculty profile' : 'Link faculty profile'} />
         <p className="academic-helper">This client cannot enumerate private Auth users. Enter the UUID of an existing account; the database verifies the identity. This form never creates an authentication account.</p>
         <label>Existing Auth user UUID<input required readOnly={Boolean(facultyEdit)} value={facultyForm.id} onChange={(event) => setFacultyForm({ ...facultyForm, id: event.target.value })} placeholder="UUID from the authorized identity workflow" /></label>
         <label>Faculty name<input required maxLength="120" value={facultyForm.display_name} onChange={(event) => setFacultyForm({ ...facultyForm, display_name: event.target.value })} placeholder="Name shown in administration" /></label>
-        <div className="academic-form-grid"><label>Staff identifier<input maxLength="64" value={facultyForm.staff_identifier} onChange={(event) => setFacultyForm({ ...facultyForm, staff_identifier: event.target.value })} /></label><label>Department<select value={facultyForm.department_id} onChange={(event) => setFacultyForm({ ...facultyForm, department_id: event.target.value })}><option value="">Department not set</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label></div>
+        <div className="academic-form-grid"><label>Department<select required value={facultyForm.department_id} onChange={(event) => setFacultyForm({ ...facultyForm, department_id: event.target.value })}><option value="">Department not set</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label></div>
         <FormActions busy={saving} editing={Boolean(facultyEdit)} onCancel={resetFaculty} label="faculty profile" />
       </form>
       <div className="academic-card"><CardHeading eyebrow="FACULTY PROFILES" title={`${facultyProfiles.length} linked profiles`} />{facultyProfiles.length ? <div className="academic-record-list">{facultyProfiles.map((profile) => <article className="academic-record" key={profile.id}><div><strong>{profile.display_name}</strong><p>{departmentName(profile.department_id) || 'Department not set'} · {profile.staff_identifier || profile.id}</p></div><button type="button" className="text-button" onClick={() => editFaculty(profile)}>Edit</button></article>)}</div> : <EmptyRecords text="No faculty profiles are linked yet." />}</div>
@@ -358,7 +360,9 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
         {completenessForm.scope_type === 'section' && <label>Section<select required value={completenessForm.section_id || termSections[0]?.id || ''} onChange={(event) => setCompletenessForm({ ...completenessForm, section_id: event.target.value })}><option value="">Choose section</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label>}
         <div className="academic-current-status"><span>Current scope status</span><StatusBadge status={selectedCompleteness?.status || 'not_configured'} /></div>
         <label>New status<select value={completenessForm.status} onChange={(event) => setCompletenessForm({ ...completenessForm, status: event.target.value })}><option value="not_configured">Not configured</option><option value="in_progress">In progress</option><option value="complete">Complete</option><option value="published">Published</option></select></label>
-        <button className="primary-button full" disabled={saving || !terms.length}>{saving ? 'Saving…' : 'Save completeness status'}</button>
+        <div className="academic-form-actions"><button className="primary-button" disabled={saving || !terms.length}>{saving ? 'Saving…' : 'Save completeness status'}</button>
+          <button type="button" className="secondary-button" disabled={saving} onClick={() => { setError(''); setCompletenessForm(emptyCompleteness); }}>Cancel</button>
+        </div>
       </form>
       <div className="academic-card"><CardHeading eyebrow="TERM STATUS" title="Configured scopes" />{completeness.length ? <div className="academic-record-list">{completeness.map((item) => <article className="academic-record" key={item.id}><div><strong>{terms.find((term) => term.id === item.term_id)?.name || 'Term unavailable'} · {item.scope_type === 'institution' ? 'Institution' : sections.find((section) => section.id === item.section_id)?.name || 'Section'}</strong><p>Updated {new Date(item.updated_at).toLocaleString()}</p><StatusBadge status={item.status} /></div><button type="button" className="text-button" onClick={() => { setSelectedTermId(item.term_id); setCompletenessForm({ term_id: item.term_id, scope_type: item.scope_type, section_id: item.section_id || '', status: item.status }); }}>Edit status</button></article>)}</div> : <EmptyRecords text="No completeness status has been declared. The timetable is treated as not configured." />}</div>
     </div>}
@@ -369,6 +373,8 @@ function RoomClassificationPanel({ departments = [], rooms, available, schemaErr
   const [savingRoom, setSavingRoom] = useState('');
   const [error, setError] = useState('');
   async function setCategory(room, category, field = "category") {
+    const property = field === 'department_id' ? 'department' : 'category';
+    if (!window.confirm(`Change the ${property} for room ${room.code}?`)) return;
     setSavingRoom(room.id);
     setError('');
     const { error: updateError } = await supabase.from('rooms').update({ [field]: category || null }).eq('id', room.id).select('id').single();
@@ -393,7 +399,8 @@ function CardHeading({ title }) {
 }
 
 function FormActions({ busy, editing, onCancel, label, submitText }) {
-  return <div className="academic-form-actions"><button className="primary-button" type="submit" disabled={busy}>{busy ? 'Saving…' : submitText || (editing ? `Save ${label}` : `Create ${label}`)}</button>{editing && <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>Cancel edit</button>}</div>;
+  return <div className="academic-form-actions"><button className="primary-button" type="submit" disabled={busy}>{busy ? 'Saving…' : submitText || (editing ? `Save ${label}` : `Create ${label}`)}</button>
+    <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>{editing ? 'Cancel edit' : 'Cancel'}</button></div>;
 }
 
 function StatusOptions() {

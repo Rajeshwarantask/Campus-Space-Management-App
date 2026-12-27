@@ -9,9 +9,15 @@ Apply `supabase/migrations/20261229000100_resource_intelligence.sql` to a develo
 3. Confirm department HOD assignments, faculty directory links and student enrolments. Search reports scheduled teaching and the next verified free period on the selected day, within the selected term. A free period does not establish physical location. A room reservation does not establish who attends a meeting.
 4. Verify the client uses the project's public URL and publishable or anon key. For PWA installation serve the app at the HTTPS site root. Private records and availability always require a connection. Reminders are in-app and use device-local due times. Profile edits affect private details only.
 
+## Concurrent booking protection
+
+Apply `20270102000100_guard_booking_overlap.sql` in staging after the earlier migrations. Verify that `bookings_no_overlap` excludes overlapping intervals for the same room when status is confirmed or checked_in. The migration preserves an existing exclusion constraint of that name. Adding a missing constraint requires an exclusive table lock and fails if active bookings already overlap. Review conflicts before rollout.
+
+Run `npm ci --prefix supabase/tests`, then `npm run test:concurrency --prefix supabase/tests` as a non-root user with PostgreSQL and btree_gist installed. Set `PG_BIN` to the directory containing initdb and pg_ctl if needed. The test starts a temporary local cluster with simulated identities and checks lock waits across independent connections.
+
 ## Verification
 
 - Run `npm test --prefix supabase/tests` for local SQL fixtures and `CI=true npm test --prefix frontend -- --watchAll=false --runInBand` for React and domain tests.
 - On a development project with test identities, run the existing institutional authorization suite. Verify owner-only notes across two accounts, student denial of booking and administration, and a second department's exclusion from HOD reports.
-- Check two concurrent attempts at the same room and interval. Confirm the original active-booking exclusion constraint is installed. Check a pending event, a conflicting approval, a cancellation and a closure. Verify the UI shows only confirmed results.
+- Check two concurrent attempts at the same room and interval. Expect one confirmation and one room_conflict. Check a pending event, a conflicting approval, a cancellation and a closure. Verify the UI shows only confirmed results.
 - Install on a target device, reload offline and confirm the offline message appears. Reconnect and verify a fresh online schedule.

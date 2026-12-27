@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 jest.mock('../lib/supabase', () => {
   const query = { insert: jest.fn(), update: jest.fn(), eq: jest.fn() };
@@ -78,7 +78,7 @@ test('rejects a programme duration that is not a whole number of years', () => {
   expect(supabase.from).not.toHaveBeenCalledWith('academic_programmes');
 });
 
-test('links a section only to a coherent department, programme, cohort and year', () => {
+test('links a section only to a coherent department, programme, cohort and year', async () => {
   render(<AcademicStructurePanel academicData={{ ...structure, structure: { available: true, schemaMissing: false, error: '' } }} />);
   fireEvent.change(screen.getByLabelText('Section'), { target: { value: 's1' } });
   expect(screen.getByLabelText('Section year of study')).toHaveValue(5);
@@ -89,6 +89,7 @@ test('links a section only to a coherent department, programme, cohort and year'
 
   fireEvent.change(screen.getByLabelText('Section year of study'), { target: { value: '4' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save section links' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save section links' })).toBeEnabled());
   expect(supabase.from).toHaveBeenCalledWith('academic_sections');
   const query = supabase.from.mock.results[0].value;
   expect(query.update).toHaveBeenCalledWith({ department_id: 'd1', programme_id: 'p1', cohort_id: 'c1', year_of_study: 4 });
@@ -103,4 +104,14 @@ test('clears a programme and cohort that no longer belong to the chosen departme
   expect(screen.getByLabelText('Section admission cohort')).toHaveValue('');
   const programmeOptions = Array.from(screen.getByLabelText('Section programme').options).map((option) => option.textContent);
   expect(programmeOptions).toEqual(['Not linked', 'BBA · BBA']);
+});
+
+test('Cancel clears only the selected academic form', () => {
+  render(<AcademicStructurePanel academicData={{ ...structure, structure: { available: true } }} />);
+  fireEvent.change(screen.getByLabelText('Institution code'), { target: { value: 'NEW' } });
+  fireEvent.change(screen.getByLabelText('Programme code'), { target: { value: 'MTECH' } });
+  const programme = screen.getByRole('form', { name: 'Add academic programme' });
+  fireEvent.click(within(programme).getByText('Cancel'));
+  expect(screen.getByLabelText('Programme code')).toHaveValue('');
+  expect(screen.getByLabelText('Institution code')).toHaveValue('NEW');
 });

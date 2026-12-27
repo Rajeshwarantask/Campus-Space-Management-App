@@ -112,3 +112,39 @@ describe('people filters and option helpers', () => {
     expect(yearOptionsFromSections([])).toEqual([]);
   });
 });
+
+test('compact IDs follow admission year, study year and active assignment', () => {
+  const directory = buildPeopleDirectory({
+    ...fixture,
+    years: [{ id: 'admission', starts_on: '2026-07-01' }],
+    cohorts: fixture.cohorts.map(c => c.id === 'c-2025-it' ? { ...c, admission_academic_year_id: 'admission' } : c),
+  });
+  expect(filterStudents(directory.students, { query: 'st26y2it0001' })).toMatchObject([
+    { id: 'u3', academicLabel: 'B.Tech IT Y2 A', registrationNumber: 'NSIT-2025-IT-0001' },
+  ]);
+  expect(filterFaculty(directory.faculty, { query: 'hodit01' })).toMatchObject([{ id: 'f1' }]);
+  expect(directory.hods.find(row => row.departmentCode === 'IT').hodDirectoryId).toBe('HOD IT 01');
+});
+
+test('duplicate suffixes and legacy nonnumeric IDs remain distinct regardless of input order', () => {
+  const staff = ['FAC-IT-07', 'OTHER07', 'FAC-IT-HOD'].map((staff_identifier, i) =>
+    ({ id: 'f' + (i + 1), department_id: 'd-it', staff_identifier }));
+  const ids = facultyProfiles => buildPeopleDirectory({ ...fixture, facultyProfiles }).faculty
+    .map(row => [row.id, row.directoryId]).sort();
+  expect(ids(staff)).toEqual([['f1', 'HOD IT 07'], ['f2', 'FAC IT 01'], ['f3', 'FAC IT 02']]);
+  expect(ids([...staff].reverse())).toEqual(ids(staff));
+  expect(ids(staff.map(person => ({ ...person, department_id: null })))[0][1]).toBe('FAC-IT-07');
+});
+
+test('student IDs avoid collisions with existing numbers even when enrolment is missing', () => {
+  const { students } = buildPeopleDirectory({
+    ...fixture,
+    studentProfiles: [
+      ...fixture.studentProfiles,
+      { id: 'unassigned', registration_number: 'ST26Y1IT0001' },
+    ],
+  });
+  expect(new Set(students.map(row => row.directoryId)).size).toBe(students.length);
+  expect(students.find(row => row.id === 'unassigned').directoryId).toBe('ST26Y1IT0001');
+  expect(students.find(row => row.id === 'u1').directoryId).toBe('ST26Y1IT0003');
+});

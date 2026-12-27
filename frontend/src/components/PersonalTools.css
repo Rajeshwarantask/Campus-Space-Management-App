@@ -44,3 +44,4 @@
 .profile-facts dd { white-space: pre-wrap; }
 .profile-facts [role=status]:not(:empty) { margin: 12px 0 0; }
 .profile-complete { width: min(100%, 760px); margin-inline: auto; }
+.personal-editor .personal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
