@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Bell, CalendarDays, NotebookPen, UserRound, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { Bell, CalendarDays, NotebookPen, LogOut, Menu, Sparkle, X } from 'lucide-react';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { navItemForPage, pageMeta, roleLabel } from './navigation';
@@ -47,6 +47,7 @@ export function AppShell({
     []
   );
 
+  const Account = account.id ? 'button' : 'div';
   const navigate = (id) => {
     setNavOpen(false);
     onNavigate(id);
@@ -114,7 +115,6 @@ export function AppShell({
               {account.id && [
                 ['note', 'Notes', NotebookPen],
                 ['reminder', 'Reminders', Bell],
-                ['profile', 'Profile', UserRound],
               ].map(([id, label, Icon]) => <li key={id}>
                 <button type="button" className="shell-link" title={label} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
                   <Icon className="icon shell-link-icon" size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -126,15 +126,19 @@ export function AppShell({
         </nav>
 
         <div className="shell-footer">
-          <div className="shell-account">
+          <Account className="shell-account" {...(account.id ? {
+            type: 'button', title: 'Profile', 'aria-label': 'Profile',
+            'aria-current': page === 'profile' ? 'page' : undefined,
+            onClick: () => navigate('profile'),
+          } : {})}>
             <Avatar name={account.name} />
-            <div className="shell-account-id">
+            <span className="shell-account-id">
               <strong title={account.name}>{account.name}</strong>
               {account.name !== roleLabel(account.role) && <span className="sr-only">{roleLabel(account.role)}</span>}
               <span title={account.email}>{account.identifier || account.email}</span>
-            </div>
-            <IconButton className="shell-signout" label="Sign out" icon={<LogOut />} onClick={onSignOut} />
-          </div>
+            </span>
+            {!account.id && <IconButton className="shell-signout" label="Sign out" icon={<LogOut />} onClick={onSignOut} />}
+          </Account>
         </div>
       </aside>
 

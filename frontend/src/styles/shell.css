@@ -472,7 +472,7 @@
   .sidebar-compact .shell-sidebar { width: 76px; padding-inline: 10px; }
   .sidebar-compact .shell-brand { flex-direction: column; }
   .sidebar-compact .sidebar-toggle { margin-inline: auto; }
-  .sidebar-compact :is(.brand-mark, .brand-word, .shell-link-count, .shell-account-id, .shell-account > :first-child) { display: none; }
+  .sidebar-compact :is(.brand-mark, .brand-word, .shell-link-count, .shell-account-id, div.shell-account > :first-child) { display: none; }
   .sidebar-compact :is(.shell-group-label, .shell-link-label) {
     position: absolute;
     width: 1px;
@@ -523,3 +523,8 @@
 }
 .shell-main :is(.teacher-masthead, .student-masthead, .hod-masthead) p { margin: 0; }
 .shell-main :is(.teacher-clock, .student-clock, .hod-clock) strong { font-size: 16px; }
+button.shell-account { width: 100%; text-align: left; font: inherit; cursor: pointer; color: var(--ink); }
+button.shell-account:hover, button.shell-account[aria-current=page] {
+  background: var(--violet-mist);
+  border-color: var(--line-violet);
+}

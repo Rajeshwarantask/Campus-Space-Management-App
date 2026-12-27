@@ -41,7 +41,7 @@ function localDate(value) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-function ProfileCard({ account, academicData, academicSchema }) {
+function ProfileCard({ saved, savedName, children, account, academicData, academicSchema }) {
   const student = account.role === 'student';
   const identity = student && resolveStudentIdentity({ userId: account.id, academicData, academicSchema });
   const term = academicData.terms?.find(item => item.status === 'active');
@@ -52,21 +52,25 @@ function ProfileCard({ account, academicData, academicSchema }) {
   const programme = academicData.programmes?.find(item => item.id === cohort?.programme_id);
   const department = academicData.departments?.find(item => item.id === (programme?.department_id || account.departmentId));
   const facts = [
-    ['Email', account.email], ['Role', roleLabel(account.role)],
+    ['Display name', savedName], ['Email', account.email], ['Role', roleLabel(account.role)],
     ['Department', department?.name], ['Programme', programme?.name], ['Term', term?.name],
     ['Year of study', student && ([...new Set(sections.map(item => item.year_of_study).filter(Boolean))].join(', ') || 'Unavailable')],
     ['Section', student && (sections.map(item => item.code || item.name).filter(Boolean).join(', ') || 'Not linked')],
     ['Staff ID', !student && account.identifier],
+    ['Contact', saved.contact], ['Office or location', saved.office], ['Bio', saved.body],
   ];
   return <section className="personal-card profile-facts">
     <h2>Campus details</h2>
     <dl>{facts.filter(([, value]) => value).map(([label, value]) =>
       <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {children}
   </section>;
 }
 
-export default function PersonalTools({ account, kind, academicData = {}, academicSchema = {} }) {
-  const [name, setName] = useState(account.name || '');
+export default function PersonalTools({ onSignOut, account, kind, academicData = {}, academicSchema = {} }) {
+  const [editing, setEditing] = useState(false);
+  const [savedName, setSavedName] = useState(account.profileName ?? account.name ?? '');
+  const [name, setName] = useState(account.profileName ?? account.name ?? '');
   const [items, setItems] = useState(null);
   const [draft, setDraft] = useState(empty);
   const [feedback, setFeedback] = useState('');
@@ -109,12 +113,14 @@ export default function PersonalTools({ account, kind, academicData = {}, academ
     setFeedback('');
     try {
       if (profile) {
-        if (name.trim() !== account.name) {
+        if (name.trim() !== savedName) {
           const { error } = await supabase.auth.updateUser({ data: { display_name: name.trim() } });
           if (error) throw error;
           nameSaved = true;
+          setSavedName(name.trim());
         }
         if (body === (items[0]?.body || '')) {
+          setEditing(false);
           setFeedback('Saved.');
           return;
         }
@@ -158,6 +164,7 @@ export default function PersonalTools({ account, kind, academicData = {}, academ
       const rest = items.filter(row => row.id !== data.id);
       setItems(action === 'delete' ? rest : [data, ...rest]);
       if (action === 'save' || (action === 'delete' && draft.id === data.id)) setDraft(profile && action !== 'delete' ? readProfile(data) : empty);
+      setEditing(false);
       setFeedback(!profile && action === 'delete' ? 'Deleted.' : 'Saved.');
     } catch (error) {
       if (!nameSaved && error?.code === '42501') {
@@ -170,27 +177,38 @@ export default function PersonalTools({ account, kind, academicData = {}, academ
     }
   }
 
+  const saved = profile && items?.length ? readProfile(items[0]) : empty;
+  const showEditor = !profile || !items || editing || !savedName || !saved.contact || !saved.office || !saved.body;
   const rows = reminder && items ? [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(a.due_at) - Date.parse(b.due_at)) : items;
   return <section className="page-content personal-page">
-    <div className="personal-layout">
-    {profile && <ProfileCard account={account} academicData={academicData} academicSchema={academicSchema} />}
+    <div className={showEditor ? 'personal-layout' : 'profile-complete'}>
+    {profile && <ProfileCard saved={saved} savedName={savedName} account={account} academicData={academicData} academicSchema={academicSchema}>
+      <div className="profile-actions">
+        {items && <button type="button" className="secondary-button" disabled={busy} onClick={() => {
+          setFeedback('');
+          if (editing) { setDraft(saved); setName(savedName); }
+          setEditing(!editing);
+        }}>{editing ? 'Cancel edit' : 'Edit profile'}</button>}
+        {onSignOut && <button type="button" className="cancel-button" disabled={busy} onClick={onSignOut}>Sign out</button>}
+      </div>
+      {!showEditor && <div role="status">{feedback}</div>}
+    </ProfileCard>}
+    {showEditor && (
     <section className="personal-card">
-    <h2>{profile ? 'Edit profile' : draft.id ? 'Edit ' + kind : 'New ' + kind}</h2>
+    <h2>{profile ? (editing ? 'Edit profile' : 'Complete profile') : draft.id ? 'Edit ' + kind : 'New ' + kind}</h2>
     <div role="status">{feedback || (!items && 'Loading…')}</div>
     {!items && feedback && <button className="secondary-button" onClick={() => setRetry(retry + 1)}>Retry</button>}
     {items && <form className="personal-editor" onSubmit={event => { event.preventDefault(); change('save', draft); }}>
-      {profile && <label>Display name<input required autoComplete="name" maxLength={100}
+      {profile && (editing || !savedName) && <label>Display name<input required autoComplete="name" maxLength={100}
         value={name} onChange={event => setName(event.target.value)} /></label>}
-      {profile && <>
-        <label>Contact<input type="tel" autoComplete="tel" maxLength={60} value={draft.contact || ''}
-          onChange={event => setDraft({ ...draft, contact: event.target.value })} /></label>
-        <label>Office or location<input maxLength={120} value={draft.office || ''}
-          onChange={event => setDraft({ ...draft, office: event.target.value })} /></label>
-      </>}
-      <label>{profile ? 'Bio' : reminder ? 'Reminder' : 'Note'}
+      {profile && (editing || !saved.contact) && <label>Contact<input type="tel" autoComplete="tel" maxLength={60} value={draft.contact || ''}
+          onChange={event => setDraft({ ...draft, contact: event.target.value })} /></label>}
+      {profile && (editing || !saved.office) && <label>Office or location<input maxLength={120} value={draft.office || ''}
+          onChange={event => setDraft({ ...draft, office: event.target.value })} /></label>}
+      {(!profile || editing || !saved.body) && <label>{profile ? 'Bio' : reminder ? 'Reminder' : 'Note'}
         <textarea required={!profile} maxLength={4000} rows={profile ? 3 : 5} value={draft.body}
           onChange={event => setDraft({ ...draft, body: event.target.value })} />
-      </label>
+      </label>}
       {!profile && <div className="personal-dates">
         <label>Start date<input type="datetime-local" required={reminder || !!draft.end} value={draft.start}
           onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
@@ -200,7 +218,7 @@ export default function PersonalTools({ account, kind, academicData = {}, academ
       <div><button className="primary-button" disabled={busy || !(profile ? name : draft.body).trim()}>Save {kind}</button>
         {draft.id && !profile && <button type="button" className="text-button" onClick={() => setDraft(empty)}>Cancel edit</button>}</div>
     </form>}
-    </section>
+    </section>)}
     {!profile && <section className="personal-card personal-results">
     <h2>{reminder ? 'Your reminders' : 'Your notes'}</h2>
     <div className="personal-list">
