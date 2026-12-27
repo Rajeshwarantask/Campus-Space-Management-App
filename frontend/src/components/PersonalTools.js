@@ -27,6 +27,15 @@ function profileBody(item) {
   const bio = item.body.trim();
   return contact || office ? profilePrefix + JSON.stringify({ contact, office, bio }) : bio;
 }
+// Keep date ranges in the owner-only row while the date migration rolls out.
+const legacyDates = /^northstar-dates-v1:(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z):(\d{4}-\d\d-\d\d)?\n/;
+function readPersonalItem(row) {
+  if (row.kind === 'profile' || row.starts_at || row.end_date) return row;
+  const match = legacyDates.exec(row.body);
+  if (!match || !Number.isFinite(Date.parse(match[1]))) return row;
+  return { ...row, starts_at: match[1], end_date: match[2] || null, body: row.body.slice(match[0].length) };
+}
+
 function localDate(value) {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -75,7 +84,7 @@ export default function PersonalTools({ account, kind, academicData = {}, academ
           .eq('owner_id', account.id).eq('kind', kind).order('created_at', { ascending: false });
         if (error) throw error;
         if (!active) return;
-        setItems(data);
+        setItems(data.map(readPersonalItem));
         if (profile && data.length) setDraft(readProfile(data[0]));
       } catch {
         if (active) setFeedback('Could not load private information.');
@@ -111,30 +120,51 @@ export default function PersonalTools({ account, kind, academicData = {}, academ
         }
         if (!body) action = 'delete';
       }
-      const table = supabase.from('personal_items');
-      let query;
-      if (action === 'delete') query = table.delete();
-      else if (action === 'toggle') query = table.update({ done: !item.done });
-      else {
-        const fields = { body };
-        if (!profile && (item.start || item.starts_at || item.end_date)) {
-          fields.starts_at = item.start ? new Date(item.start).toISOString() : null;
-          fields.end_date = item.end || null;
-          if (reminder) {
-            fields.due_at = item.end ? new Date(item.end + 'T23:59:59.999').toISOString() : fields.starts_at;
+      const fields = { body };
+      if (action === 'save' && !profile && (item.start || item.starts_at || item.end_date)) {
+        fields.starts_at = item.start ? new Date(item.start).toISOString() : null;
+        fields.end_date = item.end || null;
+        if (reminder) {
+          fields.due_at = item.end ? new Date(item.end + 'T23:59:59.999').toISOString() : fields.starts_at;
+        }
+      }
+
+      function write(values) {
+        const table = supabase.from('personal_items');
+        let query;
+        if (action === 'delete') query = table.delete();
+        else if (action === 'toggle') query = table.update({ done: !item.done });
+        else query = item.id ? table.update(values) : table.insert({ ...values, kind });
+        if (item.id) query = query.eq('id', item.id).eq('owner_id', account.id).eq('kind', kind);
+        return query.select('*').single();
+      }
+
+      let result = await write(fields);
+      // Retry only a definite schema rejection. A timeout may already have committed.
+      if ('starts_at' in fields && ['PGRST204', '42703'].includes(result.error?.code)
+          && /starts_at|end_date/.test(result.error.message)) {
+        const { starts_at, end_date, ...legacy } = fields;
+        if (starts_at && (!reminder || end_date)) {
+          legacy.body = `northstar-dates-v1:${starts_at}:${end_date || ''}\n${body}`;
+          if (legacy.body.length > 4000) {
+            setFeedback(`Shorten the ${kind} by ${legacy.body.length - 4000} characters to save these dates.`);
+            return;
           }
         }
-        query = item.id ? table.update(fields) : table.insert({ ...fields, kind });
+        result = await write(legacy);
       }
-      if (item.id) query = query.eq('id', item.id).eq('owner_id', account.id).eq('kind', kind);
-      const { data, error } = await query.select('*').single();
-      if (error || !data) throw error;
+      if (result.error || !result.data) throw result.error;
+      const data = readPersonalItem(result.data);
       const rest = items.filter(row => row.id !== data.id);
       setItems(action === 'delete' ? rest : [data, ...rest]);
       if (action === 'save' || (action === 'delete' && draft.id === data.id)) setDraft(profile && action !== 'delete' ? readProfile(data) : empty);
       setFeedback(!profile && action === 'delete' ? 'Deleted.' : 'Saved.');
-    } catch {
-      setFeedback(nameSaved ? 'Name saved. Retry saving your personal details.' : 'Change not saved. Verify your connection and try again.');
+    } catch (error) {
+      if (!nameSaved && error?.code === '42501') {
+        setFeedback('Change not saved. Your account lacks permission to update personal items. Contact your campus administrator.');
+        return;
+      }
+      setFeedback(nameSaved ? 'Name saved. Retry saving your personal details.' : error?.code ? `Change not saved (${error.code}). Your draft is still here.` : 'Change not saved. Verify your connection and try again.');
     } finally {
       setBusy(false);
     }

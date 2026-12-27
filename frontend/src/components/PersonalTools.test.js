@@ -98,3 +98,51 @@ test('existing reminders retain their local due time when editing', async () => 
   expect(screen.getByLabelText('Start date').value).toBe(due);
   expect(screen.getByLabelText('End date').value).toBe('');
 });
+
+test.each(['note', 'reminder'])('%s preserves dates after reloading on the original schema', async kind => {
+  let row;
+  const query = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn(async () => ({ data: row ? [row] : [] })),
+    insert: jest.fn().mockReturnThis(),
+    single: jest.fn().mockResolvedValueOnce({ error: { code: 'PGRST204', message: 'Missing starts_at column' } })
+      .mockImplementation(async () => {
+        row = { id: 'old', ...query.insert.mock.calls[1][0] };
+        return { data: row };
+      }),
+  };
+  jest.spyOn(supabase, 'from').mockReturnValue(query);
+  const page = <PersonalTools kind={kind} account={{ id: 'owner' }} />;
+  const view = render(page);
+  fireEvent.change(await screen.findByLabelText(/^(Note|Reminder)$/), { target: { value: 'Review' } });
+  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2027-02-03T12:00' } });
+  fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2027-02-05' } });
+  fireEvent.click(screen.getByText('Save ' + kind));
+  await screen.findByText('Saved.');
+  expect(row).not.toHaveProperty('starts_at');
+  expect(row).not.toHaveProperty('end_date');
+  if (kind === 'reminder') expect(row.due_at).toBe(new Date('2027-02-05T23:59:59.999').toISOString());
+  view.unmount();
+  render(page);
+  fireEvent.click(await screen.findByText('Edit'));
+  expect(screen.getByLabelText(/^(Note|Reminder)$/)).toHaveValue('Review');
+  expect(screen.getByLabelText('Start date').value).toBe('2027-02-03T12:00');
+  expect(screen.getByLabelText('End date').value).toBe('2027-02-05');
+});
+
+test('permission failures keep the draft and never trigger a second insert', async () => {
+  const query = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn().mockResolvedValue({ data: [] }), insert: jest.fn().mockReturnThis(),
+    single: jest.fn().mockResolvedValue({ error: { code: '42501', message: 'Denied starts_at' } }),
+  };
+  jest.spyOn(supabase, 'from').mockReturnValue(query);
+  render(<PersonalTools kind="reminder" account={{ id: 'owner' }} />);
+  const input = await screen.findByLabelText('Reminder');
+  fireEvent.change(input, { target: { value: 'Review' } });
+  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2027-02-03T12:00' } });
+  fireEvent.click(screen.getByText('Save reminder'));
+  await screen.findByText(/lacks permission/);
+  expect(input).toHaveValue('Review');
+  expect(query.insert).toHaveBeenCalledTimes(1);
+});
