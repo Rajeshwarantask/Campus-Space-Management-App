@@ -137,7 +137,7 @@ export default function HodFaculty({
             {row.upcoming.length > 0 && <div className="hod-subsection">
               <h4>Upcoming teaching</h4>
               <ul className="hod-upcoming-list">
-                {row.upcoming.map((item, index) => <li key={`${item.date}-${item.period?.id || index}`}>
+                {row.upcoming.map((item, index) => <li key={`${item.date}-${item.entryId ?? index}`}>
                   <span className="hod-upcoming-date">{dateOnlyLabel(item.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                   <strong>{item.subject}</strong>
                   <span>{item.period ? `${item.period.display_name} · ` : ''}{shortTime(item.startsAt)}–{shortTime(item.endsAt)} · {item.room ? `${item.room.code} · ${item.room.name}` : 'Room not recorded'}</span>

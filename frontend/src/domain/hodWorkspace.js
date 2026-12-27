@@ -430,7 +430,7 @@ export function departmentFacultyRoster({ scope, term, entries = [], facultyProf
       sections: [...sectionMap.values()],
       rooms: [...roomMap.values()],
       today: day ? { inTerm, scopeStatus: day.scopeStatus, rows: day.rows, teaching: day.teaching.length, free: day.free.length, unknown: day.unknown.length } : null,
-      upcoming: summary ? summary.upcomingClasses.slice(0, 4).map((item) => ({ date: item.date, subject: subjectById.get(item.entry?.subject_id)?.name || item.entry?.subject || 'Subject not recorded', period: item.period || null, room: roomById.get(item.entry?.room_id) || null, startsAt: item.entry?.starts_at, endsAt: item.entry?.ends_at })) : [],
+      upcoming: summary ? summary.upcomingClasses.slice(0, 4).map((item) => ({ entryId: item.entry?.id, date: item.date, subject: subjectById.get(item.entry?.subject_id)?.name || item.entry?.subject || 'Subject not recorded', period: item.period || null, room: roomById.get(item.entry?.room_id) || null, startsAt: item.entry?.starts_at, endsAt: item.entry?.ends_at })) : [],
       nextClass: summary?.nextClass ? { date: summary.nextClass.date, startsAt: summary.nextClass.entry?.starts_at, endsAt: summary.nextClass.entry?.ends_at } : null,
       timetableCompleteness: scopeStatus,
       complete: isCompleteScope(scopeStatus),

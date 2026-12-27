@@ -53,7 +53,6 @@ const getBookingWindowStatus = (mode, now, timeZone = TIME_ZONE, selectedDate, p
   const open = minutesFor(policy.normal_submission_open_time || '09:00');
   const close = minutesFor(policy.normal_submission_close_time || '14:00');
   const validTarget = operatingDays.includes(campusDay(selected));
-  const activeDate = nextOperatingDate(today, operatingDays);
   const isActiveDate = selected === today && validTarget;
   let status = 'CLOSED';
   if (isActiveDate && currentMinutes < open) status = 'NOT OPEN';

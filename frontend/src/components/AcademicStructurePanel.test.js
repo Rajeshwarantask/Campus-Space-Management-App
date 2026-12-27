@@ -78,7 +78,7 @@ test('rejects a programme duration that is not a whole number of years', () => {
   expect(supabase.from).not.toHaveBeenCalledWith('academic_programmes');
 });
 
-test('links a section only to a coherent department, programme, cohort and year', () => {
+test('links a section only to a coherent department, programme, cohort and year', async () => {
   render(<AcademicStructurePanel academicData={{ ...structure, structure: { available: true, schemaMissing: false, error: '' } }} />);
   fireEvent.change(screen.getByLabelText('Section'), { target: { value: 's1' } });
   expect(screen.getByLabelText('Section year of study')).toHaveValue(5);
@@ -89,6 +89,7 @@ test('links a section only to a coherent department, programme, cohort and year'
 
   fireEvent.change(screen.getByLabelText('Section year of study'), { target: { value: '4' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save section links' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save section links' })).toBeEnabled());
   expect(supabase.from).toHaveBeenCalledWith('academic_sections');
   const query = supabase.from.mock.results[0].value;
   expect(query.update).toHaveBeenCalledWith({ department_id: 'd1', programme_id: 'p1', cohort_id: 'c1', year_of_study: 4 });
