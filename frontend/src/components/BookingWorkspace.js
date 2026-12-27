@@ -6,7 +6,6 @@ import { bookingInterval, bookingWindow, campusDate, dateInBookingWindow, nextOp
 import { campusLocalToUtc } from '../domain/roomAvailability';
 import { createAvailabilityIndex, resourceAvailability } from '../domain/availability';
 import { loadTimetableEntries } from '../services/academicService';
-import { RequestDialog } from './RoomRequests';
 import { shortTime } from './shared/format';
 import { RESOURCE_CATEGORIES, isBookableResourceCategory } from '../domain/resourceCategories';
 
@@ -228,41 +227,20 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
       }}>Check these rooms</button>
     </div>}
     {rows && (rows.length === 0 ? <p role="status">No resources match these filters.</p> : <>
-      <RoomResults key={searchKey} rows={rows} interval={interval} onReserve={room => onReserve(room, selection)} />
+      <RoomResults rows={rows} onReserve={room => onReserve(room, selection)} />
     </>)}
   </section>;
 }
 
-function RoomResults({ rows, interval, onReserve }) {
-  const [requestable, setRequestable] = useState(new Set());
-  const [selected, setSelected] = useState(null);
-  const [sent, setSent] = useState(new Set());
-  const start = interval.startsAt.toISOString();
-  const end = interval.endsAt.toISOString();
-  const needsLookup = rows.some(row => !row.result.suitable);
-  useEffect(() => {
-    if (!needsLookup) return;
-    let active = true;
-    supabase.rpc('requestable_rooms', { p_start: start, p_end: end }).then(({ data, error }) => {
-      if (active && !error && data) setRequestable(new Set(data.map(item => item.room_id)));
-    });
-    return () => { active = false; };
-  }, [start, end, needsLookup]);
-
-  const visible = rows.filter(({ room, result }) => result.suitable ||
-    (requestable.has(room.id) && result.academic.status === 'free' && result.operational.status === 'available'));
+function RoomResults({ rows, onReserve }) {
+  const visible = rows.filter(({ result }) => result.suitable);
   if (!visible.length) return <span role="status">0 free</span>;
-  return <>
-    <div className="booking-results" role="region" aria-label="Room results" tabIndex={0}>
-      {visible.map(({ room, result }) => <RoomResult key={room.id} room={room} free={result.suitable}
-        sent={sent.has(room.id)} onAction={() => result.suitable ? onReserve(room) : setSelected(room)} />)}
-    </div>
-    {selected && <RequestDialog room={selected} start={start} end={end} close={() => setSelected(null)}
-      onSent={() => setSent(previous => new Set(previous).add(selected.id))} />}
-  </>;
+  return <div className="booking-results" role="region" aria-label="Room results" tabIndex={0}>
+    {visible.map(({ room }) => <RoomResult key={room.id} room={room} onAction={() => onReserve(room)} />)}
+  </div>;
 }
 
-function RoomResult({ room, free, sent, onAction }) {
+function RoomResult({ room, onAction }) {
   const info = [room.building, room.floor != null && 'Floor ' + room.floor,
     room.capacity != null && room.capacity + ' seats'].filter(Boolean);
   return <article className="booking-result">
@@ -270,11 +248,9 @@ function RoomResult({ room, free, sent, onAction }) {
       <strong>{room.code} · {room.name}</strong>
       <p>{info.concat(room.equipment || []).join(' · ')}</p>
     </div>
-    <span className="booking-state" data-status={free ? 'Free' : 'Booked'}>{free ? 'Free' : 'Booked'}</span>
-    <button type="button" className={`${free ? 'primary' : 'secondary'}-button booking-reserve`}
-      disabled={!free && sent} onClick={onAction}>
-      {free ? 'Reserve this room' : sent ? 'Requested' : 'Request'}
+    <span className="booking-state" data-status="Free">Free</span>
+    <button type="button" className="primary-button booking-reserve" onClick={onAction}>
+      Reserve this room
     </button>
-
   </article>;
 }

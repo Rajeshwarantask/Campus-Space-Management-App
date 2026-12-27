@@ -179,27 +179,15 @@ test('suggests the next matching lab and checks it again before offering a reser
   expect(search.mock.calls.filter(([args]) => args.category === 'laboratory' && args.startsAt.includes('T10:15'))).toHaveLength(2);
 });
 
-test('sends a message for a booked room without reserving it', async () => {
-  const rpc = jest.spyOn(supabase, 'rpc').mockImplementation(async name => ({
-    data: name === 'requestable_rooms' ? [{ room_id: 'r1' }]
-      : name === 'search_room_availability' ? [{ room_id: 'r2', availability_status: 'available' }] : [],
-    error: null,
-  }));
+test('only offers available rooms and makes no messaging lookups', async () => {
+  const rpc = jest.spyOn(supabase, 'rpc').mockResolvedValue({
+    data: [{ room_id: 'r2', availability_status: 'available' }], error: null,
+  });
   jest.spyOn(academicService, 'loadTimetableEntries').mockResolvedValue({ data: [], error: null });
   const input = props();
   render(<BookingWorkspace {...input} rooms={[room, { ...room, id: 'r2', code: 'A102' }]} />);
-  expect(await screen.findByText('Booked')).toBeInTheDocument();
-  expect(screen.getByText('Free')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Reserve this room' })).toBeEnabled();
-  fireEvent.click(await screen.findByRole('button', { name: 'Request' }));
-  fireEvent.change(await screen.findByLabelText('Message to booking holder'), { target: { value: 'Can you release this room?' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
-  expect(await screen.findByText('Message sent')).toBeInTheDocument();
-  expect(rpc).toHaveBeenCalledWith('send_room_request', {
-    p_room: 'r1', p_start: today + 'T09:15:00.000Z', p_end: today + 'T10:05:00.000Z',
-    p_message: 'Can you release this room?',
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
-  expect(screen.getByRole('button', { name: 'Requested' })).toBeDisabled();
-  expect(input.onReserve).not.toHaveBeenCalled();
+  expect(await screen.findByText(/A102 ·/)).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Reserve this room' })).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Request' })).not.toBeInTheDocument();
+  expect(rpc.mock.calls.map(([name]) => name)).toEqual(['search_room_availability']);
 });

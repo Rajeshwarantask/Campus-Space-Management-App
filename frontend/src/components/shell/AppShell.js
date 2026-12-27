@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { RequestInbox } from '../RoomRequests';
-import { MessageSquare, Bell, CalendarDays, NotebookPen, UserRound, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { Bell, CalendarDays, NotebookPen, UserRound, LogOut, Menu, Sparkle, X } from 'lucide-react';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { navItemForPage, pageMeta, roleLabel } from './navigation';
@@ -11,7 +10,6 @@ import { navItemForPage, pageMeta, roleLabel } from './navigation';
  * entries arrive already filtered by the caller's authorisation checks.
  */
 export function AppShell({
-  messagesTimeZone,
   navigation,
   page,
   tabs = [],
@@ -44,7 +42,6 @@ export function AppShell({
   const closeNav = useCallback(() => setNavOpen(false), []);
   const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });
 
-  const [tool, setTool] = useState('');
   const dateLabel = useMemo(
     () => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()),
     []
@@ -111,16 +108,9 @@ export function AppShell({
               </ul>
             </div>
           ))}
-          {(account.id || messagesTimeZone) && <div className="shell-group" role="group" aria-label="Personal">
+          {account.id && <div className="shell-group" role="group" aria-label="Personal">
             <p className="shell-group-label">Personal</p>
             <ul className="shell-list">
-              {messagesTimeZone && !['note', 'reminder', 'profile'].includes(page) && <li>
-                <button type="button" className="shell-link" title="Room messages" aria-haspopup="dialog"
-                  onClick={() => { closeNav(); setTool('messages'); }}>
-                  <MessageSquare className="icon shell-link-icon" size={18} aria-hidden="true" />
-                  <span className="shell-link-label">Room messages</span>
-                </button>
-              </li>}
               {account.id && [
                 ['note', 'Notes', NotebookPen],
                 ['reminder', 'Reminders', Bell],
@@ -202,7 +192,6 @@ export function AppShell({
         </main>
       </div>
 
-      {tool === 'messages' && messagesTimeZone && <RequestInbox timeZone={messagesTimeZone} onClose={() => setTool('')} />}
       <ToastRegion message={toast} />
     </div>
   );

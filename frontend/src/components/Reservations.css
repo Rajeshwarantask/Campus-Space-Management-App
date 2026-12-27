@@ -16,6 +16,7 @@
 
 .reservation-workspace .booking-list {
   border: 0;
+  border-radius: 0;
   background: transparent;
   overflow-y: auto;
   scrollbar-color: #aca4b4 transparent;
