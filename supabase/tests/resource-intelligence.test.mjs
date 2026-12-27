@@ -40,6 +40,16 @@ try {
   for (const file of ['20261229000100_resource_intelligence','20261230000100_room_requests','20261231000100_personal_dates']) {
     await run(await readFile(new URL('../migrations/'+file+'.sql',import.meta.url),'utf8'));
   }
+  const retire = await readFile(new URL('../migrations/20270101000100_retire_room_messages.sql', import.meta.url), 'utf8');
+  await run(`begin;
+    insert into bookings(id) values (${id(50)});
+    insert into room_messages(booking_id,sender,message) values (${id(50)},${id(1)},'Private');
+  `);
+  await run(retire);
+  assert.equal((await one('select message from northstar_archive.room_messages')).message, 'Private');
+  assert.equal((await one("select has_schema_privilege('authenticated','northstar_archive','USAGE') as allowed")).allowed, false);
+  await run('rollback');
+  await run(retire);
   await run(`
     insert into booking_policies values(true,'UTC',30,15,180,'08:00','18:00','{1,2,3,4,5,6,7}','{}');
     set test.role='admin';
@@ -89,20 +99,8 @@ try {
   await assert.rejects(reserve(),/room_conflict/);
   assert.equal((await snapshot()).state,'occupied');
   await run(`insert into bookings(room_id,user_id,status,starts_at,ends_at) values (${id(6)},${id(2)},'confirmed',${hours}); set test.role='hod'; set role authenticated;`);
-  const send = message => run(`select send_room_request(${id(6)},${hours},'${message}')`);
-  assert.equal((await one('select * from requestable_rooms('+hours+')')).room_id,id(6).slice(1,-1));
-  await assert.rejects(run('select * from room_messages'), /permission denied/);
-  await assert.rejects(send('   '));
-  await send('Could you release this room?');
-  await assert.rejects(send('Again'), /request_unavailable/);
-  const inbox = () => one('select * from room_request_messages()');
-  assert.equal((await inbox()).sent,true);
-  await run('set test.uid='+id(2));
-  assert.equal((await inbox()).sent,false);
-  await assert.rejects(send('Own'), /request_unavailable/);
-  await run('set test.uid='+id(3));
-  assert.equal(await inbox(),undefined);
-  await run('set test.uid='+id(1));
+  assert.equal((await one("select to_regclass('public.room_messages') as messages")).messages, null);
+  assert.equal((await one("select count(*) as n from pg_proc where proname in ('send_room_request','room_request_messages','requestable_rooms')")).n, 0);
   const { report } = await one(week);
   assert.equal(report.slots.length,7);
   assert.ok(report.slots.every(row => row.room.endsWith('05')));

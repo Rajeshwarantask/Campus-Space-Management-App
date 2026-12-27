@@ -383,7 +383,6 @@ function AccountWorkspace({ session, signOut }) {
   };
   return (
     <AppShell
-      messagesTimeZone={canAccessPage(roleProfile, 'bookings') ? safeTimeZone(policy.timezone) : undefined}
       navigation={navigation}
       page={currentPage}
       activeNav={activeNav}
