@@ -83,17 +83,31 @@ export default function TimetableImport({ academicData, rooms, entries, onRefres
   const counts = preview.reduce((acc, row) => { acc[row.status] = (acc[row.status] || 0) + 1; return acc; }, {});
   const validRows = preview.filter((row) => row.status === 'Ready to import');
 
+  function cancelImport() {
+    setYearId('');
+    setTermId('');
+    setSourceRows([]);
+    setFileName('');
+    setError('');
+    setResult(null);
+    setResolutions({});
+  }
+
   async function handleFile(event) {
     const file = event.target.files?.[0];
+    event.target.value = '';
+    setFileName('');
     setSourceRows([]); setResult(null); setError(''); setResolutions({});
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.csv') && file.type !== 'text/csv') return setError('Choose a CSV file.');
     if (file.size > MAX_FILE_BYTES) return setError('CSV files must be 2 MB or smaller.');
     try {
+      setWorking(true);
       const rows = parseCsv(await file.text());
       if (!rows.length) throw new Error('The CSV has a header but no data rows.');
       setSourceRows(rows); setFileName(file.name);
     } catch (parseError) { setError(parseError.message || 'The CSV could not be parsed.'); }
+    finally { setWorking(false); }
   }
 
   async function confirmImport() {
@@ -121,7 +135,8 @@ export default function TimetableImport({ academicData, rooms, entries, onRefres
       <label>Academic year<select value={yearId} onChange={(event) => { setYearId(event.target.value); setTermId(''); setResult(null); }}><option value="">Choose an academic year</option>{(academicData.years || []).map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       <label>Academic term<select value={termId} onChange={(event) => { const selected = terms.find((item) => item.id === event.target.value); setTermId(event.target.value); setYearId(selected?.academic_year_id || yearId); setResult(null); }}><option value="">Choose a term</option>{terms.filter((term) => !yearId || term.academic_year_id === yearId).map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}</select></label>
       <p className="academic-helper">Required columns: <code>day_of_week, period, section, subject, faculty, room_code</code>. Period numbers and times come from this term&apos;s canonical period settings.</p>
-      <label>CSV file<input type="file" accept=".csv,text/csv" onChange={handleFile} aria-label="Upload timetable CSV" /></label>
+      <label>CSV file<input type="file" accept=".csv,text/csv" disabled={working} onChange={handleFile} aria-label="Upload timetable CSV" /></label>
+      <button type="button" className="secondary-button" disabled={working} onClick={cancelImport}>Cancel</button>
       {fileName && <p className="academic-helper">Loaded: {fileName} · {sourceRows.length} rows</p>}
       {error && <div className="academic-inline-error" role="alert">{error}</div>}
       {result && <div className={result.imported ? 'academic-import-result' : 'academic-inline-error'} role="status">{result.imported ? `${result.imported} classes imported; ${result.rejected} rows skipped. Completeness remains unchanged.` : `Nothing was imported. ${result.message}`}</div>}

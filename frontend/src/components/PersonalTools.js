@@ -215,8 +215,12 @@ export default function PersonalTools({ onSignOut, account, kind, academicData =
         <label>End date<input type="date" min={draft.start.slice(0, 10)} value={draft.end}
           onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
       </div>}
-      <div><button className="primary-button" disabled={busy || !(profile ? name : draft.body).trim()}>Save {kind}</button>
-        {draft.id && !profile && <button type="button" className="text-button" onClick={() => setDraft(empty)}>Cancel edit</button>}</div>
+      <div className="personal-actions"><button className="primary-button" disabled={busy || !(profile ? name : draft.body).trim()}>Save {kind}</button>
+        {!editing && <button type="button" className="secondary-button" disabled={busy} onClick={() => {
+          setDraft(profile ? saved : empty);
+          if (profile) setName(savedName);
+          setFeedback('');
+        }}>{!profile && draft.id ? 'Cancel edit' : 'Cancel'}</button>}</div>
     </form>}
     </section>)}
     {!profile && <section className="personal-card personal-results">
@@ -233,7 +237,7 @@ export default function PersonalTools({ onSignOut, account, kind, academicData =
       <p>{item.body}</p>
       {reminder && <button disabled={busy} className="text-button" onClick={() => change('toggle', item)}>{item.done ? 'Reopen' : 'Complete'}</button>}
       <button disabled={busy} className="text-button" onClick={() => setDraft({ ...item, start: item.starts_at || item.due_at ? localDate(item.starts_at || item.due_at) : '', end: item.end_date || '' })}>Edit</button>
-      <button disabled={busy} className="cancel-button" onClick={() => change('delete', item)}>Delete</button>
+      <button disabled={busy} className="cancel-button" onClick={() => { if (window.confirm(`Delete this ${kind}?`)) change('delete', item); }}>Delete</button>
     </article>)}
     </div>
     </section>}

@@ -27,6 +27,9 @@ test('personal notes use the signed-in owner and reflect only confirmed changes'
   fireEvent.change(input, { target: { value: 'Return keys' } });
   fireEvent.click(screen.getByText('Save note'));
   expect(await screen.findByText('Return keys', { selector: 'p' })).toBeInTheDocument();
+  jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  fireEvent.click(screen.getByText('Delete'));
+  expect(query.delete).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Delete'));
   expect(await screen.findByText('Deleted.')).toBeInTheDocument();
   expect(screen.queryByText('Edit')).toBeNull();

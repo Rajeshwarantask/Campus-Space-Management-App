@@ -4,6 +4,7 @@ jest.mock('../../lib/supabase', () => ({
 
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { supabase } from '../../lib/supabase';
 import PeopleManagement from './PeopleManagement';
 
 const academicData = {
@@ -91,4 +92,41 @@ test('HODs tab offers only eligible faculty from the selected department', () =>
   expect(screen.getByRole('button', { name: 'Assign HOD' })).toBeDisabled();
   fireEvent.change(candidateSelect, { target: { value: 'f1' } });
   expect(screen.getByRole('button', { name: 'Assign HOD' })).toBeEnabled();
+});
+
+test('declining an appointment preserves the draft and Cancel returns to the list without writing', () => {
+  renderPeople();
+  fireEvent.click(screen.getByRole('tab', { name: 'HODs' }));
+  const department = screen.getByLabelText(/Department/i);
+  fireEvent.change(department, { target: { value: 'd-it' } });
+  const candidate = screen.getByLabelText(/Eligible faculty/i);
+  fireEvent.change(candidate, { target: { value: 'f1' } });
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  fireEvent.click(screen.getByText('Assign HOD'));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  confirm.mockRestore();
+  expect(candidate).toHaveValue('f1');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(department).toHaveValue('');
+  expect(candidate).not.toBeInTheDocument();
+  fireEvent.change(department, { target: { value: 'd-it' } });
+  expect(screen.getByLabelText(/Eligible faculty/i)).toHaveValue('');
+  expect(supabase.rpc).not.toHaveBeenCalled();
+});
+
+test('an existing HOD can be kept without replacing or ending their assignment', () => {
+  const data = { ...academicData,
+    departmentAssignments: [{ id: 'hod-1', department_id: 'd-it', hod_user_id: 'f1', is_active: true }],
+  };
+  render(<PeopleManagement academicData={data} academicSchema={{ available: true }} />);
+  fireEvent.click(screen.getByRole('tab', { name: 'HODs' }));
+  const department = screen.getByLabelText(/Department/i);
+  fireEvent.change(department, { target: { value: 'd-it' } });
+  expect(screen.getByText('Replace HOD')).toBeDisabled();
+  expect(screen.getByRole('option', { name: /current HOD/ })).toBeDisabled();
+  fireEvent.click(screen.getByText('Cancel'));
+  expect(department).toHaveFocus();
+  expect(screen.queryByText('End assignment')).toBeNull();
+  expect(screen.getByText('Active assignment')).toBeInTheDocument();
+  expect(supabase.rpc).not.toHaveBeenCalled();
 });

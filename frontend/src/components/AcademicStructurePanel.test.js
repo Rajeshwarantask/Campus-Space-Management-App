@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 jest.mock('../lib/supabase', () => {
   const query = { insert: jest.fn(), update: jest.fn(), eq: jest.fn() };
@@ -104,4 +104,14 @@ test('clears a programme and cohort that no longer belong to the chosen departme
   expect(screen.getByLabelText('Section admission cohort')).toHaveValue('');
   const programmeOptions = Array.from(screen.getByLabelText('Section programme').options).map((option) => option.textContent);
   expect(programmeOptions).toEqual(['Not linked', 'BBA · BBA']);
+});
+
+test('Cancel clears only the selected academic form', () => {
+  render(<AcademicStructurePanel academicData={{ ...structure, structure: { available: true } }} />);
+  fireEvent.change(screen.getByLabelText('Institution code'), { target: { value: 'NEW' } });
+  fireEvent.change(screen.getByLabelText('Programme code'), { target: { value: 'MTECH' } });
+  const programme = screen.getByRole('form', { name: 'Add academic programme' });
+  fireEvent.click(within(programme).getByText('Cancel'));
+  expect(screen.getByLabelText('Programme code')).toHaveValue('');
+  expect(screen.getByLabelText('Institution code')).toHaveValue('NEW');
 });

@@ -210,7 +210,9 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Institution code<input required maxLength="24" value={institutionForm.code} onChange={(event) => setInstitutionForm({ ...institutionForm, code: event.target.value })} placeholder="NSI" /></label>
             <label>Institution name<input required maxLength="120" value={institutionForm.name} onChange={(event) => setInstitutionForm({ ...institutionForm, name: event.target.value })} placeholder="Northstar Institute" /></label>
           </div>
-          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'institution'}>{saving === 'institution' ? 'Saving…' : 'Save institution'}</button></div>
+          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'institution'}>{saving === 'institution' ? 'Saving…' : 'Save institution'}</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setInstitutionForm(emptyInstitution); }}>Cancel</button>
+          </div>
         </form>
         <div className="academic-card">
           <StructureHeading eyebrow="INSTITUTIONS" title="Configured institutions" />
@@ -226,7 +228,9 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Department code<input required maxLength="24" value={departmentForm.code} onChange={(event) => setDepartmentForm({ ...departmentForm, code: event.target.value })} placeholder="IT" /></label>
             <label>Department name<input required maxLength="120" value={departmentForm.name} onChange={(event) => setDepartmentForm({ ...departmentForm, name: event.target.value })} placeholder="Information Technology" /></label>
           </div>
-          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'department'}>{saving === 'department' ? 'Saving…' : 'Add department'}</button></div>
+          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'department'}>{saving === 'department' ? 'Saving…' : 'Add department'}</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setDepartmentForm(emptyDepartment); }}>Cancel</button>
+          </div>
         </form>
         <div className="academic-card">
           <StructureHeading eyebrow="DEPARTMENTS" title="Departments" />
@@ -243,7 +247,9 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Duration in years<input type="number" required min="1" step="1" value={programmeForm.durationYears} onChange={(event) => setProgrammeForm({ ...programmeForm, durationYears: event.target.value })} placeholder="4" /></label>
           </div>
           <label>Programme name<input required maxLength="120" value={programmeForm.name} onChange={(event) => setProgrammeForm({ ...programmeForm, name: event.target.value })} placeholder="B.Tech Information Technology" /></label>
-          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'programme'}>{saving === 'programme' ? 'Saving…' : 'Add programme'}</button></div>
+          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'programme'}>{saving === 'programme' ? 'Saving…' : 'Add programme'}</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setProgrammeForm(emptyProgramme); }}>Cancel</button>
+          </div>
         </form>
         <div className="academic-card">
           <StructureHeading eyebrow="PROGRAMMES" title="Academic programmes" />
@@ -259,7 +265,9 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Admission cohort label<input required maxLength="60" value={cohortForm.label} onChange={(event) => setCohortForm({ ...cohortForm, label: event.target.value })} placeholder="2026 intake" /></label>
             <label>Admission academic year<select value={cohortForm.admissionYearId} onChange={(event) => setCohortForm({ ...cohortForm, admissionYearId: event.target.value })}><option value="">Not linked</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
           </div>
-          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'cohort'}>{saving === 'cohort' ? 'Saving…' : 'Add admission cohort'}</button></div>
+          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'cohort'}>{saving === 'cohort' ? 'Saving…' : 'Add admission cohort'}</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setCohortForm(emptyCohort); }}>Cancel</button>
+          </div>
         </form>
         <div className="academic-card">
           <StructureHeading eyebrow="COHORTS" title="Admission cohorts" />
@@ -280,7 +288,9 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Section year of study<input type="number" min="1" step="1" value={sectionForm.yearOfStudy} max={chosenProgramme?.duration_years || undefined} onChange={(event) => setSectionForm({ ...sectionForm, yearOfStudy: event.target.value })} placeholder={chosenProgramme ? `1–${chosenProgramme.duration_years}` : 'Any year'} /></label>
           </div>
           <p className="academic-helper">An academic section is a student group. Physical classrooms, laboratories and seminar halls stay separate in the room inventory.</p>
-          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'section' || !sectionForm.sectionId}>{saving === 'section' ? 'Saving…' : 'Save section links'}</button></div>
+          <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'section' || !sectionForm.sectionId}>{saving === 'section' ? 'Saving…' : 'Save section links'}</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setSectionForm(emptySectionLinks); }}>Cancel</button>
+          </div>
         </form>
         <div className="academic-card">
           <StructureHeading eyebrow="SECTIONS" title="Section structure" />

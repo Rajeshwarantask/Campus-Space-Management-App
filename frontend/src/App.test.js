@@ -82,10 +82,16 @@ test('deciding a request leaves an unrelated closure draft private and intact', 
   render(<AdminConsole rooms={[]} bookings={[]} closures={[]} onRefresh={onRefresh} onToast={jest.fn()}
     requests={[{ id: 'r1', title: 'Meet', status: 'pending', starts_at: '2028-03-01T10:00Z' }]} />);
   fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Private maintenance' } });
+  jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  fireEvent.click(screen.getByText('Reject'));
+  expect(rpc).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Reject'));
   await waitFor(() => expect(onRefresh).toHaveBeenCalled());
   expect(rpc).toHaveBeenCalledWith('approve_booking_request', { p_request_id: 'r1', p_decision: 'rejected', p_reason: null });
   expect(screen.getByLabelText('Reason')).toHaveValue('Private maintenance');
+  fireEvent.click(screen.getByText('Cancel'));
+  expect(screen.getByLabelText('Reason')).toHaveValue('');
+  expect(rpc).toHaveBeenCalledTimes(1);
 });
 
 test('closure uses the selected campus time zone and the first asynchronously loaded room', async () => {

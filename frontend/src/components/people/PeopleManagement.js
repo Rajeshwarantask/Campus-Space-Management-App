@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Button, Dialog, Field } from '../ui';
 import useIncrementalList from '../ui/useIncrementalList';
@@ -71,6 +71,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
   const [studentSection, setStudentSection] = useState('');
   const [facultyQuery, setFacultyQuery] = useState('');
   const [facultyDept, setFacultyDept] = useState('');
+  const departmentSelect = useRef(null);
   const [hodDepartment, setHodDepartment] = useState('');
   const [hodCandidate, setHodCandidate] = useState('');
   const [busy, setBusy] = useState(false);
@@ -220,7 +221,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
   async function assignHod(department) {
     if (!hodCandidate) return onToast('Select an eligible faculty member first.');
     const candidate = department.candidates.find((person) => person.id === hodCandidate);
-    if (!candidate) return onToast('Select an eligible faculty member first.');
+    if (!candidate || candidate.isHod) return onToast('Select an eligible faculty member first.');
     const replacing = department.hodName ? ` This replaces ${department.hodName}, who keeps their faculty role.` : '';
     if (!window.confirm(`Appoint ${candidate.name} as Head of Department for ${department.departmentName}?${replacing}`)) return;
     const result = await runRpc('admin_assign_hod', { p_department_id: department.departmentId, p_user_id: candidate.id }, `${candidate.name} appointed HOD of ${department.departmentName}.`);
@@ -374,7 +375,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
         <div className="people-panel" id="people-panel-hods" role="tabpanel" aria-labelledby="people-tab-hods">
           <div className="people-toolbar">
             <label>Department
-              <select value={hodDepartment} onChange={(event) => { setHodDepartment(event.target.value); setHodCandidate(''); }}>
+              <select ref={departmentSelect} disabled={busy} value={hodDepartment} onChange={(event) => { setHodDepartment(event.target.value); setHodCandidate(''); }}>
                 <option value="">Choose a department</option>
                 {directory.hods.map((department) => <option key={department.departmentId} value={department.departmentId}>{department.departmentCode} · {department.departmentName}</option>)}
               </select>
@@ -400,12 +401,17 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               )}
               <div className="people-assign">
                 <label htmlFor="hod-candidate">Eligible faculty in this department
-                  <select id="hod-candidate" value={hodCandidate} onChange={(event) => setHodCandidate(event.target.value)}>
+                  <select id="hod-candidate" disabled={busy} value={hodCandidate} onChange={(event) => setHodCandidate(event.target.value)}>
                     <option value="">Select a faculty member</option>
-                    {selectedDepartment.candidates.map((person) => <option key={person.id} value={person.id}>{person.name}{person.staffIdentifier ? ` · ${person.staffIdentifier}` : ''}{person.isHod ? ' (current HOD)' : ''}</option>)}
+                    {selectedDepartment.candidates.map((person) => <option key={person.id} value={person.id} disabled={person.isHod}>{person.name}{person.staffIdentifier ? ` · ${person.staffIdentifier}` : ''}{person.isHod ? ' (current HOD)' : ''}</option>)}
                   </select>
                 </label>
                 <Button type="button" onClick={() => assignHod(selectedDepartment)} loading={busy} disabled={!hodCandidate}>{selectedDepartment.assignmentId ? 'Replace HOD' : 'Assign HOD'}</Button>
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => {
+                  setHodCandidate('');
+                  setHodDepartment('');
+                  departmentSelect.current?.focus();
+                }}>Cancel</Button>
               </div>
             </div>
           )}
@@ -419,7 +425,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                 </div>
                 <span className={`pill ${department.assignmentId ? 'mint' : 'sand'}`}>{department.assignmentId ? 'Active assignment' : 'No assignment'}</span>
                 <div className="people-actions">
-                  <button type="button" className="text-button" onClick={() => { setHodDepartment(department.departmentId); setHodCandidate(''); }}>Manage</button>
+                  <button type="button" className="text-button" disabled={busy} onClick={() => { setHodDepartment(department.departmentId); setHodCandidate(''); }}>Manage</button>
                 </div>
               </div>
             ))}
