@@ -167,7 +167,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
       </div>
 
       <p className="hod-context-line">{visible.length} of {departmentStudents.length} student{departmentStudents.length === 1 ? '' : 's'} in {scope?.departmentName || 'the department'}</p>
-      {departmentStudents.length === 0 && <div className="availability-empty" role="status"><strong>No students are recorded in this department.</strong><p>Department membership comes from authoritative programme and section enrolment records.</p></div>}
+      {departmentStudents.length === 0 && <div className="availability-empty" role="status"><strong>No students are recorded in this department.</strong><p>Verified department records only</p></div>}
       {departmentStudents.length > 0 && visible.length === 0 && <div className="availability-empty" role="status"><strong>No students match the current search or filters.</strong></div>}
 
       {hierarchy.map((entry) => (

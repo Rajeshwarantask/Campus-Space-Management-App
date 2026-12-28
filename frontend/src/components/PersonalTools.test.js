@@ -47,8 +47,8 @@ test('profile shows the signed-in student’s active section and edits private d
   render(<PersonalTools kind="profile" account={{ id: 'u', name: 'Student', role: 'student' }}
     academicSchema={{ available: true }} academicData={{
       terms: [{ id: 'term', status: 'active' }], studentProfile: { id: 'u' },
-      studentEnrollments: [{ student_id: 'u', section_id: 'a' }, { student_id: 'other', section_id: 'b' }],
-      sections: [{ id: 'a', term_id: 'term', code: 'IT-A', year_of_study: 2 }, { id: 'b', term_id: 'term', code: 'IT-B' }],
+      studentEnrollments: [{ student_id: 'u', section_id: 'a', term_id: 'term', is_active: true }, { student_id: 'other', section_id: 'b' }],
+      sections: [{ id: 'a', term_id: 'term', is_active: true, code: 'IT-A', year_of_study: 2 }, { id: 'b', term_id: 'term', code: 'IT-B' }],
     }} />);
   expect(await screen.findByText('Existing bio')).toBeVisible();
   expect(screen.queryByLabelText('Bio')).toBeNull();
@@ -179,4 +179,20 @@ test('only missing fields appear until completion, then edits can be cancelled a
   expect(screen.getByText('Librarian')).toBeVisible();
   fireEvent.click(screen.getByText('Sign out'));
   expect(signOut).toHaveBeenCalledTimes(1);
+});
+
+test('saved priority survives editing without changing the visible text', async () => {
+  const query = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn().mockResolvedValue({ data: [] }),
+    insert: jest.fn(values => ({ select: () => ({ single: async () => ({ data: { id: 'a', ...values } }) }) })),
+  };
+  jest.spyOn(supabase, 'from').mockReturnValue(query);
+  render(<PersonalTools kind="note" account={{ id: 'owner' }} />);
+  fireEvent.change(await screen.findByLabelText('Note'), { target: { value: 'Return books' } });
+  fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'Important' } });
+  fireEvent.click(screen.getByText('Save note'));
+  fireEvent.click(await screen.findByText('Edit'));
+  expect(screen.getByLabelText('Priority')).toHaveValue('Important');
+  expect(screen.getByLabelText('Note')).toHaveValue('Return books');
 });

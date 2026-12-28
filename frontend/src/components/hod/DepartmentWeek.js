@@ -77,7 +77,7 @@ export default function DepartmentWeek({ load, scope, rooms, today, timeZone, te
           {event.created && <small>Created {format(event.created)}</small>}
         </article>)}
       </> : <>
-        <p>Assigned rooms only · Scheduled use by period, including confirmed bookings. Counts are room-periods.</p>
+        <p>Scheduled use by period</p>
         <div className="hod-context">
           {['building', 'floor', 'category'].map(field => <label key={field}>
             {{ building: 'Block', floor: 'Floor', category: 'Room type' }[field]}

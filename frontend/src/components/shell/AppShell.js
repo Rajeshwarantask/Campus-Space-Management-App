@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, CalendarDays, NotebookPen, LogOut, Menu, Sparkle, X } from 'lucide-react';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
@@ -10,6 +10,7 @@ import { navItemForPage, pageMeta, roleLabel } from './navigation';
  * entries arrive already filtered by the caller's authorisation checks.
  */
 export function AppShell({
+  campusZone,
   navigation,
   page,
   tabs = [],
@@ -42,10 +43,17 @@ export function AppShell({
   const closeNav = useCallback(() => setNavOpen(false), []);
   const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });
 
-  const dateLabel = useMemo(
-    () => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()),
-    []
-  );
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!campusZone) return undefined;
+    const timer = setInterval(() => setNow(new Date()), 10000);
+    return () => clearInterval(timer);
+  }, [campusZone]);
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric',
+    ...(campusZone && { timeZone: campusZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+  }), [campusZone]);
+  const dateLabel = dateFormat.format(now);
 
   const Account = account.id ? 'button' : 'div';
   const navigate = (id) => {
@@ -170,7 +178,7 @@ export function AppShell({
             </nav>
           ) : null}
 
-          <span className="topbar-today">
+          <span className="topbar-today" title={campusZone} data-campus={campusZone}>
             <CalendarDays size={14} aria-hidden="true" />
             <span>{dateLabel}</span>
           </span>

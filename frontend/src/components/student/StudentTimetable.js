@@ -3,7 +3,6 @@ import { campusDate, shiftCampusDate } from '../../domain/bookingWindow';
 import {
   activePeriodsFor,
   currentPeriodState,
-  isCompleteScope,
   weekdayForDate,
 } from '../../domain/teacherWorkspace';
 import {
@@ -15,10 +14,10 @@ import { dateOnlyLabel, shortTime } from '../shared/format';
 
 export default function StudentTimetable({
   academicData = {}, term, termId, date, onDateChange,
-  sections = [], sectionId = '', onSectionChange,
+  sections = [], sectionId = '',
   entries = [], entriesStatus = 'idle', entriesError = '',
   rooms = [], now = new Date(), timeZone,
-  onYearChange, onTermChange, onRetry, onInspectRoom, onOpenSections,
+  onYearChange, onTermChange, onRetry, onInspectRoom,
 }) {
   const [viewMode, setViewMode] = useState('day');
   const years = useMemo(() => academicData.years || [], [academicData.years]);
@@ -26,7 +25,6 @@ export default function StudentTimetable({
   const periodsAll = useMemo(() => academicData.periods || [], [academicData.periods]);
   const completeness = useMemo(() => academicData.completeness || [], [academicData.completeness]);
   const subjectsById = useMemo(() => new Map((academicData.subjects || []).map((subject) => [subject.id, subject])), [academicData.subjects]);
-  const facultyById = useMemo(() => new Map((academicData.facultyProfiles || []).map((person) => [person.id, person])), [academicData.facultyProfiles]);
   const roomsById = useMemo(() => new Map(rooms.map((room) => [room.id, room])), [rooms]);
   const today = campusDate(now, timeZone);
   const yearId = term?.academic_year_id || years.find((year) => year.status === 'active')?.id || years[0]?.id || '';
@@ -36,7 +34,6 @@ export default function StudentTimetable({
   const entriesLoading = Boolean(termId) && (entriesStatus === 'loading' || entriesStatus === 'idle');
   const selected = sections.find((section) => section.id === sectionId) || null;
   const scopeStatus = selected ? sectionScopeStatus({ completeness, termId, sectionId }) : 'not_configured';
-  const complete = isCompleteScope(scopeStatus);
   const scopeLabel = String(scopeStatus || 'not_configured').replaceAll('_', ' ');
   const day = useMemo(() => sectionDayTimetable({
     sectionId: selected ? sectionId : '',
@@ -65,10 +62,6 @@ export default function StudentTimetable({
   const changeDate = (next) => { if (next) onDateChange(next); };
   const subjectFor = (entry) => subjectsById.get(entry?.subject_id)?.name || entry?.subject || 'Subject not recorded';
   const roomFor = (entry) => roomsById.get(entry?.room_id) || null;
-  const facultyFor = (entry) => {
-    if (!entry?.faculty_id) return 'Faculty not recorded';
-    return facultyById.get(entry.faculty_id)?.display_name || 'Faculty not available';
-  };
   const roomButton = (room) => room
     ? <button type="button" className="student-link" onClick={() => onInspectRoom && onInspectRoom(room.id, { roomId: room.id, date, termId })}>{room.code} · {room.name}</button>
     : <span>Room not recorded</span>;
@@ -76,57 +69,39 @@ export default function StudentTimetable({
   return <div className="student-timetable">
     <div className="student-section-head">
       <div>
-        <p className="eyebrow">MY TIMETABLE</p>
         <h2>Section timetable.</h2>
-        <p>Choose a section to view its published academic timetable. Timetables come from the shared academic data and are read-only.</p>
       </div>
     </div>
 
-    <div className="student-notice" role="note">
-      <strong>Personal timetable unavailable.</strong> Northstar has no student-to-section link for this sign-in. Nothing here is inferred as your own section; the timetable below belongs only to the section you choose.
-    </div>
-
-    {entriesLoading && <div className="availability-empty" role="status"><strong>Loading this term’s timetable…</strong><p>Periods and classes are not shown until the selected term timetable loads.</p></div>}
-    {!entriesLoading && entriesError && <div className="student-alert" role="alert"><strong>Timetable unavailable.</strong> {entriesError}{onRetry && <button type="button" className="student-link" onClick={onRetry}>Retry</button>}</div>}
+    {entriesLoading && <div className="availability-empty" role="status"><strong>Loading timetable…</strong></div>}
+    {!entriesLoading && entriesError && <div className="student-alert" role="alert"><strong>{entriesError}</strong>{onRetry && <button type="button" className="student-link" onClick={onRetry}>Retry</button>}</div>}
 
     {!entriesLoading && !entriesError && <>
       <div className="student-toolbar">
         <label>Academic year<select value={yearId} onChange={(event) => onYearChange(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
         <label>Term<select value={termId} onChange={(event) => onTermChange(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Section<select aria-label="Section" value={sectionId} onChange={(event) => onSectionChange(event.target.value)}><option value="">Choose a section</option>{sections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label>
-        <div className="student-view-toggle" role="group" aria-label="Timetable view">
+        {selected && <div className="student-view-toggle" role="group" aria-label="Timetable view">
           <button type="button" className={viewMode === 'day' ? 'active' : ''} aria-pressed={viewMode === 'day'} onClick={() => setViewMode('day')}>Day</button>
           <button type="button" className={viewMode === 'week' ? 'active' : ''} aria-pressed={viewMode === 'week'} onClick={() => setViewMode('week')}>Week</button>
-        </div>
+        </div>}
       </div>
 
-      {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Choose an available term when one has been configured by an administrator.</p></div>}
+      {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong></div>}
 
-      {term && sections.length === 0 && <div className="availability-empty" role="status">
-        <strong>No active sections are configured for {term.name}.</strong>
-        <p>Section timetables can only be shown for sections configured in the selected term.</p>
-        {onOpenSections && <button type="button" className="secondary-button" onClick={onOpenSections}>Open section information →</button>}
-      </div>}
-
-      {term && sections.length > 0 && !selected && <div className="availability-empty" role="status">
-        <strong>Choose a section to view its timetable.</strong>
-        <p>Personal timetables cannot be shown because Northstar stores no student-to-section relationship. Select a section below; the choice is not saved as your section.</p>
-        <div className="student-section-picker">
-          {sections.map((section) => <button key={section.id} type="button" className="student-picker-button" onClick={() => onSectionChange(section.id)}>{section.code} · {section.name}</button>)}
-        </div>
+      {term && !selected && <div className="availability-empty" role="status">
+        <strong>No active enrolment</strong>
       </div>}
 
       {term && selected && <>
-        <div className="availability-notice" role="status">
-          {term.name} · {selected.code} · {selected.name}. Section timetable completeness: <strong>{scopeLabel}</strong>. {complete ? 'Periods without a recorded class are shown as free only because this section’s scope is complete or published.' : 'Periods without a recorded class are shown as unknown, not free.'}
-        </div>
         <div className="student-legend" aria-label="Timetable legend">
+          <strong>{selected.code}</strong>
+          <span className="student-state">{scopeLabel}</span>
           <span><i className="student-legend-swatch teaching" aria-hidden="true" /> Scheduled class</span>
           <span><i className="student-legend-swatch free" aria-hidden="true" /> Free academic period</span>
           <span><i className="student-legend-swatch unknown" aria-hidden="true" /> Unknown or incomplete</span>
         </div>
 
-        {!termPeriods.length && <div className="availability-empty" role="status"><strong>No canonical periods are configured for this term.</strong><p>Period times are required before a timetable can be displayed.</p></div>}
+        {!termPeriods.length && <div className="availability-empty" role="status"><strong>No periods configured.</strong></div>}
 
         {viewMode === 'day' && termPeriods.length > 0 && <>
           <div className="student-toolbar student-date-nav">
@@ -134,9 +109,8 @@ export default function StudentTimetable({
             <label>Timetable date<input type="date" value={date} min={term.starts_on} max={term.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>
             <button type="button" className="secondary-button" disabled={!canGoForward} onClick={() => changeDate(shiftCampusDate(date, 1))}>Next day</button>
             <button type="button" className="text-button" onClick={() => changeDate(today)}>Today</button>
-            <span className="student-date-label">{dateOnlyLabel(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {timeZone}</span>
           </div>
-          {!dateInTerm && <div className="availability-empty" role="status"><strong>No timetable applies to this date.</strong><p>Choose a date inside {term.starts_on} to {term.ends_on}. Dates outside the term are never shown as free.</p></div>}
+          {!dateInTerm && <div className="availability-empty" role="status"><strong>Outside the academic term.</strong></div>}
           {dateInTerm && <ol className="student-period-list" aria-label="Daily section timetable">
             {day.rows.map((row) => {
               const isCurrent = row.period.id === currentPeriodId;
@@ -154,15 +128,13 @@ export default function StudentTimetable({
                       <span className="student-state teaching">Scheduled class</span>
                       {isCurrent && <span className="student-state current">Current period</span>}
                     </div>
-                    <span className="student-slot-meta">{roomButton(room)}{' · '}{facultyFor(entry)}</span>
+                    <span className="student-slot-meta">{roomButton(room)}</span>
                   </>}
                   {row.status === 'free' && <>
                     <div className="student-slot-head"><strong>Free academic period</strong><span className="student-state free">No scheduled class</span></div>
-                    <span className="student-slot-meta">No class is scheduled for {selected.code} in this complete section timetable scope. This does not indicate attendance or physical presence.</span>
                   </>}
                   {row.status === 'unknown' && <>
                     <div className="student-slot-head"><strong>Unknown</strong><span className="student-state unknown">Not established</span></div>
-                    <span className="student-slot-meta">{complete ? (row.reason || 'No class is recorded, but availability could not be established.') : `This section’s timetable completeness is ${scopeLabel}. Periods without a recorded class are not treated as free.`}</span>
                   </>}
                 </div>
               </li>;

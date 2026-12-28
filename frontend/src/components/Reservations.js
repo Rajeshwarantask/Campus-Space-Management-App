@@ -98,8 +98,8 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
       </div>
     </div>
     {error && bookingItems.length === 0 && !loading && <div className="reservation-error" role="alert">Reservations could not be loaded. {onRefresh ? 'Use Refresh reservations to try again.' : 'Try again later.'}</div>}
-    {error && bookingItems.length > 0 && <div className="reservation-warning" role="alert">Reservations may be incomplete because they could not be refreshed.</div>}
-    {requestsError && <div className="reservation-warning" role="alert">Approval requests could not be loaded. Pending and rejected requests may be missing.</div>}
+    {error && bookingItems.length > 0 && <div className="reservation-warning" role="alert">Reservations may be incomplete</div>}
+    {requestsError && <div className="reservation-warning" role="alert">Requests unavailable</div>}
     {loading && items.length === 0 ? <div className="empty-state" role="status"><h3>Loading your reservations…</h3></div>
       : visible.length ? <div className="booking-list" role="region" aria-label="My reservations" tabIndex={0} key={`${filter}|${category}|${fromDate}`}>
         {list.visible.map((item) => {
@@ -127,11 +127,11 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
               {isBooking
                 ? <small>Confirmation <strong>{record.confirmation_code || 'Not available'}</strong></small>
                 : record.status === 'pending'
-                  ? <small>Awaiting administrator review. No room is reserved until the request is approved.</small>
+                  ? <small>Pending review · Room unreserved</small>
                   : record.status === 'rejected'
                     ? <small>Request rejected{record.decision_reason ? `: ${record.decision_reason}` : '.'}</small>
                     : record.status === 'approved'
-                      ? <small>Request approved. A confirmed booking is listed separately when one was created.</small>
+                      ? <small>Approved · Check My bookings</small>
                       : <small>Request {String(record.status || 'recorded').replaceAll('_', ' ')}.</small>}
               {isOpen && <div className="reservation-details">
                 <span><strong>Purpose</strong>{record.purpose || 'Not provided'}</span>
@@ -149,6 +149,5 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
         {list.hasMore && <div className="reservation-more"><span>Showing {list.visible.length} of {list.total} reservations</span><button type="button" className="secondary-button" onClick={list.showMore}>Show more reservations</button></div>}
       </div>
       : <div className="empty-state"><span>▣</span><h3>{filtersActive ? 'No reservations match these filters.' : 'No reservations to show.'}</h3><p>{filtersActive ? 'Try another status, category or date.' : 'Reserve a room when you are ready to get started.'}</p></div>}
-    {bookingItems.length > 0 && !items.some((item) => item.kind === 'request') && requests.length > 0 && requestsError && <p className="reservation-footnote">Requests are hidden because their source could not be loaded.</p>}
   </section>;
 }

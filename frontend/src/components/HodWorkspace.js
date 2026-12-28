@@ -89,7 +89,7 @@ export default function HodWorkspace({
       <div className="hod-gate" role="alert">
         <p className="eyebrow">HOD WORKSPACE</p>
         <h2>Sign in required</h2>
-        <p>Sign in with an account linked to an authoritative Head of Department assignment to use the HOD Workspace.</p>
+        <p>HOD account required</p>
       </div>
     </section>;
   }
@@ -153,7 +153,7 @@ export default function HodWorkspace({
     <div className="hod-context" aria-label="Academic context">
       <label>Academic year<select value={yearId} onChange={(event) => changeYear(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       <label>Term<select value={termId} onChange={(event) => changeTerm(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <p>Department scope is fixed by your assigned department. Data is limited to records visible to your account.</p>
+      <p>Your department only</p>
     </div>
     <div className="hod-tabs" role="tablist" aria-label="HOD workspace areas">
       {HOD_AREAS.map(([key, label]) => <button

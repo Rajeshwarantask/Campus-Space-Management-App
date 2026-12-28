@@ -19,16 +19,11 @@ export default function StudentSections({
     <div className="student-section-head">
       <div>
         <p className="eyebrow">SECTION INFORMATION</p>
-        <h2>Explore sections.</h2>
-        <p>Section details are derived from the shared academic timetable for the selected term. The Student Workspace is read-only and grants no section management capability.</p>
+        <h2>My sections</h2>
       </div>
     </div>
 
-    <div className="student-notice" role="note">
-      <strong>Your own section is not shown.</strong> Northstar stores no student-to-section relationship or registration-number mapping for this sign-in, so no section is assigned to your account here.
-    </div>
-
-    {entriesLoading && <div className="availability-empty" role="status"><strong>Loading section information…</strong><p>Sections and their scheduled periods are not shown until the selected term timetable loads.</p></div>}
+    {entriesLoading && <div className="availability-empty" role="status"><strong>Loading section information…</strong></div>}
     {!entriesLoading && entriesError && <div className="student-alert" role="alert"><strong>Section information unavailable.</strong> {entriesError}{onRetry && <button type="button" className="student-link" onClick={onRetry}>Retry</button>}</div>}
 
     {!entriesLoading && !entriesError && <>
@@ -37,15 +32,13 @@ export default function StudentSections({
         <label>Term<select value={termId} onChange={(event) => onTermChange(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       </div>
 
-      {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Sections can only be listed for a configured academic term.</p></div>}
+      {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong></div>}
 
       {term && catalog.length === 0 && <div className="availability-empty" role="status">
-        <strong>No active sections are configured for {term.name}.</strong>
-        <p>An administrator must configure sections before section information can be shown.</p>
+        <strong>No active enrolment</strong>
       </div>}
 
       {term && catalog.length > 0 && <>
-        <div className="availability-notice" role="status">Read-only section information · {term.name} · {catalog.length} active section{catalog.length === 1 ? '' : 's'}. Registration numbers, student lists, attendance and grades are not stored in Northstar and are not shown here.</div>
         <div className="student-section-list">
           {catalog.map((item) => {
             const titleId = `student-section-title-${item.sectionId}`;
@@ -59,15 +52,11 @@ export default function StudentSections({
                 </div>
                 <span className={item.complete ? 'student-state teaching' : 'student-state unknown'}>{item.complete ? 'Timetable complete' : `Completeness ${labelFor(item.scopeStatus)}`}</span>
               </div>
-              <dl className="student-facts">
-                <div><dt>Timetable completeness</dt><dd>{labelFor(item.scopeStatus)}</dd></div>
-                <div><dt>Faculty</dt><dd>{item.faculty.length > 0 ? item.faculty.join(', ') : item.unresolvedFaculty ? 'Faculty directory details unavailable' : 'No faculty recorded'}</dd></div>
-              </dl>
               <div className="student-section-subjects">
                 <h4>Subjects</h4>
                 {item.subjects.length > 0
                   ? <ul className="student-tags">{item.subjects.map((subject) => <li key={subject.id}>{subject.code ? `${subject.code} · ` : ''}{subject.name}</li>)}</ul>
-                  : <p className="student-muted">{item.dataReady ? 'No subject is recorded for this section in the selected term.' : 'Subjects could not be resolved because the term timetable is unavailable.'}</p>}
+                  : <p className="student-muted">{item.dataReady ? 'No subjects recorded.' : 'Subjects unavailable.'}</p>}
               </div>
               <div className="student-section-schedule">
                 <h4>Scheduled periods</h4>
@@ -79,12 +68,11 @@ export default function StudentSections({
                       <span>{roomName(slot.room)}</span>
                     </div>
                   </li>)}</ul>
-                  : <p className="student-muted">{!item.dataReady ? 'Scheduled periods could not be loaded.' : item.complete ? `No class is scheduled for this section in ${term.name}.` : `No class is recorded for this section, but its timetable completeness is ${labelFor(item.scopeStatus)}, so the schedule is unknown rather than free.`}</p>}
+                  : <p className="student-muted">{!item.dataReady ? 'Scheduled periods could not be loaded.' : item.complete ? 'No scheduled classes.' : 'Schedule incomplete.'}</p>}
               </div>
               <div className="student-card-actions">
                 <button type="button" className="secondary-button" onClick={() => onOpenSectionTimetable(item.sectionId)}>{item.sectionId === selectedSectionId ? 'Open section timetable →' : 'View section timetable →'}</button>
               </div>
-              <p className="student-note">Section information is read-only. Student rosters and registration numbers are managed by your institution; attendance and grades are not displayed, and schedules are institutional timetable records, not evidence of physical presence.</p>
             </article>;
           })}
         </div>

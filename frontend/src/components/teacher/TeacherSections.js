@@ -27,12 +27,12 @@ export default function TeacherSections({
       <div>
         <p className="eyebrow">MY SECTIONS</p>
         <h2>Sections you teach.</h2>
-        <p>Derived from active timetable entries assigned to you in the selected term. Teaching a section does not grant management or student-record access.</p>
+        <p>Student records restricted</p>
       </div>
     </div>
     {entriesLoading && <div className="availability-empty" role="status"><strong>Loading your sections…</strong><p>Assigned sections are derived from the selected term timetable.</p></div>}
     {!entriesLoading && entriesError && <div className="teacher-alert" role="alert"><strong>Assigned sections unavailable.</strong> {entriesError}{onRetry && <button type="button" className="teacher-link" onClick={onRetry}>Retry</button>}</div>}
-    {!entriesLoading && !entriesError && !term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Assigned sections can only be derived from a configured academic term timetable.</p></div>}
+    {!entriesLoading && !entriesError && !term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Select an academic term</p></div>}
     {!entriesLoading && !entriesError && term && entriesReady && sections.length === 0 && <div className="availability-empty" role="status">
       <strong>No assigned sections are recorded for you in {term.name}.</strong>
       <p>{complete ? 'The term timetable scope is complete or published, and no active timetable entry is assigned to your faculty profile for this term.' : `Timetable completeness is ${String(scopeStatus).replaceAll('_', ' ')}. This list may be incomplete.`}</p>
@@ -72,7 +72,7 @@ export default function TeacherSections({
             <div className="teacher-section-actions">
               <button type="button" className="secondary-button" onClick={() => onOpenSectionTimetable({ termId: term.id, sectionId: section.sectionId, dayOfWeek: section.schedule[0]?.dayOfWeek || 1 })}>Open section timetable →</button>
             </div>
-            <p className="teacher-note">You teach this section. This does not authorize you to manage the section, edit its timetable, or access student records. Student lists, registration numbers, attendance and performance are not implemented in Northstar and are not shown here.</p>
+            <p className="teacher-note">Teaching access only</p>
           </article>;
         })}
       </div>

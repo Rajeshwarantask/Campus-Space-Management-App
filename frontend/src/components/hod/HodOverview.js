@@ -32,12 +32,12 @@ export default function HodOverview({ weeklyReports,
       <div>
         <p className="eyebrow">DEPARTMENT OVERVIEW</p>
         <h2>{scope.departmentName} at a glance.</h2>
-        <p>Department-level summaries below use authoritative department relationships only. Each summary opens its detailed view. Institution-wide context is kept separate and never presented as department data.</p>
+        <p>Department records only</p>
       </div>
     </div>
 
     {entriesError && <div className="hod-alert" role="alert">{entriesError}{onRetry && <button type="button" className="hod-link" onClick={onRetry}>Retry</button>}</div>}
-    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading the department term timetable… Periods without an assignment stay unknown until it loads.</div>}
+    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading department timetable…</div>}
 
     <section className="hod-card" aria-labelledby="hod-context-heading">
       <p className="eyebrow">DEPARTMENT CONTEXT</p>
@@ -140,12 +140,12 @@ export default function HodOverview({ weeklyReports,
           </div>
           <button type="button" className="hod-link" onClick={() => onOpenArea('reservations')}>Open reservations →</button>
         </div>
-        {weeklyReports ? <p>View scheduled meetings and events booked by department staff, including room and purpose.</p> : <>
+        {weeklyReports ? <p>Department staff bookings</p> : <>
         <div className="hod-unavailable" role="status">
           <strong>Restricted</strong>
           <p>{overview.reservations.reason}</p>
         </div>
-        <p className="hod-note">Current and upcoming department reservations, pending requests and operational conflicts are not shown because no authorized department-scoped source exists. Your own reservations remain available in My bookings.</p>
+        <p className="hod-note">Current and upcoming reservations</p>
         </>}
       </section>
 
@@ -163,14 +163,14 @@ export default function HodOverview({ weeklyReports,
           <div><dt>Department timetable data</dt><dd>{entriesLoading ? 'Loading' : entriesError ? 'Unavailable' : entriesStatus === 'ready' ? 'Loaded for this term' : 'Unknown'}</dd></div>
           <div><dt>Physical occupancy</dt><dd>Not measured</dd></div>
         </dl>
-        <p className="hod-note">Empty periods are academically free only inside a complete or published scope. Missing timetable data stays unknown. Schedules, reservations and check-in are not proof of presence.</p>
+        <p className="hod-note">Incomplete periods stay unknown</p>
       </section>
     </div>
 
     <section className="hod-card" aria-labelledby="hod-relationships-heading">
       <p className="eyebrow">DEPARTMENT SCOPE</p>
       <h3 id="hod-relationships-heading">Relationships behind these numbers</h3>
-      <p className="hod-muted">Each summary above depends on an authoritative relationship. Where a relationship is unavailable, the summary shows an unavailable state instead of an institution-wide substitute.</p>
+      <p className="hod-muted">Verified department records only</p>
       <ul className="hod-relationship-list">
         {overview.relationships.filter(item => !weeklyReports || item.key !== "reservations").map((item) => {
           const available = item.status === 'available';
@@ -189,7 +189,6 @@ export default function HodOverview({ weeklyReports,
     <section className="hod-card hod-institution-panel" aria-labelledby="hod-institution-heading">
       <p className="eyebrow">INSTITUTION-WIDE · NOT DEPARTMENT-FILTERED</p>
       <h3 id="hod-institution-heading">Read-only institution overview</h3>
-      <p className="hod-muted">The existing institution-level Monitor and Analytics are available in a read-only context. They show campus-wide information limited to records visible to your account: institution-level academic activity, resource availability, reservation activity and operational restrictions. They are not department metrics and expose no administrator controls or cross-department management actions.</p>
       <div className="hod-actions">
         <button type="button" className="secondary-button" onClick={() => onOpenArea('institution')}>Open institution overview →</button>
       </div>

@@ -99,7 +99,7 @@ export default function HodMonitor({
       <div>
         <p className="eyebrow">LIVE DEPARTMENT MONITOR</p>
         <h2>Department activity</h2>
-        <p>Department faculty, sections and resources for the selected window. Schedules are not attendance; reservations are not physical occupancy.</p>
+        <p>Department overview</p>
       </div>
       <div className="hod-actions">
         <button type="button" className="secondary-button" onClick={onOpenInstitution}>Institution overview (read-only) →</button>
@@ -107,14 +107,14 @@ export default function HodMonitor({
     </div>
 
     {entriesError && <div className="hod-alert" role="alert">{entriesError}{onRetry && <button type="button" className="hod-link" onClick={onRetry}>Retry</button>}</div>}
-    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading the department term timetable… Faculty, section and room availability stay unknown until it loads.</div>}
-    {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Department monitoring needs a configured academic term, canonical periods and timetable scope.</p></div>}
+    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading department timetable…</div>}
+    {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Select an academic term</p></div>}
 
     {term && !anyPanel && <>
       <section className="hod-card hod-unavailable-panel" aria-labelledby="hod-monitor-unavailable-heading" role="status">
         <p className="eyebrow">DEPARTMENT MONITORING UNAVAILABLE</p>
         <h3 id="hod-monitor-unavailable-heading">Department-scoped monitoring cannot be established</h3>
-        <p className="hod-muted">Live monitoring needs at least one authoritative department relationship. Nothing is substituted from institution-wide data, and filters are not shown while they would control no data.</p>
+        <p className="hod-muted">Department assignment required</p>
         <ul className="hod-limits">
           <li><strong>Faculty:</strong> {snapshot.faculty.reason}</li>
           <li><strong>Academic sections:</strong> {snapshot.sections.reason}</li>
@@ -146,8 +146,8 @@ export default function HodMonitor({
         </>}
       </div>
       <p className="hod-context-line">{dateOnlyLabel(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {start}–{end} {timeZone} · intervals overlap the selected window. Room availability is current, not a historical snapshot. Counts are limited to department relationships and to records visible to your account.</p>
-      {!interval && <div className="hod-alert" role="alert">Enter a valid interval with an end time after its start time.</div>}
-      {timeMode === 'period' && !selectedPeriod && <div className="hod-alert" role="status">No period is selected, so the full campus day is evaluated. Choose a period to narrow the window.</div>}
+      {!interval && <div className="hod-alert" role="alert">End must follow start</div>}
+      {timeMode === 'period' && !selectedPeriod && <div className="hod-alert" role="status">Full campus day</div>}
       {term && !dateInTerm && <div className="hod-alert" role="status">The selected date is outside {term.name}. Academic availability is unknown for this date.</div>}
       {reservationState.error && <div className="hod-alert" role="alert">Reservation availability could not be established: {reservationState.error} Room reservation status shows as unknown, not free.</div>}
       {reservationState.status === 'loading' && roomsAvailable && <div className="hod-notice" role="status">Checking reservation availability for the selected window…</div>}
@@ -225,7 +225,7 @@ export default function HodMonitor({
               {onOpenTimetable && term && <button type="button" className="hod-link" onClick={() => onOpenTimetable({ termId: term.id, facultyId: row.facultyId, dayOfWeek })}>Open faculty timetable →</button>}
             </li>)}
           </ul>
-          <p className="hod-note">Faculty availability is derived from timetable assignments only. It does not establish staff presence, attendance or supervision.</p>
+          <p className="hod-note">Scheduled availability only</p>
         </>}
       </section>
 
@@ -268,7 +268,7 @@ export default function HodMonitor({
                 {onInspectRoom && <button type="button" className="hod-link" onClick={() => onInspectRoom(room.id, { date, termId: term.id })}>Inspect resource →</button>}
               </li>)}
             </ul>}
-          <p className="hod-note">Academic, operational and reservation evidence stay separate. “Available and unreserved” requires the existing availability search to confirm no reservation restriction; visible reservation records alone never establish that a room is unreserved. Closures are shown only when recorded and visible; no visible closure does not establish that none exists.</p>
+          <p className="hod-note">Room availability by status</p>
         </>}
       </section>
 
@@ -280,7 +280,7 @@ export default function HodMonitor({
           <div><dt>Department section scopes</dt><dd>{sectionsAvailable ? `${snapshot.sections.summary.completeScopes} of ${snapshot.sections.summary.count} complete or published` : 'Unavailable'}</dd></div>
           <div><dt>Physical occupancy</dt><dd>Not measured</dd></div>
         </dl>
-        <p className="hod-note">Empty periods are academically free only inside a complete or published timetable scope. Reservation evidence combines records visible to your account with the existing search_room_availability function when the search ran; coverage depends on source permissions. No utilisation percentage is calculated.</p>
+        <p className="hod-note">Incomplete periods stay unknown</p>
       </section>
     </>}
   </div>;

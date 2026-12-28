@@ -7,25 +7,29 @@ import useTermTimetable from '../hooks/useTermTimetable';
 import { campusDate } from '../domain/bookingWindow';
 import { weekdayForDate } from '../domain/teacherWorkspace';
 import {
-  STUDENT_AREAS,
   activeTermSections,
   defaultStudentTerm,
   resolveStudentIdentity,
   sectionCatalog,
 } from '../domain/studentWorkspace';
-import { clockLabel, dateOnlyLabel, DEFAULT_TIME_ZONE } from './shared/format';
+import { DEFAULT_TIME_ZONE } from './shared/format';
 import './StudentWorkspace.css';
 
 export default function StudentWorkspace({
   session,
   rooms = [], availabilityRooms = [], bookings = [], closures = [],
-  academicData = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
+  academicData: source = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   section: controlledSection, onSectionChange,
-  onScheduleQuery, onReservationSearch, onOpenSectionTimetable, onRefresh,
+  onScheduleQuery, onReservationSearch, onRefresh,
 }) {
   const userId = session?.user?.id || '';
-  const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema, academicData }), [userId, academicSchema, academicData]);
+  const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema, academicData: source }), [userId, academicSchema, source]);
+  const academicData = useMemo(() => ({
+    ...source,
+    sections: (source.sections || []).filter(section => identity.sectionIds.includes(section.id)),
+    facultyProfiles: [],
+  }), [source, identity]);
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
   const activeBookings = useMemo(() => bookings.filter((booking) => booking.status !== 'cancelled'), [bookings]);
   const [now, setNow] = useState(() => new Date());
@@ -51,12 +55,7 @@ export default function StudentWorkspace({
   const [timetableDate, setTimetableDate] = useState(() => campusDate(new Date(), timeZone));
   const [sectionChoice, setSectionChoice] = useState('');
   const termSections = useMemo(() => activeTermSections({ termId, sections: sectionsAll }), [termId, sectionsAll]);
-  const selectedSection = termSections.find((item) => item.id === sectionChoice) || null;
-  const enrolledSectionId = (identity.sectionIds || []).find((id) => termSections.some((section) => section.id === id)) || '';
-
-  useEffect(() => {
-    if (!sectionChoice && enrolledSectionId) setSectionChoice(enrolledSectionId);
-  }, [sectionChoice, enrolledSectionId]);
+  const selectedSection = termSections.find(item => item.id === sectionChoice) || termSections[0] || null;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000);
@@ -81,13 +80,17 @@ export default function StudentWorkspace({
   }, [terms, changeTerm]);
 
   const {
-    entries,
+    entries: loadedEntries,
     status: entriesStatus,
     error: entriesError,
     retry: retryTimetable,
   } = useTermTimetable(termId, {
-    errorMessage: 'The term timetable could not be loaded. Classes, free periods and sections remain unknown.',
+    errorMessage: 'Timetable unavailable.',
   });
+
+  const entries = useMemo(() => loadedEntries.filter(entry =>
+    termSections.some(section => section.id === entry.section_id && section.term_id === entry.term_id)
+  ), [loadedEntries, termSections]);
 
   const catalog = useMemo(() => sectionCatalog({
     term,
@@ -130,52 +133,15 @@ export default function StudentWorkspace({
     changeArea('timetable');
   }, [changeArea]);
 
-  const heading = identity.status === 'not_linked' ? 'Student record not linked'
-    : identity.status === 'unavailable' ? 'Academic records unavailable'
-      : identity.status === 'unauthenticated' ? 'Sign in required'
-        : (identity.displayName || 'Student workspace');
-  const subtitle = identity.status === 'not_linked'
-    ? 'No authoritative student profile or section link is stored for this sign-in.'
-    : identity.status === 'unavailable'
-      ? 'Personal academic information cannot be checked right now. Section timetables and resource discovery remain available.'
-      : identity.reason || 'Read-only student academic workspace.';
-
   return <section className="page-content student-workspace">
-    <div className="student-masthead">
-      <div>
-        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
-        <h2>{heading}</h2>
-        <p>{session?.user?.email ? `${session.user.email} · ` : ''}{subtitle}</p>
-      </div>
-      <div className="student-clock" aria-label={`Campus date and time: ${dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, ${clockLabel(now, timeZone)} ${timeZone}`}>
-        <span>{dateOnlyLabel(today, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-        <strong>{clockLabel(now, timeZone)}</strong>
-        <small>{timeZone} · campus time</small>
-      </div>
-    </div>
-    <div className="student-tabs" role="tablist" aria-label="Student workspace areas">
-      {STUDENT_AREAS.map(([key, label]) => <button
-        key={key}
-        type="button"
-        role="tab"
-        id={`student-tab-${key}`}
-        aria-selected={area === key}
-        aria-controls={`student-panel-${key}`}
-        className={area === key ? 'active' : ''}
-        onClick={() => {
-          if (key === 'find') setFindState((current) => ({ view: 'rooms', context: null, nonce: current.nonce + 1 }));
-          changeArea(key);
-        }}
-      >{label}</button>)}
-    </div>
-    <div className="student-panel" id={`student-panel-${area}`} role="tabpanel" aria-labelledby={`student-tab-${area}`}>
+    <div className="student-panel">
+      {area === 'sections' && <button type="button" className="student-link" onClick={() => changeArea('overview')}>← Back to overview</button>}
       {area === 'overview' && <StudentOverview
         identity={identity}
         term={term}
         yearName={yearName}
         now={now}
         timeZone={timeZone}
-        today={today}
         entries={entries}
         entriesStatus={entriesStatus}
         entriesError={entriesError}
@@ -197,7 +163,6 @@ export default function StudentWorkspace({
         onDateChange={setTimetableDate}
         sections={termSections}
         sectionId={selectedSection?.id || ''}
-        onSectionChange={setSectionChoice}
         entries={entries}
         entriesStatus={entriesStatus}
         entriesError={entriesError}
@@ -208,7 +173,6 @@ export default function StudentWorkspace({
         onTermChange={changeTerm}
         onRetry={retryTimetable}
         onInspectRoom={inspectRoom}
-        onOpenSections={() => changeArea('sections')}
       />}
       {area === 'find' && <div className="student-find">
         <CampusAvailability
@@ -226,20 +190,6 @@ export default function StudentWorkspace({
           timeZone={timeZone}
           onScheduleQuery={onScheduleQuery}
           onReservationSearch={onReservationSearch}
-          onViewChange={(nextView, context) => {
-            if (nextView === 'timetable') {
-              if (onOpenSectionTimetable) {
-                onOpenSectionTimetable({
-                  termId: context?.termId || termId,
-                  dayOfWeek: context?.dayOfWeek || 1,
-                  sectionId: context?.sectionId || undefined,
-                  roomId: context?.roomId || undefined,
-                });
-              }
-              return;
-            }
-            setFindState((current) => ({ ...current, view: nextView }));
-          }}
         />
       </div>}
       {area === 'sections' && <StudentSections

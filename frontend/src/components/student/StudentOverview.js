@@ -1,23 +1,20 @@
 import React, { useMemo } from 'react';
-import { activePeriodsFor, currentPeriodState, isCompleteScope, timetableScopeStatus } from '../../domain/teacherWorkspace';
-import { STUDENT_WORKSPACE_LIMITS, sectionScheduleSummary } from '../../domain/studentWorkspace';
-import { clockLabel, dateOnlyLabel, roomName, shortTime } from '../shared/format';
+import { activePeriodsFor, currentPeriodState } from '../../domain/teacherWorkspace';
+import { sectionScheduleSummary } from '../../domain/studentWorkspace';
+import { dateOnlyLabel, roomName, shortTime } from '../shared/format';
 
-const labelFor = (status) => String(status || 'not_configured').replaceAll('_', ' ');
 
 export default function StudentOverview({
-  identity, term, yearName, now, timeZone, today,
+  identity, term, yearName, now, timeZone,
   entries = [], entriesStatus = 'idle', entriesError = '',
   academicData = {}, rooms = [], selectedSection = null, selectedInfo = null,
   onOpenArea, onOpenDay, onInspectRoom, onRetry, onRefresh,
 }) {
   const periodsAll = useMemo(() => academicData.periods || [], [academicData.periods]);
-  const completeness = useMemo(() => academicData.completeness || [], [academicData.completeness]);
   const subjects = useMemo(() => academicData.subjects || [], [academicData.subjects]);
   const roomsById = useMemo(() => new Map(rooms.map((room) => [room.id, room])), [rooms]);
   const subjectById = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
   const termPeriods = useMemo(() => activePeriodsFor(periodsAll, term?.id), [periodsAll, term?.id]);
-  const entriesReady = entriesStatus === 'ready';
   const entriesLoading = Boolean(term?.id) && (entriesStatus === 'loading' || entriesStatus === 'idle');
   const current = useMemo(() => currentPeriodState({ periods: termPeriods, now, timeZone }), [termPeriods, now, timeZone]);
   const sectionId = selectedSection?.id || '';
@@ -30,9 +27,6 @@ export default function StudentOverview({
     timeZone,
   }), [sectionId, term, periodsAll, entries, now, timeZone]);
 
-  const institutionStatus = timetableScopeStatus(completeness, term?.id, 'institution');
-  const institutionComplete = isCompleteScope(institutionStatus);
-  const sectionCode = selectedInfo?.code || selectedSection?.code || 'Section';
   const subjectName = (entry) => subjectById.get(entry?.subject_id)?.name || entry?.subject || 'Subject not recorded';
   const roomFor = (entry) => roomsById.get(entry?.room_id) || null;
   const periodText = current.status === 'in-period'
@@ -46,43 +40,39 @@ export default function StudentOverview({
       : identity.status === 'unauthenticated' ? 'Sign in required'
         : 'Student record';
   const todayClasses = selectedSection ? summary.todayClasses : [];
-  const scopeLabel = selectedInfo ? labelFor(selectedInfo.scopeStatus) : 'choose a section';
 
   return <div className="student-overview">
     <div className="student-overview-grid">
       <section className="student-card" aria-labelledby="student-record-heading">
-        <p className="eyebrow">STUDENT RECORD</p>
-        <h3 id="student-record-heading">{recordHeading}</h3>
-        <p className="student-muted">{identity.reason || (identity.status === 'verified' ? 'Verified student record.' : 'Personal academic identity is unavailable.')}</p>
+        <div className="student-card-heading">
+          <h3 id="student-record-heading">{identity.displayName || recordHeading}</h3>
+          <button type="button" className="student-link" onClick={() => onOpenArea('sections')}>Section information →</button>
+        </div>
+        {identity.status === 'unavailable' && <p role="alert">{identity.reason}</p>}
         <dl className="student-facts">
           <div><dt>Registration number</dt><dd>{identity.registrationNumber || 'Not available'}</dd></div>
           <div><dt>Your section</dt><dd>{selectedSection?.code || selectedSection?.name || 'Not linked'}</dd></div>
           <div><dt>Academic term</dt><dd>{term ? `${yearName ? `${yearName} · ` : ''}${term.name}` : 'No term configured'}</dd></div>
-          <div><dt>Campus date and time</dt><dd>{dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {clockLabel(now, timeZone)} {timeZone}</dd></div>
           <div><dt>Current academic period</dt><dd>{periodText}</dd></div>
         </dl>
         {identity.status === 'unavailable' && onRefresh && <button type="button" className="secondary-button" onClick={onRefresh}>Refresh account data</button>}
-        <p className="student-note">Northstar does not infer a student, registration number or section from your email or account role. Those details appear only when an authoritative student record exists.</p>
       </section>
 
       <section className="student-card" aria-labelledby="student-today-heading">
         <div className="student-card-heading">
           <div>
-            <p className="eyebrow">TODAY · {dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-            <h3 id="student-today-heading">Section classes today</h3>
+            <h3 id="student-today-heading">Today’s classes</h3>
           </div>
-          {selectedInfo && <span className="student-state">{sectionCode}</span>}
         </div>
         {entriesLoading && <p className="student-muted" role="status">Loading the term timetable…</p>}
         {!entriesLoading && entriesError && <div className="student-alert" role="alert">{entriesError}{onRetry && <button type="button" className="student-link" onClick={onRetry}>Retry</button>}</div>}
         {!entriesLoading && !entriesError && !term && <p className="student-muted">No academic term is configured.</p>}
         {!entriesLoading && !entriesError && term && !selectedSection && <>
-          <p className="student-muted">Personal timetable unavailable: Northstar has no student-to-section link for this account. Choose a section to inspect its timetable.</p>
-          <button type="button" className="secondary-button" onClick={() => onOpenArea('sections')}>Browse section information →</button>
+          <p className="student-muted">No active enrolment. Contact your department.</p>
         </>}
-        {!entriesLoading && !entriesError && term && selectedSection && !summary.todayInTerm && <p className="student-muted">Today is outside {term.name}; no class is evaluated for {sectionCode}.</p>}
+        {!entriesLoading && !entriesError && term && selectedSection && !summary.todayInTerm && <p className="student-muted">Outside the academic term.</p>}
         {!entriesLoading && !entriesError && term && selectedSection && summary.todayInTerm && todayClasses.length === 0 && <p className="student-muted">
-          No class is recorded for {sectionCode} today.{!selectedInfo?.complete ? ` This section’s timetable completeness is ${scopeLabel}, so the day is not confirmed complete.` : ''}
+          {selectedInfo?.complete ? 'No classes scheduled.' : 'Schedule incomplete.'}
         </p>}
         {!entriesLoading && !entriesError && term && selectedSection && summary.todayInTerm && todayClasses.length > 0 && <ul className="student-class-list">
           {todayClasses.map((item) => {
@@ -101,7 +91,7 @@ export default function StudentOverview({
             </li>;
           })}
         </ul>}
-        {!entriesLoading && !entriesError && term && selectedSection && summary.todayInTerm && (
+        {!entriesLoading && !entriesError && term && selectedSection && summary.todayInTerm && (summary.nextClass || todayClasses.length > 0) && (
           summary.nextClass
             ? <div className="student-next-class">
               <strong>Next scheduled class</strong>
@@ -109,56 +99,10 @@ export default function StudentOverview({
               <p className="student-muted">{summary.nextClass.period ? `${summary.nextClass.period.display_name} · ` : ''}{roomName(roomFor(summary.nextClass.entry))}</p>
               <button type="button" className="student-link" onClick={() => onOpenDay(summary.nextClass.date)}>Open day timetable →</button>
             </div>
-            : <p className="student-muted">No upcoming class is recorded for {sectionCode} for the remainder of {term.name}.</p>
+            : <p className="student-muted">No more classes this term.</p>
         )}
-        <p className="student-note">Scheduled classes for the chosen section only. This is not attendance or proof of physical presence.</p>
       </section>
 
-      <section className="student-card" aria-labelledby="student-section-heading">
-        <div className="student-card-heading">
-          <div>
-            <p className="eyebrow">SECTION ACCESS</p>
-            <h3 id="student-section-heading">{selectedInfo ? `${selectedInfo.code} · ${selectedInfo.name}` : 'No section selected'}</h3>
-          </div>
-          {selectedInfo && <span className="student-state">{selectedInfo.complete ? 'Complete timetable scope' : 'Completeness not confirmed'}</span>}
-        </div>
-        {!selectedInfo ? <>
-          <p className="student-muted">Choose any active section for the selected term to view its subjects, scheduled periods and timetable evidence. The choice is not stored as your section.</p>
-          <div className="student-card-actions">
-            <button type="button" className="secondary-button" onClick={() => onOpenArea('sections')}>Open section information →</button>
-            <button type="button" className="secondary-button" onClick={() => onOpenArea('timetable')}>Open section timetable →</button>
-          </div>
-        </> : <>
-          <p className="student-muted">{selectedInfo.yearOfStudy ? `Year of study ${selectedInfo.yearOfStudy}` : 'Year of study not recorded'} · {selectedInfo.schedule.length} scheduled period{selectedInfo.schedule.length === 1 ? '' : 's'} · {term?.name}</p>
-          {selectedInfo.subjects.length > 0
-            ? <ul className="student-tags">{selectedInfo.subjects.map((subject) => <li key={subject.id}>{subject.code ? `${subject.code} · ` : ''}{subject.name}</li>)}</ul>
-            : <p className="student-muted">{entriesReady ? `No subject is recorded for this section in ${term?.name}.` : 'Subjects could not be loaded because the term timetable is unavailable.'}</p>}
-          <div className="student-card-actions">
-            <button type="button" className="secondary-button" onClick={() => onOpenArea('timetable')}>Open section timetable →</button>
-            <button type="button" className="secondary-button" onClick={() => onOpenArea('sections')}>Section information →</button>
-          </div>
-        </>}
-        <p className="student-note">Section information is read-only. It never lists students, registration numbers, attendance or grades.</p>
-      </section>
-
-      <section className="student-card" aria-labelledby="student-evidence-heading">
-        <p className="eyebrow">TIMETABLE EVIDENCE</p>
-        <h3 id="student-evidence-heading">Completeness and free periods</h3>
-        <dl className="student-facts">
-          <div><dt>Institution scope</dt><dd>{labelFor(institutionStatus)}</dd></div>
-          <div><dt>Selected section scope</dt><dd>{scopeLabel}</dd></div>
-        </dl>
-        <p className="student-muted">{institutionComplete
-          ? 'The institutional timetable scope is complete or published for this term.'
-          : 'The institutional timetable scope is not complete, so unrecorded periods stay unknown rather than free.'}</p>
-        <p className="student-note">Free periods are inferred only when the matching scope is complete or published. Missing timetable data is shown as unknown, never free.</p>
-      </section>
     </div>
-
-    <section className="student-card" aria-labelledby="student-limits-heading">
-      <p className="eyebrow">WORKSPACE BOUNDARIES</p>
-      <h3 id="student-limits-heading">What stays outside the Student Workspace</h3>
-      <ul className="student-limits">{STUDENT_WORKSPACE_LIMITS.map((limit) => <li key={limit}>{limit}</li>)}</ul>
-    </section>
   </div>;
 }

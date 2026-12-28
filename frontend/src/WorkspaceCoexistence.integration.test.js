@@ -129,15 +129,15 @@ test('students receive the Student primary navigation with no booking, planning 
     expect(screen.getByRole('button', { name })).toBeEnabled();
   }
 
-  expect((await screen.findAllByText('Student record not linked')).length).toBeGreaterThan(0);
-  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'My Timetable', 'Find Resources', 'Section Information']);
+  expect((await screen.findAllByText('Personal record not linked')).length).toBeGreaterThan(0);
+  expect(screen.queryByRole('tablist', { name: 'Student workspace areas' })).toBeNull();
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Find Resources' }));
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
-  expect(await screen.findByText(/Choose a section to view its timetable\./i)).toBeInTheDocument();
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Timetable' }));
+  expect(await screen.findByText(/No active enrolment/i)).toBeInTheDocument();
 });
 
 test('students navigate to their timetable through the role primary navigation', async () => {
@@ -242,8 +242,7 @@ test('academic data failures keep the Student Workspace reachable with unavailab
   });
   render(<App />);
   await screen.findByText(/Some campus information could not be loaded/i);
-  expect(await screen.findByRole('heading', { name: 'Academic records unavailable' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Personal record unavailable' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Personal record unavailable' })).toBeInTheDocument();
   expect(primaryLabels()).toEqual(['Overview', 'Search', 'Timetable']);
   expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
 });
