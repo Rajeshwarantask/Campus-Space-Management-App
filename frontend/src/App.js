@@ -11,6 +11,7 @@ import { CircleAlert } from 'lucide-react';
 import { isPastInterval } from './domain/timetable';
 import { campusLocalToUtc } from './domain/roomAvailability';
 import { DEFAULT_CAMPUS_TIMEZONE, campusDate, getBookingWindowStatus, isValidDate, safeTimeZone, weekdayForDate } from './domain/bookingWindow';
+import DailyOverview, { PersonalPreview } from './components/DailyOverview';
 import AvailabilitySummary from './components/AvailabilitySummary';
 import CampusAvailability from './components/CampusAvailability';
 import ResourceBookingWorkspace from './components/BookingWorkspace';
@@ -420,10 +421,17 @@ function AccountWorkspace({ session, signOut: endSession }) {
     >
       {personal && <PersonalTools onSignOut={signOut} key={currentPage} kind={currentPage} account={account}
         academicData={academicData} academicSchema={academicSchema} />}
-      {resourceFeatures && currentSection === 'overview' && !academicSchema.roomDataError && <AvailabilitySummary
+      {resourceFeatures && currentSection === 'overview' && currentPage === 'hod' && !academicSchema.roomDataError && <AvailabilitySummary
         key={session.user.id + roleProfile.id} discover={discoverRooms} timeZone={safeTimeZone(policy.timezone)}
         department={roleProfile.id === 'hod'}
         rooms={roleProfile.id === 'hod' ? availabilityRooms.filter(room => hodScope.members.roomIds?.includes(room.id)) : availabilityRooms} />}
+      {currentSection === 'overview' && ['student', 'teacher'].includes(currentPage) &&
+        <DailyOverview academic={academicData} student={currentPage === 'student'} userId={session.user.id}
+          facultyId={facultyIdentity.status === 'verified' ? facultyIdentity.facultyId : null}
+          rooms={availabilityRooms} bookings={bookings} bookingsReady={!bookingsLoading && !bookingsError}
+          timeZone={safeTimeZone(policy.timezone)} />}
+      {resourceFeatures && (currentSection === 'overview' || currentPage === 'overview') &&
+        <PersonalPreview key={session.user.id} userId={session.user.id} open={openDestination} />}
       <Suspense fallback={<section className="page-content" role="status" aria-live="polite">Loading workspace…</section>}>
       {(currentPage === 'book' || currentPage === 'book-labs' || currentPage === 'book-halls') && canAccessPage(roleProfile, currentPage) && <BookingWorkspace key={currentPage} rooms={bookingRooms} academicData={academicData} academicSchema={academicSchema} bookings={activeBookings} timetableEntries={timetableEntries} closures={closures} allocations={allocations} role={role} policy={policy} mode={bookingMode} setMode={setBookingMode} preferredRoom={selectedRoom} initialCategory={categoryForBookingPage(currentPage)} initialDate={preferredBookingDate} initialSelection={bookingSelection} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} />}
       {currentPage === 'overview' && roleProfile.id === 'admin' && <AdminOverview bookingsError={bookingsError} requestsError={requestsError} academicData={academicData} academicSchema={academicSchema} rooms={rooms} bookings={bookings} requests={bookingRequests} onNavigate={monitorNavigate} />}

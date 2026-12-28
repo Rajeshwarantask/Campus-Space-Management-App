@@ -5,7 +5,7 @@ import { roleLabel } from './shell/navigation';
 import './PersonalTools.css';
 
 const labels = { note: 'Notes', reminder: 'Reminders', profile: 'Profile' };
-const empty = { body: '', start: '', end: '' };
+const empty = { priority: 'Normal', body: '', start: '', end: '' };
 
 // Keep private fields in the existing owner-only row. Older profiles contain plain text.
 const profilePrefix = 'northstar-profile-v1:';
@@ -29,7 +29,14 @@ function profileBody(item) {
 }
 // Keep date ranges in the owner-only row while the date migration rolls out.
 const legacyDates = /^northstar-dates-v1:(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z):(\d{4}-\d\d-\d\d)?\n/;
-function readPersonalItem(row) {
+export function readPersonalItem(raw) {
+  const row = readDates(raw);
+  if (row.kind === 'profile') return row;
+  const header = /^northstar-priority-v1:(Important|Medium|Normal)\n/.exec(row.body);
+  return { ...row, priority: header?.[1] || 'Normal', body: row.body.slice(header?.[0].length || 0) };
+}
+
+function readDates(row) {
   if (row.kind === 'profile' || row.starts_at || row.end_date) return row;
   const match = legacyDates.exec(row.body);
   if (!match || !Number.isFinite(Date.parse(match[1]))) return row;
@@ -100,7 +107,10 @@ export default function PersonalTools({ onSignOut, account, kind, academicData =
 
   async function change(action, item) {
     let nameSaved = false;
-    const body = profile ? profileBody(item) : item.body.trim();
+    const text = item.body.trim();
+    const priority = item.priority || 'Normal';
+    const body = profile ? profileBody(item) : priority !== 'Normal' || text.startsWith('northstar-')
+      ? `northstar-priority-v1:${priority}\n${text}` : text;
     if (body.length > 4000) {
       setFeedback('Shorten your profile details before saving.');
       return;
@@ -209,6 +219,9 @@ export default function PersonalTools({ onSignOut, account, kind, academicData =
         <textarea required={!profile} maxLength={4000} rows={profile ? 3 : 5} value={draft.body}
           onChange={event => setDraft({ ...draft, body: event.target.value })} />
       </label>}
+      {!profile && <label>Priority<select value={draft.priority} onChange={event => setDraft({ ...draft, priority: event.target.value })}>
+        <option>Normal</option><option>Medium</option><option>Important</option>
+      </select></label>}
       {!profile && <div className="personal-dates">
         <label>Start date<input type="datetime-local" required={reminder || !!draft.end} value={draft.start}
           onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
@@ -234,6 +247,7 @@ export default function PersonalTools({ onSignOut, account, kind, academicData =
         {new Date(item.starts_at || item.due_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
         {item.end_date && ' – ' + new Date(item.end_date + 'T12:00').toLocaleDateString(undefined, { dateStyle: 'medium' })}
       </div>}
+      <small className="priority-label" data-level={item.priority}>{item.priority}</small>
       <p>{item.body}</p>
       {reminder && <button disabled={busy} className="text-button" onClick={() => change('toggle', item)}>{item.done ? 'Reopen' : 'Complete'}</button>}
       <button disabled={busy} className="text-button" onClick={() => setDraft({ ...item, start: item.starts_at || item.due_at ? localDate(item.starts_at || item.due_at) : '', end: item.end_date || '' })}>Edit</button>

@@ -180,3 +180,19 @@ test('only missing fields appear until completion, then edits can be cancelled a
   fireEvent.click(screen.getByText('Sign out'));
   expect(signOut).toHaveBeenCalledTimes(1);
 });
+
+test('saved priority survives editing without changing the visible text', async () => {
+  const query = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
+    order: jest.fn().mockResolvedValue({ data: [] }),
+    insert: jest.fn(values => ({ select: () => ({ single: async () => ({ data: { id: 'a', ...values } }) }) })),
+  };
+  jest.spyOn(supabase, 'from').mockReturnValue(query);
+  render(<PersonalTools kind="note" account={{ id: 'owner' }} />);
+  fireEvent.change(await screen.findByLabelText('Note'), { target: { value: 'Return books' } });
+  fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'Important' } });
+  fireEvent.click(screen.getByText('Save note'));
+  fireEvent.click(await screen.findByText('Edit'));
+  expect(screen.getByLabelText('Priority')).toHaveValue('Important');
+  expect(screen.getByLabelText('Note')).toHaveValue('Return books');
+});
