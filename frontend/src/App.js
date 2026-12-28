@@ -422,7 +422,7 @@ function AccountWorkspace({ session, signOut: endSession }) {
       toast={toast}
     >
       {personal && currentPage === 'meetings' && <Meetings role={roleProfile.id} timeZone={safeTimeZone(policy.timezone)} calendar={calendar} />}
-      {personal && currentPage !== 'meetings' && <PersonalTools onSignOut={signOut} key={currentPage} kind={currentPage} account={account}
+      {personal && currentPage !== 'meetings' && <PersonalTools timeZone={safeTimeZone(policy.timezone)} onSignOut={signOut} key={currentPage} kind={currentPage} account={account}
         academicData={academicData} academicSchema={academicSchema} />}
       {resourceFeatures && currentSection === 'overview' && currentPage === 'hod' && !academicSchema.roomDataError && <AvailabilitySummary
         key={session.user.id + roleProfile.id} discover={discoverRooms} timeZone={safeTimeZone(policy.timezone)}

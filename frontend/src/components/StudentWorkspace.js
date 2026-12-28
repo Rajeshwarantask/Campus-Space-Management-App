@@ -42,7 +42,6 @@ export default function StudentWorkspace({
   }, [controlled, onSectionChange]);
 
   const terms = useMemo(() => academicData.terms || [], [academicData.terms]);
-  const years = useMemo(() => academicData.years || [], [academicData.years]);
   const sectionsAll = useMemo(() => academicData.sections || [], [academicData.sections]);
   const periodsAll = useMemo(() => academicData.periods || [], [academicData.periods]);
   const completeness = useMemo(() => academicData.completeness || [], [academicData.completeness]);
@@ -51,7 +50,6 @@ export default function StudentWorkspace({
   const [termChoice, setTermChoice] = useState('');
   const term = terms.find((item) => item.id === termChoice) || fallbackTerm || null;
   const termId = term?.id || '';
-  const yearName = years.find((year) => year.id === term?.academic_year_id)?.name || '';
   const [timetableDate, setTimetableDate] = useState(() => campusDate(new Date(), timeZone));
   const [sectionChoice, setSectionChoice] = useState('');
   const termSections = useMemo(() => activeTermSections({ termId, sections: sectionsAll }), [termId, sectionsAll]);
@@ -139,7 +137,6 @@ export default function StudentWorkspace({
       {area === 'overview' && <StudentOverview
         identity={identity}
         term={term}
-        yearName={yearName}
         now={now}
         timeZone={timeZone}
         entries={entries}
@@ -149,9 +146,7 @@ export default function StudentWorkspace({
         rooms={allRooms}
         selectedSection={selectedSection}
         selectedInfo={selectedInfo}
-        onOpenArea={changeArea}
         onOpenDay={openDay}
-        onInspectRoom={inspectRoom}
         onRetry={retryTimetable}
         onRefresh={onRefresh}
       />}

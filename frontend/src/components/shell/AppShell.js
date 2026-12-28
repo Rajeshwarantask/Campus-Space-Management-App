@@ -40,6 +40,7 @@ export function AppShell({
   const meta = pageMeta(page);
   const activeId = activeNav || navItemForPage(page);
 
+  const studentTitle = page === 'student' && (activeId === 'timetable' ? 'Section timetable' : navigation.flatMap(group => group.items).find(item => item.id === activeId)?.label);
   const closeNav = useCallback(() => setNavOpen(false), []);
   const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });
 
@@ -86,7 +87,7 @@ export function AppShell({
         <nav className="shell-nav" aria-label="Workspace">
           {navigation.map((group) => (
             <div className="shell-group" key={group.id} role="group" aria-labelledby={`nav-group-${group.id}`}>
-              <p className="shell-group-label" id={`nav-group-${group.id}`}>
+              <p hidden={account.role === 'student' && group.id === 'workspace'} className="shell-group-label" id={`nav-group-${group.id}`}>
                 {group.label}
               </p>
               <ul className="shell-list">
@@ -161,7 +162,7 @@ export function AppShell({
             aria-controls="app-navigation"
             onClick={() => setNavOpen((open) => !open)}
           />
-          <PageHeader eyebrow={meta.group} title={tabs.find(tab => tab.id === activeTab)?.label || meta.title} />
+          <PageHeader eyebrow={studentTitle ? undefined : meta.group} title={studentTitle || tabs.find(tab => tab.id === activeTab)?.label || meta.title} />
 
           {tabs.length > 1 ? (
             <nav className="topbar-tabs" aria-label={`${meta.title} views`}>

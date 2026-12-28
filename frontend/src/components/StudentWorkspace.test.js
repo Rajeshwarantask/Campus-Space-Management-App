@@ -5,7 +5,7 @@ jest.mock('../services/academicService', () => ({
 jest.mock('../lib/supabase', () => ({ supabase: { rpc: jest.fn(), from: jest.fn() } }));
 
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import StudentWorkspace from './StudentWorkspace';
 import { supabase } from '../lib/supabase';
 import * as academicService from '../services/academicService';
@@ -88,12 +88,8 @@ test('shows a truthful student overview, restricted navigation and read-only bou
   const { input } = renderWorkspace();
   expect(screen.queryByRole('tablist')).toBeNull();
   expect(screen.queryByText('Campus date and time')).toBeNull();
-  expect(screen.getByRole('heading', { name: 'Personal record not linked' })).toBeInTheDocument();
-  expect(screen.getByText('Registration number')).toBeInTheDocument();
-  expect(screen.getByText('Your section')).toBeInTheDocument();
-  expect(screen.getAllByText('Not available').length).toBeGreaterThan(0);
-  expect(screen.getAllByText('Not linked').length).toBeGreaterThan(0);
-  expect(screen.getByText(/Between periods · next: Period 1 at 09:00/)).toBeInTheDocument();
+  expect(screen.queryByText('Registration number')).toBeNull();
+  expect(screen.queryByText(/Section information/i)).toBeNull();
   expect(await screen.findByText(/No active enrolment/i)).toBeInTheDocument();
   expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1');
 
@@ -112,16 +108,14 @@ test('unlinked students cannot choose a section', async () => {
   expect(screen.queryByText('Data Structures')).toBeNull();
 });
 
-test('only enrolled sections appear in the catalog and timetable', async () => {
-  renderWorkspace({ academicData: { ...academicData, studentProfile: { id: USER_ID }, studentEnrollments: [
+test('only enrolled sections appear beside the timetable date', async () => {
+  renderWorkspace({ section: 'timetable', academicData: { ...academicData, studentProfile: { id: USER_ID }, studentEnrollments: [
     { student_id: USER_ID, section_id: 's1', term_id: 't1', is_active: true },
     { student_id: USER_ID, section_id: 's2', term_id: 't1', is_active: false },
   ] } });
-  expect(screen.getAllByText('IT-A')).toHaveLength(1);
-  fireEvent.click(screen.getByRole('button', { name: /Section information/i }));
-  const card = (await screen.findByRole('heading', { name: 'IT-A · Section A' })).closest('article');
-  expect(screen.queryByText(/IT-B/)).toBeNull();
-  fireEvent.click(within(card).getByRole('button', { name: /Open section timetable/i }));
+  expect(await screen.findByLabelText('Timetable date')).toBeVisible();
+  expect(screen.getByText('IT-A')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Previous day|Next day|^Today$/ })).toBeNull();
   expect((await screen.findAllByText('Data Structures')).length).toBeGreaterThan(0);
   expect(screen.queryByLabelText('Section')).toBeNull();
   expect(screen.queryByText(/IT-B/)).toBeNull();
@@ -140,7 +134,7 @@ test('reuses shared resource discovery without offering a restricted booking han
 
 test('reports unavailable personal records and unavailable academic data without inventing values', async () => {
   const { input } = renderWorkspace({ academicSchema: { available: true, schemaMissing: false, error: '', timetableError: '', academicDataError: 'Academic reference data could not be loaded.', roomDataError: '' } });
-  expect(await screen.findByRole('heading', { name: 'Personal record unavailable' })).toBeInTheDocument();
+  expect(await screen.findByText('Personal record unavailable')).toBeInTheDocument();
   expect(screen.getAllByText(/Academic reference data could not be loaded/i).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole('button', { name: 'Refresh account data' }));
   expect(input.onRefresh).toHaveBeenCalled();
@@ -148,10 +142,8 @@ test('reports unavailable personal records and unavailable academic data without
 
 test('reports missing academic terms and sections instead of fabricating a timetable', async () => {
   renderWorkspace({ academicData: { ...academicData, sections: [], terms: [], years: [] } });
-  expect(await screen.findByText('No term configured')).toBeInTheDocument();
   expect(screen.queryByText('Campus date and time')).toBeNull();
   expect(screen.queryByText('Free academic period')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Section information/i }));
   expect(await screen.findByText('No academic term is configured.')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /Section A/ })).not.toBeInTheDocument();
 });

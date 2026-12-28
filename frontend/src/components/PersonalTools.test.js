@@ -46,7 +46,7 @@ test('profile shows the signed-in student’s active section and edits private d
   const update = jest.spyOn(supabase.auth, 'updateUser').mockResolvedValue({ error: null });
   render(<PersonalTools kind="profile" account={{ id: 'u', name: 'Student', role: 'student' }}
     academicSchema={{ available: true }} academicData={{
-      terms: [{ id: 'term', status: 'active' }], studentProfile: { id: 'u' },
+      terms: [{ id: 'term', status: 'active' }], studentProfile: { id: 'u', registration_number: 'ST25Y2IT0012' },
       studentEnrollments: [{ student_id: 'u', section_id: 'a', term_id: 'term', is_active: true }, { student_id: 'other', section_id: 'b' }],
       sections: [{ id: 'a', term_id: 'term', is_active: true, code: 'IT-A', year_of_study: 2 }, { id: 'b', term_id: 'term', code: 'IT-B' }],
     }} />);
@@ -55,6 +55,8 @@ test('profile shows the signed-in student’s active section and edits private d
   fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
   expect(screen.getByLabelText('Bio')).toHaveValue('Existing bio');
   expect(screen.getByText('IT-A')).toBeVisible();
+  expect(screen.getByText('ST25Y2IT0012')).toBeVisible();
+  expect(screen.getByText('Current academic period')).toBeVisible();
   expect(screen.getByText('2')).toBeVisible();
   expect(screen.queryByText('IT-B')).toBeNull();
   fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Alex' } });

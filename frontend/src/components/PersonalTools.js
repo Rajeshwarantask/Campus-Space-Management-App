@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { activePeriodsFor, currentPeriodState } from '../domain/teacherWorkspace';
+import { shortTime } from './shared/format';
 import { supabase } from '../lib/supabase';
 import { resolveStudentIdentity } from '../domain/studentWorkspace';
 import { roleLabel } from './shell/navigation';
@@ -48,7 +50,19 @@ function localDate(value) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-function ProfileCard({ saved, savedName, children, account, academicData, academicSchema }) {
+function CurrentPeriod({ periods, term, timeZone }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const { period, nextPeriod, date } = currentPeriodState({ periods: activePeriodsFor(periods || [], term.id), now, timeZone });
+  if (date < term.starts_on || date > term.ends_on) return 'Outside term';
+  if (period) return period.display_name + ' · ' + shortTime(period.starts_at) + '–' + shortTime(period.ends_at);
+  return nextPeriod ? 'Next · ' + nextPeriod.display_name + ' at ' + shortTime(nextPeriod.starts_at) : 'No current period';
+}
+
+function ProfileCard({ timeZone, saved, savedName, children, account, academicData, academicSchema }) {
   const student = account.role === 'student';
   const identity = student && resolveStudentIdentity({ userId: account.id, academicData, academicSchema });
   const term = academicData.terms?.find(item => item.status === 'active');
@@ -58,9 +72,13 @@ function ProfileCard({ saved, savedName, children, account, academicData, academ
     item.id === academicData.studentProfile?.admission_cohort_id);
   const programme = academicData.programmes?.find(item => item.id === cohort?.programme_id);
   const department = academicData.departments?.find(item => item.id === (programme?.department_id || account.departmentId));
+  const year = academicData.years?.find(y => y.id === term?.academic_year_id);
   const facts = [
     ['Display name', savedName], ['Email', account.email], ['Role', roleLabel(account.role)],
-    ['Department', department?.name], ['Programme', programme?.name], ['Term', term?.name],
+    ['Department', department?.name], ['Programme', programme?.name], ['Term', [student && year?.name, term?.name].filter(Boolean).join(' · ')],
+    ['Registration number', student && identity.registrationNumber],
+    ['Current academic period', student && term && sections.length > 0 &&
+      <CurrentPeriod periods={academicData.periods} term={term} timeZone={timeZone} />],
     ['Year of study', student && ([...new Set(sections.map(item => item.year_of_study).filter(Boolean))].join(', ') || 'Unavailable')],
     ['Section', student && (sections.map(item => item.code || item.name).filter(Boolean).join(', ') || 'Not linked')],
     ['Staff ID', !student && account.identifier],
@@ -74,7 +92,7 @@ function ProfileCard({ saved, savedName, children, account, academicData, academ
   </section>;
 }
 
-export default function PersonalTools({ onSignOut, account, kind, academicData = {}, academicSchema = {} }) {
+export default function PersonalTools({ timeZone, onSignOut, account, kind, academicData = {}, academicSchema = {} }) {
   const [editing, setEditing] = useState(false);
   const [savedName, setSavedName] = useState(account.profileName ?? account.name ?? '');
   const [name, setName] = useState(account.profileName ?? account.name ?? '');
@@ -192,7 +210,7 @@ export default function PersonalTools({ onSignOut, account, kind, academicData =
   const rows = reminder && items ? [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(a.due_at) - Date.parse(b.due_at)) : items;
   return <section className="page-content personal-page">
     <div className={showEditor ? 'personal-layout' : 'profile-complete'}>
-    {profile && <ProfileCard saved={saved} savedName={savedName} account={account} academicData={academicData} academicSchema={academicSchema}>
+    {profile && <ProfileCard timeZone={timeZone} saved={saved} savedName={savedName} account={account} academicData={academicData} academicSchema={academicSchema}>
       <div className="profile-actions">
         {items && <button type="button" className="secondary-button" disabled={busy} onClick={() => {
           setFeedback('');
