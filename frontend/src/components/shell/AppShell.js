@@ -87,7 +87,7 @@ export function AppShell({
         <nav className="shell-nav" aria-label="Workspace">
           {navigation.map((group) => (
             <div className="shell-group" key={group.id} role="group" aria-labelledby={`nav-group-${group.id}`}>
-              <p hidden={account.role === 'student' && group.id === 'workspace'} className="shell-group-label" id={`nav-group-${group.id}`}>
+              <p hidden={['student', 'admin'].includes(account.role) && group.id === 'workspace'} className="shell-group-label" id={`nav-group-${group.id}`}>
                 {group.label}
               </p>
               <ul className="shell-list">
@@ -144,9 +144,10 @@ export function AppShell({
             <Avatar name={account.name} />
             <span className="shell-account-id">
               <strong title={account.name}>{account.name}</strong>
-              {account.name !== roleLabel(account.role) && <span className="sr-only">{roleLabel(account.role)}</span>}
+              {account.role !== 'admin' && account.name !== roleLabel(account.role) && <span className="sr-only">{roleLabel(account.role)}</span>}
               <span title={account.email}>{account.identifier || account.email}</span>
             </span>
+            {account.role === 'admin' && <span className="shell-admin-badge">Admin</span>}
             {!account.id && <IconButton className="shell-signout" label="Sign out" icon={<LogOut />} onClick={onSignOut} />}
           </Account>
         </div>

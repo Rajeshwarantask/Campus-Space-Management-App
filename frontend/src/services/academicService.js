@@ -212,7 +212,7 @@ export async function loadRoomsWithCategory() {
 
 // Timetable reads go through the derived `timetable_schedule` view: subject names and
 // period numbers/timings are resolved from academic_subjects and academic_periods.
-const TIMETABLE_SCHEDULE_COLUMNS = 'id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active';
+const TIMETABLE_SCHEDULE_COLUMNS = 'faculty_name,id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active';
 
 // Timetable reads are shared by every workspace and are only changed by academic administration.
 // The cache deduplicates simultaneous requests and is invalidated explicitly after timetable

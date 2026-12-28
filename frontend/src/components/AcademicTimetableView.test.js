@@ -60,3 +60,21 @@ test('reports a term timetable failure instead of showing free periods', async (
   expect(screen.queryByText('Free')).not.toBeInTheDocument();
   expect(screen.getAllByText('Not loaded').length).toBeGreaterThan(0);
 });
+
+test('HOD sees their sections with cross-department teachers', async () => {
+  academicService.loadTermTimetableEntries.mockResolvedValue({ data: [
+    { ...entries[0], faculty_name: 'ECE Lecturer', faculty_id: 'ece-lecturer' },
+    { ...entries[0], id: 'e2', section_id: 's2', subject_id: 'sub2', subject: 'ECE-only class' },
+  ] });
+  render(<AcademicTimetableView {...props} departmentId="it" academicData={{
+    ...props.academicData, sections: [
+      { ...props.academicData.sections[0], department_id: 'it' },
+      { id: 's2', term_id: 't1', code: 'ECE-Y1-A', department_id: 'ece', is_active: true },
+    ],
+  }} />);
+  expect(await screen.findByText('Physics')).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'ECE Lecturer' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: /ECE-Y1-A/ })).toBeNull();
+  expect(screen.queryByText('ECE-only class')).toBeNull();
+  expect(screen.getAllByText('No department class').length).toBeGreaterThan(0);
+});

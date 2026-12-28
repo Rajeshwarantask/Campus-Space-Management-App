@@ -23,7 +23,7 @@ export default function HodWorkspace({
   bookingsLoading = false, bookingsError = '',
   academicData = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
-  section: controlledSection, onSectionChange,
+  operatingDays, section: controlledSection, onSectionChange,
   loadWeek, onScheduleQuery, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh, onToast,
 }) {
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
@@ -156,7 +156,7 @@ export default function HodWorkspace({
       >{label}</button>)}
     </div>
     <div className="hod-panel" id={`hod-panel-${area}`} role={controlled && area === "overview" ? "region" : "tabpanel"} aria-label={HOD_AREAS.find(([key]) => key === area)?.[1]}>
-      {area === 'overview' && <HodOverview weeklyReports={Boolean(loadWeek)}
+      {area === 'overview' && <HodOverview operatingDays={operatingDays} weeklyReports={Boolean(loadWeek)}
         scope={departmentScope}
         term={term}
         now={now}

@@ -21,7 +21,7 @@ export default function StudentWorkspace({
   academicData: source = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   section: controlledSection, onSectionChange,
-  onScheduleQuery, onReservationSearch, onRefresh,
+  onScheduleQuery, onReservationSearch, onRefresh, onSearchRooms,
 }) {
   const userId = session?.user?.id || '';
   const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema, academicData: source }), [userId, academicSchema, source]);
@@ -117,10 +117,14 @@ export default function StudentWorkspace({
     }
     const targetTermId = context?.termId || termId;
     const nextContext = { ...(context || {}), date: targetDate, termId: targetTermId };
+    if (onSearchRooms) {
+      onSearchRooms(nextContext);
+      return;
+    }
     if (targetTermId && targetDate && onScheduleQuery) onScheduleQuery(targetTermId, weekdayForDate(targetDate));
     setFindState((current) => ({ view, context: nextContext, nonce: current.nonce + 1 }));
     changeArea('find');
-  }, [terms, term, today, termId, onScheduleQuery, changeArea]);
+  }, [terms, term, today, termId, onScheduleQuery, changeArea, onSearchRooms]);
   const inspectRoom = useCallback((roomId, context) => {
     openFind({ ...(context || {}), roomId, termId: context?.termId || termId }, 'rooms');
   }, [openFind, termId]);

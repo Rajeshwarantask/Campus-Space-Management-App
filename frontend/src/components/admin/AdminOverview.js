@@ -2,14 +2,14 @@ import React, { useMemo } from 'react';
 import { Users, GraduationCap, Building2, CalendarCheck } from 'lucide-react';
 import './AdminOverview.css';
 
-const activeReservation = (booking) => ['confirmed', 'checked_in'].includes(booking?.status);
 
-function Stat({ label, value, icon: Icon, tone }) {
-  return <div className={`stat-tile stat-tile--${tone}`}>
+function Stat({ label, value, icon: Icon, tone, onClick }) {
+  const Tile = onClick ? 'button' : 'div';
+  return <Tile type={onClick ? 'button' : undefined} onClick={onClick} className={`stat-tile stat-tile--${tone}`}>
     <span className="stat-icon"><Icon size={18} aria-hidden="true" /></span>
     <strong className="stat-value">{value ?? '—'}</strong>
     <span className="stat-label">{label}</span>
-  </div>;
+  </Tile>;
 }
 
 function RoomChart({ rooms }) {
@@ -44,7 +44,7 @@ function RoomChart({ rooms }) {
  * Institution-wide operational overview for the Administrator, built only from records the
  * account can read. Missing data is shown as unavailable rather than as zero.
  */
-export default function AdminOverview({ academicData = {}, academicSchema = {}, rooms = [], bookings = [], requests = [], bookingsError, requestsError, onNavigate }) {
+export default function AdminOverview({ academicData = {}, academicSchema = {}, rooms = [], bookings = [], requests = [], bookingsError, requestsError, onNavigate, upcomingMeetingCount, personalPreview, onMeetings }) {
   const available = Boolean(academicSchema.available) && !academicSchema.academicDataError;
   const departments = useMemo(() => academicData.departments || [], [academicData.departments]);
   const programmes = useMemo(() => academicData.programmes || [], [academicData.programmes]);
@@ -57,7 +57,6 @@ export default function AdminOverview({ academicData = {}, academicSchema = {}, 
   const activeTerm = terms.find((term) => term.status === 'active') || null;
   const activeYear = years.find((year) => year.status === 'active') || null;
   const activeRooms = rooms.filter((room) => room.is_active !== false);
-  const activeBookings = bookings.filter(activeReservation);
   const pendingRequests = requests.filter((request) => request.status === 'pending');
 
   const studentsByDept = useMemo(() => {
@@ -92,8 +91,10 @@ export default function AdminOverview({ academicData = {}, academicSchema = {}, 
       <Stat label="Faculty" value={faculty.length} icon={Users} tone="lavender" />
       <Stat label="Students" value={students.length} icon={GraduationCap} tone="powder" />
       <Stat label="Active rooms" value={academicSchema.roomDataError ? null : activeRooms.length} icon={Building2} tone="sage" />
-      <Stat label="Confirmed & checked in" value={bookingsError ? null : activeBookings.length} icon={CalendarCheck} tone="butter" />
+      <Stat label="Upcoming meetings" value={upcomingMeetingCount} onClick={onMeetings} icon={CalendarCheck} tone="butter" />
     </div>
+
+    {personalPreview}
 
     <div className="overview-charts">
       <section className="overview-block">

@@ -49,9 +49,10 @@ export default function TeacherWorkspace({
   const controlled = typeof controlledSection === 'string' && typeof onSectionChange === 'function';
   const area = controlled ? controlledSection : internalArea;
   const changeArea = useCallback((next) => {
-    if (controlled) onSectionChange(next);
+    if (controlled && next === 'reservations' && onNavigatePage) onNavigatePage('bookings');
+    else if (controlled) onSectionChange(next);
     else setInternalArea(next);
-  }, [controlled, onSectionChange]);
+  }, [controlled, onSectionChange, onNavigatePage]);
 
   const terms = useMemo(() => academicData.terms || [], [academicData.terms]);
   const years = academicData.years || [];
@@ -105,10 +106,14 @@ export default function TeacherWorkspace({
     }
     const targetTermId = context?.termId || termForDate(terms, targetDate)?.id || termId;
     const nextContext = { ...(context || {}), date: targetDate, termId: targetTermId };
+    if (controlled && onNavigatePage) {
+      onNavigatePage('rooms', nextContext);
+      return;
+    }
     if (targetTermId && targetDate && onScheduleQuery) onScheduleQuery(targetTermId, weekdayForDate(targetDate));
     setFindState((current) => ({ view, context: nextContext, nonce: current.nonce + 1 }));
     changeArea('find');
-  }, [terms, term, today, termId, onScheduleQuery, changeArea]);
+  }, [terms, term, today, termId, onScheduleQuery, changeArea, controlled, onNavigatePage]);
   const inspectRoom = useCallback((roomId, context) => {
     openFind({ ...(context || {}), roomId, termId: context?.termId || termId }, 'rooms');
   }, [openFind, termId]);
@@ -158,7 +163,7 @@ export default function TeacherWorkspace({
   }
 
   const eligibility = bookingEligibility({ role, roleVerified });
-  const areas = controlled ? AREAS.filter(([key]) => ['reservations', 'sections'].includes(key)) : AREAS;
+  const areas = controlled ? AREAS.filter(([key]) => key === 'sections') : AREAS;
   const selection = bookingHandoff?.selection;
   const handoffKey = bookingHandoff
     ? `${bookingHandoff.room?.id || 'room'}-${selection?.date || ''}-${(selection?.startPeriodNumber ?? selection?.start) || ''}-${(selection?.endPeriodNumber ?? selection?.end) || ''}`

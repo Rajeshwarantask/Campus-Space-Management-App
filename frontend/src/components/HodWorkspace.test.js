@@ -175,6 +175,11 @@ test('computes department summaries from authoritative membership only', async (
 
   const facultyCard = cardByHeading('Department faculty');
   await within(facultyCard).findByText('Faculty members');
+  const stats = within(screen.getByRole('region', { name: 'Department period statistics' }));
+  expect(stats.getByText('Active rooms')).toBeInTheDocument();
+  fireEvent.click(stats.getByRole('button', { name: 'Weekly' }));
+  expect(stats.getByRole('button', { name: 'Weekly' })).toHaveAttribute('aria-pressed', 'true');
+  expect(stats.getByText(/seven days/)).toBeInTheDocument();
   const facultyMetrics = within(facultyCard).getAllByRole('strong');
   expect(facultyMetrics.map((node) => node.textContent)).toEqual(['1', '1', '1', '1', '0']);
 

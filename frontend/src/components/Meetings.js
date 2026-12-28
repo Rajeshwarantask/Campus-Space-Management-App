@@ -149,7 +149,7 @@ export default function Meetings({ role, timeZone, calendar }) {
     });
   }
   return <div className="meeting-page">
-    <div className="meeting-actions">
+    <div className="meeting-actions meeting-toolbar">
       <div className="meeting-views" role="group" aria-label="Meeting view">
         <button className="secondary-button" aria-pressed={view === 'meetings'} onClick={() => setView('meetings')}>Meetings</button>
         <button className="secondary-button" aria-pressed={view === 'history'} disabled={editing} onClick={() => setView('history')}>History</button>

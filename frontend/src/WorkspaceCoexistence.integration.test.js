@@ -134,6 +134,9 @@ test('students receive the Student primary navigation with no booking, planning 
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Classrooms' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Faculty' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Sections' })).toBeNull();
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Timetable' }));
@@ -166,7 +169,15 @@ test('verified faculty receive the Faculty navigation and faculty workspace by d
   expect(primaryNav().getByRole('button', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page');
 
   fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));
-  expect(await screen.findByLabelText('Room type')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Classrooms' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Laboratories' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'My bookings' })).toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'My Sections' })).toBeNull();
+  expect(screen.queryByLabelText('Room type')).toBeNull();
+
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
+  expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'My Sections' })).toBeNull();
 });
 
 test('faculty role without a linked faculty profile stays closed', async () => {

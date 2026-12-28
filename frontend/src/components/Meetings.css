@@ -23,3 +23,22 @@
 @media (max-width: 850px) {
   .meeting-form-columns { grid-template-columns: minmax(0, 1fr); }
 }
+.meeting-toolbar { column-gap: 10px; }
+.meeting-toolbar > .meeting-views {
+  flex: 0 0 auto;
+  margin-inline-end: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+.meeting-views .secondary-button {
+  min-height: 32px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.meeting-views button[aria-pressed="true"] {
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
