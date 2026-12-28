@@ -80,3 +80,28 @@
   .overview-lists { grid-template-columns: minmax(0, 1fr); }
   .schedule-counts .metric-card { padding: 12px; }
 }
+
+.schedule-counts .metric-card[data-tone="1"] { background: #eee8fb; color: #453071; border-color: #dcd0f1; }
+.schedule-counts .metric-card[data-tone="2"] { background: #e8efdf; color: #344c31; border-color: #d5e2c9; }
+.schedule-counts .metric-card[data-tone="3"] { background: #e4eef8; color: #2c4d70; border-color: #cfdfef; }
+.schedule-counts .metric-card[data-tone="4"] { background: #f8ecda; color: #694719; border-color: #eddcc1; }
+.schedule-counts .metric-card[data-tone] :is(span, strong) { color: inherit; }
+
+.personal-list .personal-item[data-status] {
+  --reminder-tint: #eee8fb;
+  --reminder-ink: #453071;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-inline-start: 4px solid var(--reminder-tint);
+}
+.personal-list .personal-item[data-status="In progress"] { --reminder-tint: #e4eef8; --reminder-ink: #2c4d70; }
+.personal-list .personal-item[data-status="Overdue"] { --reminder-tint: #fce7dc; --reminder-ink: #8d381c; }
+.personal-list .personal-item[data-status="Completed"] { --reminder-tint: #e8efdf; --reminder-ink: #344c31; }
+.reminder-labels { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.reminder-status {
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: var(--reminder-tint);
+  color: var(--reminder-ink);
+  font-size: 12px;
+}

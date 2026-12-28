@@ -96,8 +96,8 @@ export default function DailyOverview(props) {
       {['Daily', 'Weekly'].map((label, index) => <button key={label} type="button"
         aria-pressed={weekly === Boolean(index)} onClick={() => setWeekly(Boolean(index))}>{label}</button>)}
     </div>
-    {counts ? <div className="metric-grid">{Object.entries(counts).map(([label, value]) =>
-      <div className="metric-card" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+    {counts ? <div className="metric-grid">{Object.entries(counts).map(([label, value], index) =>
+      <div className="metric-card" data-tone={index + 1} key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
       : status === 'error' ? <button className="text-button" onClick={retry}>Retry schedule</button>
         : <p>{status === 'ready' ? 'Schedule unavailable' : 'Loading schedule…'}</p>}
   </section>;

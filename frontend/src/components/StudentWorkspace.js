@@ -46,9 +46,14 @@ export default function StudentWorkspace({
   const periodsAll = useMemo(() => academicData.periods || [], [academicData.periods]);
   const completeness = useMemo(() => academicData.completeness || [], [academicData.completeness]);
   const today = campusDate(now, timeZone);
+  const enrolledTerms = terms.filter(item => sectionsAll.some(section =>
+    section.term_id === item.id && section.is_active !== false));
+  const selectableTerms = area === 'timetable' && enrolledTerms.length ? enrolledTerms : terms;
   const fallbackTerm = useMemo(() => defaultStudentTerm(academicData, today), [academicData, today]);
   const [termChoice, setTermChoice] = useState('');
-  const term = terms.find((item) => item.id === termChoice) || fallbackTerm || null;
+  const term = selectableTerms.find(item => item.id === termChoice)
+    || selectableTerms.find(item => item.id === fallbackTerm?.id)
+    || selectableTerms[0] || null;
   const termId = term?.id || '';
   const [timetableDate, setTimetableDate] = useState(() => campusDate(new Date(), timeZone));
   const [sectionChoice, setSectionChoice] = useState('');
@@ -71,11 +76,11 @@ export default function StudentWorkspace({
     }
   }, [terms, timetableDate, timeZone]);
   const changeYear = useCallback((nextYearId) => {
-    const options = terms.filter((item) => item.academic_year_id === nextYearId);
+    const options = selectableTerms.filter((item) => item.academic_year_id === nextYearId);
     const next = options.find((item) => item.status === 'active') || options[0];
     if (next) changeTerm(next.id);
     else { setTermChoice(''); setSectionChoice(''); }
-  }, [terms, changeTerm]);
+  }, [selectableTerms, changeTerm]);
 
   const {
     entries: loadedEntries,
@@ -154,7 +159,8 @@ export default function StudentWorkspace({
         academicData={academicData}
         term={term}
         termId={termId}
-        date={timetableDate}
+        enrolledTerms={enrolledTerms}
+        date={term && (timetableDate < term.starts_on || timetableDate > term.ends_on) ? term.starts_on : timetableDate}
         onDateChange={setTimetableDate}
         sections={termSections}
         sectionId={selectedSection?.id || ''}

@@ -258,19 +258,26 @@ export default function PersonalTools({ timeZone, onSignOut, account, kind, acad
     <h2>{reminder ? 'Your reminders' : 'Your notes'}</h2>
     <div className="personal-list">
     {rows && !rows.length && <p>No {labels[kind].toLowerCase()} yet.</p>}
-    {rows?.map(item => <article key={item.id} className="personal-item">
-      {reminder && <strong>{item.done ? 'Completed' : Date.parse(item.due_at) < Date.now() ? 'Overdue'
-        : Date.parse(item.starts_at) <= Date.now() ? 'In progress' : 'Upcoming'}</strong>}
+    {rows?.map(item => {
+      const status = item.done ? 'Completed' : Date.parse(item.due_at) < Date.now() ? 'Overdue'
+        : Date.parse(item.starts_at) <= Date.now() ? 'In progress' : 'Upcoming';
+      const priority = <small className="priority-label" data-level={item.priority}>{item.priority}</small>;
+      return <article key={item.id} className="personal-item" data-status={reminder ? status : undefined}>
+      {reminder && <div className="reminder-labels">
+        <strong className="reminder-status">{status}</strong>
+        {priority}
+      </div>}
       {(item.starts_at || item.due_at) && <div className="personal-period">
         {new Date(item.starts_at || item.due_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
         {item.end_date && ' – ' + new Date(item.end_date + 'T12:00').toLocaleDateString(undefined, { dateStyle: 'medium' })}
       </div>}
-      <small className="priority-label" data-level={item.priority}>{item.priority}</small>
+      {!reminder && priority}
       <p>{item.body}</p>
       {reminder && <button disabled={busy} className="text-button" onClick={() => change('toggle', item)}>{item.done ? 'Reopen' : 'Complete'}</button>}
       <button disabled={busy} className="text-button" onClick={() => setDraft({ ...item, start: item.starts_at || item.due_at ? localDate(item.starts_at || item.due_at) : '', end: item.end_date || '' })}>Edit</button>
       <button disabled={busy} className="cancel-button" onClick={() => { if (window.confirm(`Delete this ${kind}?`)) change('delete', item); }}>Delete</button>
-    </article>)}
+    </article>;
+    })}
     </div>
     </section>}
     </div>
