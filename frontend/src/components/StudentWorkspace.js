@@ -7,13 +7,12 @@ import useTermTimetable from '../hooks/useTermTimetable';
 import { campusDate } from '../domain/bookingWindow';
 import { weekdayForDate } from '../domain/teacherWorkspace';
 import {
-  STUDENT_AREAS,
   activeTermSections,
   defaultStudentTerm,
   resolveStudentIdentity,
   sectionCatalog,
 } from '../domain/studentWorkspace';
-import { clockLabel, dateOnlyLabel, DEFAULT_TIME_ZONE } from './shared/format';
+import { DEFAULT_TIME_ZONE } from './shared/format';
 import './StudentWorkspace.css';
 
 export default function StudentWorkspace({
@@ -139,52 +138,15 @@ export default function StudentWorkspace({
     changeArea('timetable');
   }, [changeArea]);
 
-  const heading = identity.status === 'not_linked' ? 'Student record not linked'
-    : identity.status === 'unavailable' ? 'Academic records unavailable'
-      : identity.status === 'unauthenticated' ? 'Sign in required'
-        : (identity.displayName || 'Student workspace');
-  const subtitle = identity.status === 'not_linked'
-    ? 'No authoritative student profile or section link is stored for this sign-in.'
-    : identity.status === 'unavailable'
-      ? 'Personal academic information cannot be checked right now. Section timetables and resource discovery remain available.'
-      : identity.reason || 'Read-only student academic workspace.';
-
   return <section className="page-content student-workspace">
-    <div className="student-masthead">
-      <div>
-        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
-        <h2>{heading}</h2>
-        <p>{session?.user?.email ? `${session.user.email} · ` : ''}{subtitle}</p>
-      </div>
-      <div className="student-clock" aria-label={`Campus date and time: ${dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, ${clockLabel(now, timeZone)} ${timeZone}`}>
-        <span>{dateOnlyLabel(today, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-        <strong>{clockLabel(now, timeZone)}</strong>
-        <small>{timeZone} · campus time</small>
-      </div>
-    </div>
-    <div className="student-tabs" role="tablist" aria-label="Student workspace areas">
-      {STUDENT_AREAS.map(([key, label]) => <button
-        key={key}
-        type="button"
-        role="tab"
-        id={`student-tab-${key}`}
-        aria-selected={area === key}
-        aria-controls={`student-panel-${key}`}
-        className={area === key ? 'active' : ''}
-        onClick={() => {
-          if (key === 'find') setFindState((current) => ({ view: 'rooms', context: null, nonce: current.nonce + 1 }));
-          changeArea(key);
-        }}
-      >{label}</button>)}
-    </div>
-    <div className="student-panel" id={`student-panel-${area}`} role="tabpanel" aria-labelledby={`student-tab-${area}`}>
+    <div className="student-panel">
+      {area === 'sections' && <button type="button" className="student-link" onClick={() => changeArea('overview')}>← Back to overview</button>}
       {area === 'overview' && <StudentOverview
         identity={identity}
         term={term}
         yearName={yearName}
         now={now}
         timeZone={timeZone}
-        today={today}
         entries={entries}
         entriesStatus={entriesStatus}
         entriesError={entriesError}

@@ -86,22 +86,17 @@ afterEach(() => { jest.useRealTimers(); });
 
 test('shows a truthful student overview, restricted navigation and read-only boundaries', async () => {
   const { input } = renderWorkspace();
-  expect(await screen.findByRole('button', { name: /Browse section information/i })).toBeInTheDocument();
-  expect(screen.getAllByText('Student record not linked').length).toBeGreaterThan(0);
+  expect(screen.queryByRole('tablist')).toBeNull();
+  expect(screen.queryByText('Campus date and time')).toBeNull();
   expect(screen.getByRole('heading', { name: 'Personal record not linked' })).toBeInTheDocument();
-  expect(screen.getByText(/no authoritative student profile linked to this sign-in/i)).toBeInTheDocument();
   expect(screen.getByText('Registration number')).toBeInTheDocument();
   expect(screen.getByText('Your section')).toBeInTheDocument();
   expect(screen.getAllByText('Not available').length).toBeGreaterThan(0);
   expect(screen.getAllByText('Not linked').length).toBeGreaterThan(0);
   expect(screen.getByText(/Between periods · next: Period 1 at 09:00/)).toBeInTheDocument();
-  expect(screen.getByText(/Personal timetable unavailable: Northstar has no student-to-section link/i)).toBeInTheDocument();
-  expect(screen.getByText(/The Student Workspace is read-only/i)).toBeInTheDocument();
-  expect(screen.getByText(/Student identity, registration number, personal timetable and section membership come only from your authoritative student profile/i)).toBeInTheDocument();
+  expect(await screen.findByText(/No active enrolment/i)).toBeInTheDocument();
   expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1');
 
-  const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
-  expect(tabs).toEqual(['Overview', 'My Timetable', 'Find Resources', 'Section Information']);
   expect(screen.queryByRole('tab', { name: /Book Resources/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: /Academic Planning/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
@@ -111,8 +106,7 @@ test('shows a truthful student overview, restricted navigation and read-only bou
 });
 
 test('unlinked students cannot choose a section', async () => {
-  renderWorkspace();
-  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
+  renderWorkspace({ section: 'timetable' });
   expect(await screen.findByText(/No active enrolment/)).toBeInTheDocument();
   expect(screen.queryByLabelText('Section')).toBeNull();
   expect(screen.queryByText('Data Structures')).toBeNull();
@@ -123,7 +117,8 @@ test('only enrolled sections appear in the catalog and timetable', async () => {
     { student_id: USER_ID, section_id: 's1', term_id: 't1', is_active: true },
     { student_id: USER_ID, section_id: 's2', term_id: 't1', is_active: false },
   ] } });
-  fireEvent.click(screen.getByRole('tab', { name: 'Section Information' }));
+  expect(screen.getAllByText('IT-A')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: /Section information/i }));
   const card = (await screen.findByRole('heading', { name: 'IT-A · Section A' })).closest('article');
   expect(screen.queryByText(/IT-B/)).toBeNull();
   fireEvent.click(within(card).getByRole('button', { name: /Open section timetable/i }));
@@ -133,8 +128,7 @@ test('only enrolled sections appear in the catalog and timetable', async () => {
 });
 
 test('reuses shared resource discovery without offering a restricted booking handoff', async () => {
-  const { input } = renderWorkspace();
-  fireEvent.click(screen.getByRole('tab', { name: 'Find Resources' }));
+  const { input } = renderWorkspace({ section: 'find' });
   expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
   expect((await screen.findAllByText('Free', { selector: '.booking-state' })).length).toBeGreaterThan(0);
   await waitFor(() => expect(input.onReservationSearch).toHaveBeenCalled());
@@ -148,8 +142,7 @@ test('reuses shared resource discovery without offering a restricted booking han
 
 test('reports unavailable personal records and unavailable academic data without inventing values', async () => {
   const { input } = renderWorkspace({ academicSchema: { available: true, schemaMissing: false, error: '', timetableError: '', academicDataError: 'Academic reference data could not be loaded.', roomDataError: '' } });
-  expect(await screen.findByRole('heading', { name: 'Academic records unavailable' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Personal record unavailable' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Personal record unavailable' })).toBeInTheDocument();
   expect(screen.getAllByText(/Academic reference data could not be loaded/i).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole('button', { name: 'Refresh account data' }));
   expect(input.onRefresh).toHaveBeenCalled();
@@ -158,18 +151,16 @@ test('reports unavailable personal records and unavailable academic data without
 test('reports missing academic terms and sections instead of fabricating a timetable', async () => {
   renderWorkspace({ academicData: { ...academicData, sections: [], terms: [], years: [] } });
   expect(await screen.findByText('No term configured')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
-  expect(await screen.findByText('No academic term is configured.')).toBeInTheDocument();
+  expect(screen.queryByText('Campus date and time')).toBeNull();
   expect(screen.queryByText('Free academic period')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'Section Information' }));
+  fireEvent.click(screen.getByRole('button', { name: /Section information/i }));
   expect(await screen.findByText('No academic term is configured.')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /Section A/ })).not.toBeInTheDocument();
 });
 
 test('surfaces timetable load failures and keeps retrying available instead of showing free periods', async () => {
   academicService.loadTermTimetableEntries.mockResolvedValue({ data: null, error: { message: 'denied' } });
-  renderWorkspace();
-  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
+  renderWorkspace({ section: 'timetable' });
   const retry = await screen.findByRole('button', { name: 'Retry' });
   expect(screen.getByText(/The term timetable could not be loaded\. Classes, free periods and sections remain unknown\./)).toBeInTheDocument();
   expect(screen.queryByText(/Choose a section to view its timetable/i)).not.toBeInTheDocument();

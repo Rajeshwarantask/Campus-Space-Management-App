@@ -436,7 +436,15 @@
     padding: 14px var(--page-gutter) 10px;
   }
 
-  .topbar-today {
+  .topbar-today[data-campus] {
+    padding: 4px 8px;
+    font-size: 11px;
+    white-space: normal;
+    max-width: 112px;
+  }
+
+  .topbar-today[data-campus] svg,
+  .topbar-today:not([data-campus]) {
     display: none;
   }
 

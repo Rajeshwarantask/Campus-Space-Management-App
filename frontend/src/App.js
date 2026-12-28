@@ -403,6 +403,7 @@ function AccountWorkspace({ session, signOut: endSession }) {
   };
   return (
     <AppShell
+      campusZone={roleProfile.id === 'student' ? safeTimeZone(policy.timezone) : undefined}
       navigation={navigation}
       page={currentPage}
       activeNav={activeNav}

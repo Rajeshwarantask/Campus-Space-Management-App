@@ -76,7 +76,6 @@ export default function StudentTimetable({
   return <div className="student-timetable">
     <div className="student-section-head">
       <div>
-        <p className="eyebrow">MY TIMETABLE</p>
         <h2>Section timetable.</h2>
       </div>
     </div>
@@ -110,10 +109,9 @@ export default function StudentTimetable({
       </div>}
 
       {term && selected && <>
-        <div className="availability-notice" role="status">
-          {term.name} · {selected.code} · {selected.name}. Section timetable completeness: <strong>{scopeLabel}</strong>. {complete ? 'Periods without a recorded class are shown as free only because this section’s scope is complete or published.' : 'Periods without a recorded class are shown as unknown, not free.'}
-        </div>
         <div className="student-legend" aria-label="Timetable legend">
+          {sections.length === 1 && <strong>{selected.code}</strong>}
+          <span className="student-state">{scopeLabel}</span>
           <span><i className="student-legend-swatch teaching" aria-hidden="true" /> Scheduled class</span>
           <span><i className="student-legend-swatch free" aria-hidden="true" /> Free academic period</span>
           <span><i className="student-legend-swatch unknown" aria-hidden="true" /> Unknown or incomplete</span>
@@ -127,7 +125,6 @@ export default function StudentTimetable({
             <label>Timetable date<input type="date" value={date} min={term.starts_on} max={term.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>
             <button type="button" className="secondary-button" disabled={!canGoForward} onClick={() => changeDate(shiftCampusDate(date, 1))}>Next day</button>
             <button type="button" className="text-button" onClick={() => changeDate(today)}>Today</button>
-            <span className="student-date-label">{dateOnlyLabel(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {timeZone}</span>
           </div>
           {!dateInTerm && <div className="availability-empty" role="status"><strong>No timetable applies to this date.</strong><p>Choose a date inside {term.starts_on} to {term.ends_on}. Dates outside the term are never shown as free.</p></div>}
           {dateInTerm && <ol className="student-period-list" aria-label="Daily section timetable">
@@ -151,7 +148,6 @@ export default function StudentTimetable({
                   </>}
                   {row.status === 'free' && <>
                     <div className="student-slot-head"><strong>Free academic period</strong><span className="student-state free">No scheduled class</span></div>
-                    <span className="student-slot-meta">No class is scheduled for {selected.code} in this complete section timetable scope. This does not indicate attendance or physical presence.</span>
                   </>}
                   {row.status === 'unknown' && <>
                     <div className="student-slot-head"><strong>Unknown</strong><span className="student-state unknown">Not established</span></div>
