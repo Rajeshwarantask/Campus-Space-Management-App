@@ -296,7 +296,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
     {tab === 'faculty' && <div className="academic-layout">
       <form className="academic-card" onSubmit={(event) => { event.preventDefault(); if (!facultyForm.id.trim() || !facultyForm.display_name.trim()) return setError('Enter an existing Auth user UUID and faculty name.'); const values = { id: facultyForm.id.trim(), display_name: facultyForm.display_name.trim(), department_id: facultyForm.department_id || null, updated_at: new Date().toISOString() }; if (facultyEdit && facultyEdit !== values.id) return setError('A linked Auth identity is stable and cannot be changed. Link a different existing user as a separate profile.'); saveRecord('faculty_profiles', facultyEdit, values, facultyEdit ? 'Faculty profile updated.' : 'Existing user linked as faculty.', resetFaculty); }}>
         <CardHeading eyebrow="EXISTING AUTH IDENTITIES" title={facultyEdit ? 'Edit faculty profile' : 'Link faculty profile'} />
-        <p className="academic-helper">This client cannot enumerate private Auth users. Enter the UUID of an existing account; the database verifies the identity. This form never creates an authentication account.</p>
+        <p className="academic-helper">Enter an existing account UUID</p>
         <label>Existing Auth user UUID<input required readOnly={Boolean(facultyEdit)} value={facultyForm.id} onChange={(event) => setFacultyForm({ ...facultyForm, id: event.target.value })} placeholder="UUID from the authorized identity workflow" /></label>
         <label>Faculty name<input required maxLength="120" value={facultyForm.display_name} onChange={(event) => setFacultyForm({ ...facultyForm, display_name: event.target.value })} placeholder="Name shown in administration" /></label>
         <div className="academic-form-grid"><label>Department<select required value={facultyForm.department_id} onChange={(event) => setFacultyForm({ ...facultyForm, department_id: event.target.value })}><option value="">Department not set</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label></div>
@@ -331,7 +331,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
             <label>Faculty<select required value={entryForm.faculty_id} onChange={(event) => setEntryForm({ ...entryForm, faculty_id: event.target.value })}><option value="">Choose faculty</option>{activeFaculty.map((profile) => <option key={profile.id} value={profile.id}>{profile.display_name}{profile.department ? ` · ${profile.department}` : ''}</option>)}</select></label>
             <label>Room<select required value={entryForm.room_id} onChange={(event) => setEntryForm({ ...entryForm, room_id: event.target.value })}><option value="">Choose room</option>{activeRooms.map((room) => <option key={room.id} value={room.id}>{room.code} · {room.name} ({room.category})</option>)}</select></label>
           </div>
-          {selectedEntryPeriod && <div className="academic-period-summary"><span>Canonical schedule</span><strong>{selectedEntryPeriod.display_name} · {shortTime(selectedEntryPeriod.starts_at)}–{shortTime(selectedEntryPeriod.ends_at)}</strong><small>Saved class times are taken from this database period definition.</small></div>}
+          {selectedEntryPeriod && <div className="academic-period-summary"><span>Canonical schedule</span><strong>{selectedEntryPeriod.display_name} · {shortTime(selectedEntryPeriod.starts_at)}–{shortTime(selectedEntryPeriod.ends_at)}</strong><small>Period determines class times</small></div>}
           <FormActions busy={saving} editing={Boolean(entryEdit)} onCancel={resetEntry} label="scheduled class" submitText={entryEdit ? 'Save class changes' : 'Add scheduled class'} />
         </form>}
       </div>
@@ -347,14 +347,14 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
             {cellEntry ? <><strong>{subject?.name || cellEntry.subject}</strong><small>{section?.code || 'Section'} · {faculty?.display_name || 'Faculty'} · {room?.code || 'Room'}</small><div className="academic-record-actions"><button type="button" className="text-button" onClick={() => editEntry(cellEntry)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => removeEntry(cellEntry)}>Remove</button></div></> : <span>—</span>}
           </div>;
         })}</React.Fragment>)}</div></div> : <EmptyRecords text="Define academic periods to build the timetable grid." />}
-        <p className="academic-helper">The PostgreSQL exclusion constraints are authoritative. A conflict leaves the previous schedule intact and is shown as a validation error above.</p>
+        <p className="academic-helper">Conflicting changes are rejected</p>
       </div>}
     </div>}
 
     {tab === 'completeness' && <div className="academic-layout">
       <form className="academic-card" onSubmit={saveCompleteness}>
         <CardHeading eyebrow="SCHEDULE COVERAGE" title="Set completeness explicitly" />
-        <p className="academic-helper">These states are administrator declarations; Northstar does not infer completeness from the number of class records.</p>
+        <p className="academic-helper">Set timetable completeness manually</p>
         <label>Academic term<select required value={completenessForm.term_id || termId} onChange={(event) => { setSelectedTermId(event.target.value); setCompletenessForm({ ...completenessForm, term_id: event.target.value }); }}><option value="">Choose term</option>{terms.map((term) => <option key={term.id} value={term.id}>{years.find((year) => year.id === term.academic_year_id)?.name} · {term.name}</option>)}</select></label>
         <label>Scope<select value={completenessForm.scope_type} onChange={(event) => setCompletenessForm({ ...completenessForm, scope_type: event.target.value, section_id: '' })}><option value="institution">Institution-wide timetable</option><option value="section">One student section</option></select></label>
         {completenessForm.scope_type === 'section' && <label>Section<select required value={completenessForm.section_id || termSections[0]?.id || ''} onChange={(event) => setCompletenessForm({ ...completenessForm, section_id: event.target.value })}><option value="">Choose section</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label>}

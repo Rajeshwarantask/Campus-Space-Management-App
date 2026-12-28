@@ -21,7 +21,7 @@ export default function StudentWorkspace({
   academicData: source = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   section: controlledSection, onSectionChange,
-  onScheduleQuery, onReservationSearch, onOpenSectionTimetable, onRefresh,
+  onScheduleQuery, onReservationSearch, onRefresh,
 }) {
   const userId = session?.user?.id || '';
   const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema, academicData: source }), [userId, academicSchema, source]);
@@ -55,12 +55,7 @@ export default function StudentWorkspace({
   const [timetableDate, setTimetableDate] = useState(() => campusDate(new Date(), timeZone));
   const [sectionChoice, setSectionChoice] = useState('');
   const termSections = useMemo(() => activeTermSections({ termId, sections: sectionsAll }), [termId, sectionsAll]);
-  const selectedSection = termSections.find((item) => item.id === sectionChoice) || null;
-  const enrolledSectionId = (identity.sectionIds || []).find((id) => termSections.some((section) => section.id === id)) || '';
-
-  useEffect(() => {
-    if (!selectedSection && enrolledSectionId) setSectionChoice(enrolledSectionId);
-  }, [selectedSection, enrolledSectionId]);
+  const selectedSection = termSections.find(item => item.id === sectionChoice) || termSections[0] || null;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000);
@@ -90,7 +85,7 @@ export default function StudentWorkspace({
     error: entriesError,
     retry: retryTimetable,
   } = useTermTimetable(termId, {
-    errorMessage: 'The term timetable could not be loaded. Classes, free periods and sections remain unknown.',
+    errorMessage: 'Timetable unavailable.',
   });
 
   const entries = useMemo(() => loadedEntries.filter(entry =>
@@ -168,7 +163,6 @@ export default function StudentWorkspace({
         onDateChange={setTimetableDate}
         sections={termSections}
         sectionId={selectedSection?.id || ''}
-        onSectionChange={setSectionChoice}
         entries={entries}
         entriesStatus={entriesStatus}
         entriesError={entriesError}
@@ -179,7 +173,6 @@ export default function StudentWorkspace({
         onTermChange={changeTerm}
         onRetry={retryTimetable}
         onInspectRoom={inspectRoom}
-        onOpenSections={() => changeArea('sections')}
       />}
       {area === 'find' && <div className="student-find">
         <CampusAvailability
@@ -197,20 +190,6 @@ export default function StudentWorkspace({
           timeZone={timeZone}
           onScheduleQuery={onScheduleQuery}
           onReservationSearch={onReservationSearch}
-          onViewChange={(nextView, context) => {
-            if (nextView === 'timetable') {
-              if (onOpenSectionTimetable) {
-                onOpenSectionTimetable({
-                  termId: context?.termId || termId,
-                  dayOfWeek: context?.dayOfWeek || 1,
-                  sectionId: context?.sectionId || undefined,
-                  roomId: context?.roomId || undefined,
-                });
-              }
-              return;
-            }
-            setFindState((current) => ({ ...current, view: nextView }));
-          }}
         />
       </div>}
       {area === 'sections' && <StudentSections

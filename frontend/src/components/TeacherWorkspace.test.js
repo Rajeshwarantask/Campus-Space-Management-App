@@ -110,10 +110,10 @@ test('verified faculty see a personalized overview with today, next class, free 
   const todayCard = screen.getByRole('heading', { name: /Today.s assigned classes/ }).closest('section');
   expect(within(todayCard).getByText('Scheduled only')).toBeInTheDocument();
   expect(within(todayCard).getByText('Data Structures')).toBeInTheDocument();
-  expect(within(todayCard).getByText(/Scheduled timetable entries only\. This is not attendance or evidence of physical occupancy\./)).toBeInTheDocument();
+  expect(within(todayCard).getByText(/Timetable only/)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '2 free periods' })).toBeInTheDocument();
   expect(screen.getByText(/Free academic periods today/i)).toBeInTheDocument();
-  expect(screen.getByText(/It does not mean the teacher is physically present or available for meetings/i)).toBeInTheDocument();
+  expect(screen.getByText(/No scheduled class/i)).toBeInTheDocument();
   expect(screen.getAllByText('A101 · Lecture Hall').length).toBeGreaterThan(0);
   expect(screen.getAllByText('L201 · Science Lab').length).toBeGreaterThan(0);
   expect(screen.getByText('Algorithms review')).toBeInTheDocument();
@@ -143,7 +143,7 @@ test('unverified faculty identity blocks the workspace, explains missing persona
   const { input } = renderWorkspace({ identity: blockedIdentity });
   expect(screen.getByRole('heading', { name: 'Faculty Workspace is not available for this account' })).toBeInTheDocument();
   expect(screen.getByText('No authoritative faculty profile is linked to this sign-in.')).toBeInTheDocument();
-  expect(screen.getByText(/Northstar did not select or infer a faculty member/i)).toBeInTheDocument();
+  expect(screen.getByText(/No faculty profile linked/i)).toBeInTheDocument();
   expect(screen.getByText(/Personalized teaching information is unavailable: today.s classes, next scheduled class, free academic periods, your timetable and your sections/i)).toBeInTheDocument();
   expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   expect(screen.queryByText('Dr. John Peter')).not.toBeInTheDocument();
@@ -169,7 +169,7 @@ test('restricted profile fields keep faculty verification and explain why staff 
   renderWorkspace({ identity: restricted });
   await screen.findByText(/Data Structures · Period 1/);
   await waitFor(() => expect(screen.getAllByText('Not available to your account').length).toBeGreaterThanOrEqual(1));
-  expect(screen.getByText(/not readable by teacher accounts under current database policies/i)).toBeInTheDocument();
+  expect(screen.getByText(/Staff details restricted/i)).toBeInTheDocument();
   expect(screen.getByText('Profile fields not available to your account')).toBeInTheDocument();
   expect(academicService.loadOwnFacultyProfile).toHaveBeenCalledWith(USER_ID);
 });
@@ -247,8 +247,8 @@ test('timetable rooms open Find Resources with the selected room, date and canon
   expect(screen.getByRole('heading', { name: 'IT-A · Section A' })).toBeInTheDocument();
   expect(screen.getByText('CS101 · Data Structures')).toBeInTheDocument();
   expect(screen.getByText(/2 scheduled periods/)).toBeInTheDocument();
-  expect(screen.getByText(/You teach this section\. This does not authorize you to manage the section/i)).toBeInTheDocument();
-  expect(screen.getByText(/Student lists, registration numbers, attendance and performance are not implemented/i)).toBeInTheDocument();
+  expect(screen.getByText(/Teaching access only/i)).toBeInTheDocument();
+  expect(screen.getByText(/Student records restricted/i)).toBeInTheDocument();
   const sectionCard = screen.getByRole('heading', { name: 'IT-A · Section A' }).closest('article');
   expect(within(sectionCard).getAllByText(/A101/).length).toBeGreaterThan(0);
   expect(within(sectionCard).getAllByText(/L201/).length).toBeGreaterThan(0);
@@ -266,7 +266,7 @@ test('find resources reuses shared search evidence and hands off the selected ro
   expect(input.onReserve).not.toHaveBeenCalled();
   expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
   expect(screen.getByLabelText('Room type')).toHaveValue('laboratory');
-  expect(screen.getByText(/Faculty status does not grant booking permission/i)).toBeInTheDocument();
+  expect(screen.getByText(/Booking eligibility required/i)).toBeInTheDocument();
   expect(screen.queryByText(/Room selected in search/i)).not.toBeInTheDocument();
   const reserveButton = await screen.findByRole('button', { name: 'Reserve this room' });
   expect(supabase.rpc.mock.calls.every(([name]) => name === 'search_room_availability')).toBe(true);
@@ -351,7 +351,7 @@ test('does not expose administrative, timetable-editing or student-record contro
   expect(screen.queryByRole('button', { name: /approve|delete|import|edit timetable|manage users/i })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'My Sections' }));
   expect(await screen.findByRole('heading', { name: 'Sections you teach.' })).toBeInTheDocument();
-  expect(screen.getByText(/Student lists, registration numbers, attendance and performance are not implemented/i)).toBeInTheDocument();
+  expect(screen.getByText(/Student records restricted/i)).toBeInTheDocument();
   expect(screen.getByText('Teaching assignment · read-only')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /student|approve|delete/i })).not.toBeInTheDocument();
 });

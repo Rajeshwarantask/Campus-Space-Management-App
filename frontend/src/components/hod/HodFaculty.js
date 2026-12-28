@@ -52,7 +52,6 @@ export default function HodFaculty({
       <div>
         <p className="eyebrow">FACULTY</p>
         <h2>Department faculty directory.</h2>
-        <p>Built from existing authorized faculty directory records and department timetable assignments. This view is read-only: private faculty reservation details, personal information and account credentials are not accessible here, and no faculty account or profile management is offered.</p>
       </div>
       {onOpenResourceDiscovery && <div className="hod-actions"><button type="button" className="secondary-button" onClick={onOpenResourceDiscovery}>Search campus resources →</button></div>}
     </div>
@@ -64,7 +63,6 @@ export default function HodFaculty({
       <p className="eyebrow">DEPARTMENT FACULTY UNAVAILABLE</p>
       <h3>Department faculty membership cannot be established</h3>
       <p className="hod-muted">{roster.reason}</p>
-      <p className="hod-note">No faculty list is inferred from display names, email addresses, staff identifiers or free-text department fields. Institution-wide faculty availability remains available through the shared Faculty availability view.</p>
       <div className="hod-actions">
         {onOpenResourceDiscovery && <button type="button" className="secondary-button" onClick={onOpenResourceDiscovery}>Search campus resources →</button>}
       </div>
@@ -77,8 +75,8 @@ export default function HodFaculty({
       </div>
       <p className="hod-context-line">{roster.rows.length} faculty member{roster.rows.length === 1 ? '' : 's'} in {scope.departmentName} · {yearName ? `${yearName} · ` : ''}{term ? term.name : 'no term selected'} · institution timetable scope: {labelFor(roster.scopeStatus)}</p>
 
-      {roster.rows.length === 0 && <div className="availability-empty" role="status"><strong>No department faculty are recorded.</strong><p>Department membership comes from an authoritative relationship; no other list is substituted.</p></div>}
-      {roster.rows.length > 0 && visible.length === 0 && <div className="availability-empty" role="status"><strong>No faculty match the current search or filter.</strong><p>Clear the search text or choose “All faculty” to see every department faculty member.</p></div>}
+      {roster.rows.length === 0 && <div className="availability-empty" role="status"><strong>No department faculty are recorded.</strong><p>Verified department assignments only</p></div>}
+      {roster.rows.length > 0 && visible.length === 0 && <div className="availability-empty" role="status"><strong>No faculty match the current search or filter.</strong><p>Clear filters to see everyone</p></div>}
 
       <div className="hod-card-list">
         {visible.map((row) => {
@@ -149,7 +147,7 @@ export default function HodFaculty({
               {onOpenTimetable && term && <button type="button" className="secondary-button" onClick={() => onOpenTimetable({ termId: term.id, facultyId: row.facultyId, dayOfWeek: weekdayForDate(today) })}>Open faculty timetable →</button>}
               {onOpenResourceDiscovery && <button type="button" className="secondary-button" onClick={onOpenResourceDiscovery}>Find resources →</button>}
             </div>
-            <p className="hod-note">Department-scoped management is limited to students in your department. Faculty account provisioning, profile changes, department assignment and account suspension are administrator operations. Schedules are academic records, not attendance.</p>
+            <p className="hod-note">Admin manages faculty accounts</p>
           </article>;
         })}
       </div>

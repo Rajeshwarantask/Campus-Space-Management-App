@@ -61,7 +61,7 @@ export default function TeacherTimetable({
       <div>
         <p className="eyebrow">MY TIMETABLE</p>
         <h2>Your teaching week.</h2>
-        <p>Scheduled classes come from the shared academic timetable. This view is read-only and never changes institutional timetable records.</p>
+        <p>Teaching schedule</p>
       </div>
     </div>
     {entriesLoading && <div className="availability-empty" role="status"><strong>Loading this term&apos;s timetable…</strong><p>Periods and classes are not shown until the selected term timetable loads.</p></div>}
@@ -114,7 +114,7 @@ export default function TeacherTimetable({
                 </>}
                 {row.status === 'free' && <>
                   <div className="teacher-slot-head"><strong>Free academic period</strong><span className="teacher-state free">No scheduled class</span></div>
-                  <span className="teacher-slot-meta">No class is scheduled in this complete timetable scope. This does not indicate physical presence.</span>
+                  <span className="teacher-slot-meta">No scheduled class</span>
                 </>}
                 {row.status === 'unknown' && <>
                   <div className="teacher-slot-head"><strong>Unknown</strong><span className="teacher-state unknown">Not established</span></div>

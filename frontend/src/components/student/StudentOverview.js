@@ -3,7 +3,6 @@ import { activePeriodsFor, currentPeriodState } from '../../domain/teacherWorksp
 import { sectionScheduleSummary } from '../../domain/studentWorkspace';
 import { dateOnlyLabel, roomName, shortTime } from '../shared/format';
 
-const labelFor = (status) => String(status || 'not_configured').replaceAll('_', ' ');
 
 export default function StudentOverview({
   identity, term, yearName, now, timeZone,
@@ -41,7 +40,6 @@ export default function StudentOverview({
       : identity.status === 'unauthenticated' ? 'Sign in required'
         : 'Student record';
   const todayClasses = selectedSection ? summary.todayClasses : [];
-  const scopeLabel = selectedInfo ? labelFor(selectedInfo.scopeStatus) : 'choose a section';
 
   return <div className="student-overview">
     <div className="student-overview-grid">
@@ -74,7 +72,7 @@ export default function StudentOverview({
         </>}
         {!entriesLoading && !entriesError && term && selectedSection && !summary.todayInTerm && <p className="student-muted">Outside the academic term.</p>}
         {!entriesLoading && !entriesError && term && selectedSection && summary.todayInTerm && todayClasses.length === 0 && <p className="student-muted">
-          No classes scheduled.{!selectedInfo?.complete ? ` This section’s timetable completeness is ${scopeLabel}, so the day is not confirmed complete.` : ''}
+          {selectedInfo?.complete ? 'No classes scheduled.' : 'Schedule incomplete.'}
         </p>}
         {!entriesLoading && !entriesError && term && selectedSection && summary.todayInTerm && todayClasses.length > 0 && <ul className="student-class-list">
           {todayClasses.map((item) => {

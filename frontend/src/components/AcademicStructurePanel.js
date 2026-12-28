@@ -253,7 +253,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
         </form>
         <div className="academic-card">
           <StructureHeading eyebrow="PROGRAMMES" title="Academic programmes" />
-          {programmes.length ? <div className="academic-record-list">{programmes.map((item) => <article className="academic-record" key={item.id}><div><strong>{item.code} · {item.name}</strong><p>{departmentById.get(item.department_id)?.name || 'Department not recorded'} · {item.duration_years} year(s)</p></div></article>)}</div> : <p className="academic-helper">No academic programme is configured yet. Duration comes from each programme, not a fixed four years.</p>}
+          {programmes.length ? <div className="academic-record-list">{programmes.map((item) => <article className="academic-record" key={item.id}><div><strong>{item.code} · {item.name}</strong><p>{departmentById.get(item.department_id)?.name || 'Department not recorded'} · {item.duration_years} year(s)</p></div></article>)}</div> : <p className="academic-helper">No programmes yet</p>}
         </div>
       </div>
 
@@ -287,7 +287,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Section admission cohort<select value={sectionForm.cohortId} onChange={(event) => setSectionForm({ ...sectionForm, cohortId: event.target.value })} disabled={!sectionForm.programmeId}><option value="">Not linked</option>{sectionCohorts.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
             <label>Section year of study<input type="number" min="1" step="1" value={sectionForm.yearOfStudy} max={chosenProgramme?.duration_years || undefined} onChange={(event) => setSectionForm({ ...sectionForm, yearOfStudy: event.target.value })} placeholder={chosenProgramme ? `1–${chosenProgramme.duration_years}` : 'Any year'} /></label>
           </div>
-          <p className="academic-helper">An academic section is a student group. Physical classrooms, laboratories and seminar halls stay separate in the room inventory.</p>
+          <p className="academic-helper">Sections group students</p>
           <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'section' || !sectionForm.sectionId}>{saving === 'section' ? 'Saving…' : 'Save section links'}</button>
             <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setSectionForm(emptySectionLinks); }}>Cancel</button>
           </div>
@@ -306,7 +306,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
                 <button type="button" className="text-button" onClick={() => editSectionLinks(section)}>Edit links</button>
               </article>
             );
-          })}</div> : <p className="academic-helper">Create an academic section first, then link it to a programme, cohort and year of study.</p>}
+          })}</div> : <p className="academic-helper">Create a section first</p>}
         </div>
       </div>
     </div>

@@ -96,7 +96,7 @@ export default function TeacherOverview({
         <div><dt>Campus date and time</dt><dd>{dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {clockLabel(now, timeZone)} {timeZone}</dd></div>
         <div><dt>Current academic period</dt><dd>{periodText}</dd></div>
       </dl>
-      {profileFieldStatus !== 'available' && <p className="teacher-note">Staff identifier and department are stored in faculty profiles that are not readable by teacher accounts under current database policies. They will appear here once a teacher-scoped read policy is added.</p>}
+      {profileFieldStatus !== 'available' && <p className="teacher-note">Staff details restricted</p>}
     </section>
 
     <div className="teacher-overview-grid">
@@ -118,7 +118,7 @@ export default function TeacherOverview({
           </span>
         </div>}
         {!entriesLoading && !entriesError && summary.todayInTerm && !summary.nextClass && <p className="teacher-muted">No upcoming scheduled class is recorded for the remainder of {term.name}.{summary.termEntryCount === 0 ? ' No timetable entries are assigned to you in this term.' : ''}</p>}
-        <p className="teacher-note">Scheduled teaching entries are shown. They do not confirm attendance or physical occupancy.</p>
+        <p className="teacher-note">Scheduled teaching only</p>
       </section>
 
       <section className="teacher-card" aria-labelledby="teacher-today-heading">
@@ -142,7 +142,7 @@ export default function TeacherOverview({
             {row.isCurrent && <span className="teacher-state current">Current period</span>}
           </li>)}
         </ul>}
-        <p className="teacher-note">Scheduled timetable entries only. This is not attendance or evidence of physical occupancy.</p>
+        <p className="teacher-note">Timetable only</p>
       </section>
     </div>
 
@@ -160,10 +160,10 @@ export default function TeacherOverview({
           {day.unknown.length > 0 && <p>Unknown periods: {day.unknown.map((row) => row.period.display_name).join(', ')}.</p>}
         </div>}
         {!entriesLoading && !entriesError && term && day.status === 'ready' && day.dateInTerm && complete && <>
-          {day.free.length > 0 ? <ul className="teacher-period-chips">{day.free.map((row) => <li key={row.period.id}><strong>{row.period.display_name}</strong><span>{shortTime(row.period.starts_at)}–{shortTime(row.period.ends_at)}</span></li>)}</ul> : <p className="teacher-muted">No free academic periods today: every configured period has a scheduled class.</p>}
+          {day.free.length > 0 ? <ul className="teacher-period-chips">{day.free.map((row) => <li key={row.period.id}><strong>{row.period.display_name}</strong><span>{shortTime(row.period.starts_at)}–{shortTime(row.period.ends_at)}</span></li>)}</ul> : <p className="teacher-muted">All periods scheduled</p>}
           {day.unknown.length > 0 && <p className="teacher-muted">Unknown periods: {day.unknown.map((row) => row.period.display_name).join(', ')}.</p>}
         </>}
-        <p className="teacher-note">A free academic period means no class is scheduled in a complete timetable scope. It does not mean the teacher is physically present or available for meetings.</p>
+        <p className="teacher-note">No scheduled class</p>
       </section>
 
       <section className="teacher-card" aria-labelledby="teacher-upcoming-heading">
@@ -241,9 +241,9 @@ export default function TeacherOverview({
           {item.roomId && <button type="button" className="teacher-link" onClick={() => onInspectRoom(item.roomId, { date: today, termId: term?.id })}>Inspect room →</button>}
         </li>)}
       </ul> : <p className="teacher-muted">{closuresError ? 'Closure records could not be loaded, so closure coverage is unverified. ' : ''}{entriesLoading ? 'Class restrictions may be incomplete while the timetable loads. ' : ''}{!roomDataError && !entriesError ? 'No room-status restriction was found for today’s remaining classes or your upcoming reservations.' : ''}</p>}
-      {closuresError && restrictions.items.length > 0 && <p className="teacher-note">Closure records could not be loaded; only room-status restrictions and visible data are shown.</p>}
+      {closuresError && restrictions.items.length > 0 && <p className="teacher-note">Closure data unavailable</p>}
       {roomDataError && <p className="teacher-note">{roomDataError}</p>}
-      <p className="teacher-note">Restrictions reflect recorded closures and room operational status. A missing closure record does not prove that none exists.</p>
+      <p className="teacher-note">Recorded closures only</p>
     </section>
   </div>;
 }

@@ -133,9 +133,7 @@ test('reuses shared resource discovery without offering a restricted booking han
   expect((await screen.findAllByText('Free', { selector: '.booking-state' })).length).toBeGreaterThan(0);
   await waitFor(() => expect(input.onReservationSearch).toHaveBeenCalled());
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
-  const openTimetable = await screen.findAllByRole('button', { name: /Open timetable/i });
-  fireEvent.click(openTimetable[0]);
-  expect(input.onOpenSectionTimetable).toHaveBeenCalledWith(expect.objectContaining({ termId: 't1', dayOfWeek: 1, roomId: 'r1' }));
+  expect(screen.queryByRole('button', { name: /Open timetable/i })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Specific lookup' })).not.toBeInTheDocument();
   expect(input.onReserve).toBeUndefined();
 });
@@ -162,9 +160,22 @@ test('surfaces timetable load failures and keeps retrying available instead of s
   academicService.loadTermTimetableEntries.mockResolvedValue({ data: null, error: { message: 'denied' } });
   renderWorkspace({ section: 'timetable' });
   const retry = await screen.findByRole('button', { name: 'Retry' });
-  expect(screen.getByText(/The term timetable could not be loaded\. Classes, free periods and sections remain unknown\./)).toBeInTheDocument();
+  expect(screen.getByText(/Timetable unavailable/)).toBeInTheDocument();
   expect(screen.queryByText(/Choose a section to view its timetable/i)).not.toBeInTheDocument();
   fireEvent.click(retry);
   await waitFor(() => expect(academicService.loadTermTimetableEntries).toHaveBeenCalledTimes(2));
   expect(screen.queryByText('Free academic period')).not.toBeInTheDocument();
+});
+
+test('multiple verified enrolments never expose a general section picker', async () => {
+  renderWorkspace({ section: 'timetable', academicData: { ...academicData,
+    studentProfile: { id: USER_ID },
+    studentEnrollments: ['s1', 's2'].map(section_id => ({
+      student_id: USER_ID, section_id, term_id: 't1', is_active: true,
+    })),
+  } });
+  expect(await screen.findByText('IT-A')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Section')).toBeNull();
+  expect(screen.queryByText(/Choose a section/i)).toBeNull();
+  expect(screen.queryByText(/IT-B/)).toBeNull();
 });

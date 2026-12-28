@@ -157,7 +157,7 @@ export default function TeacherWorkspace({
       <div className="teacher-gate" role="alert">
         <p className="eyebrow">TEACHER WORKSPACE</p>
         <h2>Sign in required</h2>
-        <p>Sign in with an account linked to an institutional faculty profile to use the Faculty Workspace.</p>
+        <p>Faculty account required</p>
       </div>
     </section>;
   }
@@ -169,9 +169,9 @@ export default function TeacherWorkspace({
         <p className="eyebrow">TEACHER WORKSPACE</p>
         <h2 id="teacher-gate-title">{unverified ? 'Faculty Workspace is not available for this account' : 'Faculty identity could not be verified'}</h2>
         <p>{resolvedIdentity.reason}</p>
-        {unverified && <p>Northstar did not select or infer a faculty member for this sign-in.</p>}
+        {unverified && <p>No faculty profile linked</p>}
         <p>{PERSONAL_UNAVAILABLE} No other user’s private reservation details are accessible.</p>
-        <p className="teacher-gate-note">Faculty access requires an institution administrator to link your sign-in to a faculty profile. Booking stays limited by your role and the database authorization.</p>
+        <p className="teacher-gate-note">Contact your institution administrator</p>
         <div className="teacher-gate-actions">
           {onNavigatePage && <button type="button" className="secondary-button" onClick={() => onNavigatePage('rooms')}>Search campus resources</button>}
           {onRefresh && <button type="button" className="primary-button" onClick={onRefresh}>Refresh account data</button>}
@@ -302,10 +302,10 @@ export default function TeacherWorkspace({
         <div className="teacher-section-head">
           <div>
             <h2>Reserve a classroom or laboratory.</h2>
-            <p>Faculty status does not grant booking permission; eligibility follows your verified account role.</p>
+            <p>Booking eligibility required</p>
           </div>
         </div>
-        <p className="availability-notice">Outside submission hours, availability remains readable in Find Resources.</p>
+        <p className="availability-notice">Room search remains available</p>
         {!eligibility.allowed
           ? <div className="teacher-gate teacher-gate-inline" role="alert">
             <h3>Reservation submission unavailable</h3>

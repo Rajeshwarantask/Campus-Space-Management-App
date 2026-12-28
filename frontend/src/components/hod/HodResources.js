@@ -111,7 +111,7 @@ export default function HodResources({
       <div>
         <p className="eyebrow">ROOMS AND LABORATORIES</p>
         <h2>Department resource intelligence.</h2>
-        <p>Classroom and laboratory discovery over the existing room inventory and the shared availability engine. Ownership is shown only when an authoritative relationship records it; availability explanations keep academic, operational and reservation evidence separate.</p>
+        <p>Classrooms and laboratories</p>
       </div>
       <div className="hod-actions">
         <button type="button" className="secondary-button" onClick={onOpenMonitor}>Department monitor →</button>
@@ -120,8 +120,8 @@ export default function HodResources({
     </div>
 
     {entriesError && <div className="hod-alert" role="alert">{entriesError}{onRetry && <button type="button" className="hod-link" onClick={onRetry}>Retry</button>}</div>}
-    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading the term timetable… Academic assignments and availability stay unknown until it loads.</div>}
-    {!term && !entriesLoading && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Term-scoped availability and assignments cannot be evaluated without a configured term.</p></div>}
+    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading timetable…</div>}
+    {!term && !entriesLoading && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Select an academic term</p></div>}
     {(!academicSchema.available || academicSchema.academicDataError || academicSchema.roomDataError) && <div className="hod-alert" role="alert">Academic reference data is unavailable{academicSchema.academicDataError || academicSchema.roomDataError || academicSchema.error ? `: ${academicSchema.academicDataError || academicSchema.roomDataError || academicSchema.error}` : '.'} Academic availability is unknown, not free.</div>}
 
     {term && <>
@@ -137,7 +137,7 @@ export default function HodResources({
         </dl>
         {view.ownership.status !== 'available' && <p className="hod-note">{view.ownership.reason}</p>}
         {departmentUsage.status === 'available'
-          ? <p className="hod-note">Rooms used by department classes are not department-owned. Operational status and restrictions come from the shared institutional inventory.</p>
+          ? <p className="hod-note">Class location only</p>
           : <p className="hod-note">{departmentUsage.reason}</p>}
       </section>
 
@@ -162,7 +162,7 @@ export default function HodResources({
 
       <p className="hod-context-line">{dateOnlyLabel(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {start}–{end} {timeZone} · intervals overlap the selected window. Room availability is for the selected window, not a historical snapshot.</p>
       {!capacityValid && <div className="hod-alert" role="alert">Minimum capacity must be a non-negative whole number.</div>}
-      {!interval && <div className="hod-alert" role="alert">Enter a valid interval with an end time after its start time.</div>}
+      {!interval && <div className="hod-alert" role="alert">End must follow start</div>}
       {timeMode === 'period' && !selectedPeriod && <div className="hod-alert" role="status">No period is selected, so the full campus day is evaluated.</div>}
       {!dateInTerm && <div className="hod-alert" role="status">The selected date is outside {term.name}. Academic availability is unknown for this date.</div>}
       {reservationState.error && fresh && <div className="hod-alert" role="alert">Reservation availability could not be established: {reservationState.error} Reservation status shows as unknown, not free.</div>}
@@ -198,7 +198,7 @@ export default function HodResources({
 
               <div className="hod-subsection">
                 <h4>Academic assignments on {dateOnlyLabel(date, { weekday: 'long', month: 'short', day: 'numeric' })}</h4>
-                {!dataReady ? <p className="hod-muted">Assignments are unavailable because the term timetable could not be loaded.</p>
+                {!dataReady ? <p className="hod-muted">Timetable unavailable</p>
                   : dayAssignments.length === 0 ? <p className="hod-muted">No recorded assignments</p>
                   : <ul className="hod-assignment-list">{dayAssignments.map((entry) => <li key={entry.id}>
                     <span>{shortTime(entry.starts_at)}–{shortTime(entry.ends_at)}</span>
@@ -213,14 +213,14 @@ export default function HodResources({
                 <p className="hod-row-meta">Visible reservation search: {availability.reservation.status === 'free' ? 'no blocking restriction found for this window' : availability.reservation.status === 'occupied' ? 'an active reservation overlaps this window' : 'not established'}. Reservation search results and visible records are limited to what your account may see.</p>
                 {activeReservations.length > 0 && <p className="hod-row-meta">Visible active reservations overlapping this window: {activeReservations.map(reservationLabel).join('; ')}.</p>}
                 {upcomingReservations.length > 0 && <p className="hod-row-meta">Visible reservations on this date: {upcomingReservations.map(reservationLabel).join('; ')}.</p>}
-                {activeReservations.length === 0 && upcomingReservations.length === 0 && <p className="hod-row-meta">No reservation record visible to your account overlaps this window. An empty list does not establish that the room is unreserved.</p>}
+                {activeReservations.length === 0 && upcomingReservations.length === 0 && <p className="hod-row-meta">No visible reservations</p>}
                 {roomClosures.length > 0 && <p className="hod-row-meta">Recorded closures in this window: {roomClosures.map((closure) => `${closure.reason || 'Closure recorded'} (${instantLabel(closure.starts_at, timeZone, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}–${instantLabel(closure.ends_at, timeZone, { hour: 'numeric', minute: '2-digit' })})`).join('; ')}.</p>}
               </div>
 
               <div className="hod-actions">
                 {onOpenTimetable && <button type="button" className="secondary-button" onClick={() => onOpenTimetable({ termId: term.id, roomId: room.id, dayOfWeek: requestedDayOfWeek })}>Open timetable →</button>}
               </div>
-              <p className="hod-note">Availability keeps academic, operational and reservation evidence separate. A free academic period is not proof of physical vacancy; closure coverage is not independently verified.</p>
+              <p className="hod-note">Room availability by status</p>
             </article>;
           })}
         </div>}

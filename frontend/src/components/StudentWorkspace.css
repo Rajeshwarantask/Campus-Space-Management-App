@@ -1,5 +1,5 @@
 .student-workspace{max-width:1180px}
-.student-link:focus-visible,.student-view-toggle button:focus-visible,.student-card button:focus-visible,.student-toolbar select:focus-visible,.student-toolbar input:focus-visible,.student-picker-button:focus-visible{outline:2px solid var(--sage-ink);outline-offset:2px}
+.student-link:focus-visible,.student-view-toggle button:focus-visible,.student-card button:focus-visible,.student-toolbar select:focus-visible,.student-toolbar input:focus-visible{outline:2px solid var(--sage-ink);outline-offset:2px}
 .student-panel{display:flex;flex-direction:column;gap:18px}
 .student-section-head{display:flex;justify-content:space-between;gap:20px;margin-bottom:4px}
 .student-section-head h2{font-size:26px;letter-spacing:-.04em;margin:4px 0 6px}
@@ -93,9 +93,6 @@
 .student-week-slot{font:500 12px var(--font-mono);text-transform:uppercase;letter-spacing:.06em}
 .student-week-cell.free .student-week-slot{color:var(--ink-muted)}
 .student-week-cell.unknown .student-week-slot{color:var(--sand-ink)}
-.student-section-picker{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.student-picker-button{padding:8px 12px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--deep);font-size:12px;font-weight:700}
-.student-picker-button:hover{background:var(--surface-sunken)}
 .student-section-list{display:flex;flex-direction:column;gap:16px}
 .student-section-card.focused{box-shadow:0 0 0 2px var(--sage-ink)}
 .student-section-subjects{margin-top:10px}

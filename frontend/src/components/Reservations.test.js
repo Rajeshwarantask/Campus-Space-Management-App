@@ -61,7 +61,7 @@ test('filters by lifecycle and approval status with counts and distinct status p
   expect(screen.queryByText('Algorithms review')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'pending' } });
   expect(screen.getByText('Workshop request')).toBeInTheDocument();
-  expect(screen.getByText(/Awaiting administrator review. No room is reserved/i)).toBeInTheDocument();
+  expect(screen.getByText(/Pending review · Room unreserved/i)).toBeInTheDocument();
   expect(screen.queryByText('Algorithms review')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'rejected' } });
   expect(screen.getByText('Rejected request')).toBeInTheDocument();
@@ -96,7 +96,7 @@ test('reports loading, source errors, request errors and empty ownership states'
   rerender(<Reservations {...props({ bookings: [], requests: [], loading: false, error: 'Database unavailable' })} />);
   expect(screen.getByRole('alert')).toHaveTextContent(/Reservations could not be loaded/i);
   rerender(<Reservations {...props({ bookings: [ownUpcoming], requests: [], requestsError: 'Requests offline' })} />);
-  expect(screen.getByRole('alert')).toHaveTextContent(/Approval requests could not be loaded/i);
+  expect(screen.getByRole('alert')).toHaveTextContent(/Requests unavailable/i);
   rerender(<Reservations {...props({ userId: 'nobody', bookings: [ownUpcoming], requests: [ownPending] })} />);
   expect(screen.getByText(/No reservations to show/i)).toBeInTheDocument();
   expect(screen.queryByText('Algorithms review')).not.toBeInTheDocument();

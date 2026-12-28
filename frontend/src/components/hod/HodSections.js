@@ -37,25 +37,24 @@ export default function HodSections({
       <div>
         <p className="eyebrow">ACADEMIC SECTIONS</p>
         <h2>Department sections.</h2>
-        <p>Section details are derived from the shared academic timetable for the selected term and limited to authoritative department section membership. Section names never establish department membership; student identities are listed in the Students area, and attendance or performance data is not stored.</p>
+        <p>Section schedules</p>
       </div>
     </div>
 
     {entriesError && <div className="hod-alert" role="alert">{entriesError}{onRetry && <button type="button" className="hod-link" onClick={onRetry}>Retry</button>}</div>}
-    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading the term timetable… Scheduled periods, free periods and faculty assignments stay unknown until it loads.</div>}
-    {!term && !entriesLoading && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Department sections can only be listed for a configured academic term.</p></div>}
+    {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading timetable…</div>}
+    {!term && !entriesLoading && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Select an academic term</p></div>}
 
     {roster.status !== 'available' && <section className="hod-card hod-unavailable-panel" role="status">
       <p className="eyebrow">DEPARTMENT SECTIONS UNAVAILABLE</p>
       <h3>Department section membership cannot be established</h3>
       <p className="hod-muted">{roster.reason}</p>
-      <p className="hod-note">Sections are never attributed to a department from their code, name or timetable usage. Institution-wide section information remains available through Student free time and the academic timetable.</p>
     </section>}
 
     {roster.status === 'available' && term && <>
       <p className="hod-context-line">{roster.count} department section{roster.count === 1 ? '' : 's'} · {yearName ? `${yearName} · ` : ''}{term.name} · {roster.completeCount} complete timetable scope{roster.completeCount === 1 ? '' : 's'} · {roster.incompleteCount} incomplete</p>
       {roster.unresolvedMemberIds.length > 0 && <div className="hod-alert" role="status">{roster.unresolvedMemberIds.length} department section record{roster.unresolvedMemberIds.length === 1 ? ' is' : 's are'} not present in this term’s configuration, so {roster.unresolvedMemberIds.length === 1 ? 'it is' : 'they are'} not listed.</div>}
-      {roster.rows.length === 0 && <div className="availability-empty" role="status"><strong>No active department sections are configured for {term.name}.</strong><p>An administrator must configure sections before department section information can be shown.</p></div>}
+      {roster.rows.length === 0 && <div className="availability-empty" role="status"><strong>No active department sections are configured for {term.name}.</strong><p>Contact your department</p></div>}
 
       <div className="hod-card-list">
         {roster.rows.map((row) => {
@@ -128,7 +127,7 @@ export default function HodSections({
             <div className="hod-actions">
               {onOpenTimetable && <button type="button" className="secondary-button" onClick={() => onOpenTimetable({ termId: term.id, sectionId: row.sectionId, dayOfWeek: weekdayForDate(today) })}>Open section timetable →</button>}
             </div>
-            <p className="hod-note">Read-only section timetable view. Student identities are listed in the Students area from authoritative enrolment records; attendance and performance data are not stored or shown. Section and timetable modifications remain administrator operations.</p>
+            <p className="hod-note">Read-only section timetable</p>
           </article>;
         })}
       </div>

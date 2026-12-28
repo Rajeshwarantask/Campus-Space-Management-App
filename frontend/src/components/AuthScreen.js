@@ -166,7 +166,7 @@ export function AuthScreen() {
               </button>
             </p>
           </div>
-          <p className="auth-note">Your campus assigns access to timetables, bookings and administration.</p>
+          <p className="auth-note">Campus controls account access</p>
         </section>
       </div>
     </div>

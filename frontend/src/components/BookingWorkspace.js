@@ -210,7 +210,7 @@ export default function BookingWorkspace({ rooms, academicData, academicSchema, 
     {eligibleDate && !operatingDate && <p role="alert">Reservations are only accepted on campus operating days. Choose another date, such as {nextOperatingDate(date, operatingDays)}.</p>}
     {eligibleDate && operatingDate && !authorized && <p role="alert">Your account is not permitted to submit reservations.</p>}
     {eligibleDate && operatingDate && authorized && (!validRange || interval.error) && <p role="alert">{!validRange ? 'Choose a valid period range.' : interval.error}</p>}
-    {eligibleDate && operatingDate && authorized && validRange && !term && <p role="alert">An applicable academic term is required to establish availability.</p>}
+    {eligibleDate && operatingDate && authorized && validRange && !term && <p role="alert">Select an academic term</p>}
     {eligibleDate && operatingDate && authorized && validRange && term && (!academicSchema.available || academicSchema.academicDataError) && <p role="alert">Academic data could not be loaded; availability is unknown.</p>}
     {canSearch && !selectedResult && <p role="status">Checking availability…</p>}
     {selectedResult?.error && <div className="availability-error" role="alert"><strong>Could not load room availability.</strong><span>{selectedResult.error}</span><button type="button" onClick={() => setRetry((value) => value + 1)}>Retry</button></div>}

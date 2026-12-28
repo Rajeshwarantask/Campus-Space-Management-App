@@ -226,7 +226,7 @@ test('live department monitor shows department-only panels and refuses instituti
   await screen.findByRole('heading', { name: 'Computer Science at a glance.' });
   fireEvent.click(screen.getByRole('tab', { name: 'Live Department Monitor' }));
   expect(await screen.findByRole('heading', { name: 'Department-scoped monitoring cannot be established' })).toBeInTheDocument();
-  expect(screen.getByText(/Nothing is substituted from institution-wide data/i)).toBeInTheDocument();
+  expect(screen.getByText(/Department assignment required/i)).toBeInTheDocument();
   expect(screen.queryByLabelText('Academic availability')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Date')).not.toBeInTheDocument();
 });
@@ -246,7 +246,7 @@ test('faculty directory reuses authorized faculty records and offers no speculat
   expect((await screen.findAllByText(/Academically free period —/)).length).toBeGreaterThan(0);
   expect(screen.getAllByText('Teaching today').length).toBeGreaterThan(0);
   expect(screen.queryByRole('button', { name: /Provision|Suspend|Activate|Edit profile|Deactivate/i })).not.toBeInTheDocument();
-  expect(screen.getByText(/Faculty account provisioning, profile changes, department assignment and account suspension are administrator operations/i)).toBeInTheDocument();
+  expect(screen.getByText(/Admin manages faculty accounts/i)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Open faculty timetable →' }));
   expect(input.onOpenTimetable).toHaveBeenCalledWith(expect.objectContaining({ termId: 't1', facultyId: 'f1' }));
@@ -267,7 +267,7 @@ test('academic sections show section timetables without inventing student record
   expect(screen.getByText('Timetable complete')).toBeInTheDocument();
   expect(screen.getByText('Academically free periods today: 1 · unknown: 0.')).toBeInTheDocument();
   expect(screen.getByText('Upcoming today: Period 2 at 10:15')).toBeInTheDocument();
-  expect(screen.getAllByText(/Student identities are listed in the Students area/i).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Read-only section timetable/i).length).toBeGreaterThan(0);
 
   fireEvent.click(screen.getByRole('button', { name: 'Open section timetable →' }));
   expect(input.onOpenTimetable).toHaveBeenCalledWith(expect.objectContaining({ termId: 't1', sectionId: 's1' }));
@@ -311,7 +311,7 @@ test('department reservations stay restricted and point to personal reservations
   expect(await screen.findByRole('heading', { name: 'Department-wide reservation visibility is restricted' })).toBeInTheDocument();
   expect(screen.getByText(/Required dependency: A server-side policy or read model exposing only the reservation records a department may see\./)).toBeInTheDocument();
   expect(screen.getByText(/No department-scoped reservation access policy exists/i)).toBeInTheDocument();
-  expect(screen.getByText(/HOD approval, cancellation, modification or override actions — none are implemented\./)).toBeInTheDocument();
+  expect(screen.getByText(/Booking approvals and overrides/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Approve|Cancel|Override/i })).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Open my reservations →' }));
@@ -358,6 +358,6 @@ test('shows a loading state while the department timetable request is pending', 
   academicService.loadTermTimetableEntries.mockReturnValue(new Promise(() => {}));
   renderWorkspace();
   await screen.findByRole('heading', { name: 'Computer Science at a glance.' });
-  expect(screen.getByText(/Loading the department term timetable/)).toBeInTheDocument();
+  expect(screen.getByText(/Loading department timetable/)).toBeInTheDocument();
   expect(screen.getByText('Loading')).toBeInTheDocument();
 });

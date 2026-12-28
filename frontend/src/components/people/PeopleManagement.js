@@ -287,7 +287,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           </div>
 
           <p className="people-count">{visibleStudents.length} of {directory.students.length} student identity{directory.students.length === 1 ? '' : 'ies'}</p>
-          {directory.students.length === 0 && <p className="people-empty">No student identities are recorded or visible to this account.</p>}
+          {directory.students.length === 0 && <p className="people-empty">No students available</p>}
           {directory.students.length > 0 && visibleStudents.length === 0 && <p className="people-empty">No students match the current filters.</p>}
 
           <div className="people-table" role="table" aria-label="Students">
@@ -336,7 +336,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           </div>
 
           <p className="people-count">{visibleFaculty.length} of {facultyOnly.length} faculty identit{facultyOnly.length === 1 ? 'y' : 'ies'}</p>
-          {facultyOnly.length === 0 && <p className="people-empty">No faculty profiles are recorded or visible to this account.</p>}
+          {facultyOnly.length === 0 && <p className="people-empty">No faculty available</p>}
 
           <div className="people-table" role="table" aria-label="Faculty">
             {facultyList.visible.map((person) => (
