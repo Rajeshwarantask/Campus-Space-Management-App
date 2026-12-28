@@ -47,8 +47,8 @@ test('profile shows the signed-in student’s active section and edits private d
   render(<PersonalTools kind="profile" account={{ id: 'u', name: 'Student', role: 'student' }}
     academicSchema={{ available: true }} academicData={{
       terms: [{ id: 'term', status: 'active' }], studentProfile: { id: 'u' },
-      studentEnrollments: [{ student_id: 'u', section_id: 'a' }, { student_id: 'other', section_id: 'b' }],
-      sections: [{ id: 'a', term_id: 'term', code: 'IT-A', year_of_study: 2 }, { id: 'b', term_id: 'term', code: 'IT-B' }],
+      studentEnrollments: [{ student_id: 'u', section_id: 'a', term_id: 'term', is_active: true }, { student_id: 'other', section_id: 'b' }],
+      sections: [{ id: 'a', term_id: 'term', is_active: true, code: 'IT-A', year_of_study: 2 }, { id: 'b', term_id: 'term', code: 'IT-B' }],
     }} />);
   expect(await screen.findByText('Existing bio')).toBeVisible();
   expect(screen.queryByLabelText('Bio')).toBeNull();

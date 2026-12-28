@@ -137,7 +137,7 @@ test('students receive the Student primary navigation with no booking, planning 
   expect(screen.queryByRole('button', { name: /Continue to booking/i })).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
-  expect(await screen.findByText(/Choose a section to view its timetable\./i)).toBeInTheDocument();
+  expect(await screen.findByText(/No active enrolment/i)).toBeInTheDocument();
 });
 
 test('students navigate to their timetable through the role primary navigation', async () => {

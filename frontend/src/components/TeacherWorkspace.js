@@ -249,6 +249,11 @@ export default function TeacherWorkspace({
         onInspectRoom={inspectRoom}
         onRetry={retryTimetable}
       />}
+      {area === 'timetable' && termId && onOpenSectionTimetable && (
+        <button type="button" className="secondary-button" onClick={() => onOpenSectionTimetable({ termId })}>
+          Browse section timetables
+        </button>
+      )}
       {area === 'timetable' && <TeacherTimetable
         academicData={academicData}
         identity={resolvedIdentity}

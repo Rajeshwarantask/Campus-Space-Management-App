@@ -158,7 +158,21 @@ function AccountWorkspace({ session, signOut: endSession }) {
       setOwnStaffProfile(null);
     }
     const academicQueryFailure = (academicResult.failed || []).length > 0;
-    const loadedAcademicData = academicResult.data || emptyAcademicData();
+    const source = academicResult.data || emptyAcademicData();
+    const userId = session.user.id;
+    const heads = (source.departmentAssignments || []).filter(row => row.is_active);
+    const department = heads.find(row => row.hod_user_id === userId)?.department_id;
+    const loadedAcademicData = {
+      ...source,
+      sections: resolvedRole === 'student' ? (source.sections || []).filter(section =>
+        source.studentProfile?.id === userId && section.is_active && source.studentEnrollments?.some(row =>
+          row.student_id === userId && row.is_active && row.term_id === section.term_id && row.section_id === section.id)
+      ) : source.sections,
+      facultyProfiles: (source.facultyProfiles || []).filter(person =>
+        resolvedRole === 'admin' || (resolvedRole === 'faculty' && person.id === userId) ||
+        (resolvedRole === 'hod' && (person.id === userId || (department && person.department_id === department &&
+          !heads.some(head => head.hod_user_id === person.id)))))
+    };
     setAcademicSchema({
       available: academicResult.available,
       resourceFeatures: Boolean(roomsResult.resourceFeatures),

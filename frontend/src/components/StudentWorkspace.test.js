@@ -110,49 +110,26 @@ test('shows a truthful student overview, restricted navigation and read-only bou
   expect(input.onRefresh).not.toHaveBeenCalled();
 });
 
-test('keeps the personal timetable unavailable and only shows the section that is explicitly chosen', async () => {
+test('unlinked students cannot choose a section', async () => {
   renderWorkspace();
   fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
-  expect(await screen.findByText(/Choose a section to view its timetable\./i)).toBeInTheDocument();
-  expect(screen.getByText(/Personal timetable unavailable\./i)).toBeInTheDocument();
-
-  fireEvent.change(screen.getByLabelText('Section'), { target: { value: 's1' } });
-  expect(await screen.findByText(/No class is scheduled for IT-A in this complete section timetable scope/i)).toBeInTheDocument();
-  expect(screen.getAllByText('Data Structures').length).toBeGreaterThan(0);
-  expect(screen.getAllByText('Algorithms').length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/Faculty not available/).length).toBeGreaterThan(0);
-  expect(screen.getByRole('button', { name: /A101 · Lecture Hall/i })).toBeInTheDocument();
-  expect(screen.getByText(/Section timetable completeness:/i)).toBeInTheDocument();
-  expect(screen.getByText('published')).toBeInTheDocument();
-  expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
-
-  fireEvent.change(screen.getByLabelText('Section'), { target: { value: 's2' } });
-  expect(await screen.findByText('in progress')).toBeInTheDocument();
-  expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0);
-  expect(screen.queryByText(/No class is scheduled for IT-B in this complete section timetable scope/i)).not.toBeInTheDocument();
-  expect(screen.getByText(/Dr\. John Peter/)).toBeInTheDocument();
-  expect(screen.getAllByText(/Periods without a recorded class are not treated as free/i).length).toBeGreaterThan(0);
+  expect(await screen.findByText(/No active enrolment/)).toBeInTheDocument();
+  expect(screen.queryByLabelText('Section')).toBeNull();
+  expect(screen.queryByText('Data Structures')).toBeNull();
 });
 
-test('shows section information derived from the shared timetable without student records', async () => {
-  renderWorkspace();
+test('only enrolled sections appear in the catalog and timetable', async () => {
+  renderWorkspace({ academicData: { ...academicData, studentProfile: { id: USER_ID }, studentEnrollments: [
+    { student_id: USER_ID, section_id: 's1', term_id: 't1', is_active: true },
+    { student_id: USER_ID, section_id: 's2', term_id: 't1', is_active: false },
+  ] } });
   fireEvent.click(screen.getByRole('tab', { name: 'Section Information' }));
-  expect(await screen.findByRole('heading', { name: 'Explore sections.' })).toBeInTheDocument();
-  expect(await screen.findByText(/Read-only section information/i)).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'IT-A · Section A' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'IT-B · Section B' })).toBeInTheDocument();
-  expect(screen.queryByText(/Inactive Section/i)).not.toBeInTheDocument();
-  expect(screen.getAllByText('Timetable complete').length).toBeGreaterThan(0);
-  expect(screen.getAllByText('Completeness in progress').length).toBeGreaterThan(0);
-  expect(screen.getAllByText('CS101 · Data Structures').length).toBeGreaterThan(0);
-  expect(screen.getByText(/Registration numbers, student lists, attendance and grades are not stored in Northstar/i)).toBeInTheDocument();
-  expect(screen.getAllByText(/Student rosters and registration numbers are managed by your institution/i).length).toBeGreaterThan(0);
-
-  const secondCard = screen.getByRole('heading', { name: 'IT-B · Section B' }).closest('article');
-  fireEvent.click(within(secondCard).getByRole('button', { name: /View section timetable/i }));
-  expect(await screen.findByRole('heading', { name: 'Section timetable.' })).toBeInTheDocument();
-  expect(screen.getByLabelText('Section')).toHaveValue('s2');
-  expect((await screen.findAllByText('Unknown')).length).toBeGreaterThan(0);
+  const card = (await screen.findByRole('heading', { name: 'IT-A · Section A' })).closest('article');
+  expect(screen.queryByText(/IT-B/)).toBeNull();
+  fireEvent.click(within(card).getByRole('button', { name: /Open section timetable/i }));
+  expect((await screen.findAllByText('Data Structures')).length).toBeGreaterThan(0);
+  expect(screen.queryByLabelText('Section')).toBeNull();
+  expect(screen.queryByText(/IT-B/)).toBeNull();
 });
 
 test('reuses shared resource discovery without offering a restricted booking handoff', async () => {

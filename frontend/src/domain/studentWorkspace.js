@@ -50,8 +50,8 @@ export function resolveStudentIdentity({ userId, academicSchema = {}, academicDa
       reason: 'Northstar has no authoritative student profile linked to this sign-in. Personal details, registration number, personal timetable and your section are not shown.',
     };
   }
-  const enrollments = (academicData.studentEnrollments || []).filter((row) => row && row.student_id === userId && row.is_active !== false);
-  const sections = (academicData.sections || []).filter((section) => enrollments.some((row) => row.section_id === section.id));
+  const enrollments = (academicData.studentEnrollments || []).filter((row) => row && row.student_id === userId && row.is_active === true);
+  const sections = (academicData.sections || []).filter((section) => enrollments.some((row) => row.section_id === section.id && row.term_id === section.term_id && section.is_active));
   return {
     ...EMPTY_IDENTITY,
     status: 'verified',

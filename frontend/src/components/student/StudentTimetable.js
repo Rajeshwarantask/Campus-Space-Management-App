@@ -18,7 +18,7 @@ export default function StudentTimetable({
   sections = [], sectionId = '', onSectionChange,
   entries = [], entriesStatus = 'idle', entriesError = '',
   rooms = [], now = new Date(), timeZone,
-  onYearChange, onTermChange, onRetry, onInspectRoom, onOpenSections,
+  onYearChange, onTermChange, onRetry, onInspectRoom,
 }) {
   const [viewMode, setViewMode] = useState('day');
   const years = useMemo(() => academicData.years || [], [academicData.years]);
@@ -78,12 +78,7 @@ export default function StudentTimetable({
       <div>
         <p className="eyebrow">MY TIMETABLE</p>
         <h2>Section timetable.</h2>
-        <p>Choose a section to view its published academic timetable. Timetables come from the shared academic data and are read-only.</p>
       </div>
-    </div>
-
-    <div className="student-notice" role="note">
-      <strong>Personal timetable unavailable.</strong> Northstar has no student-to-section link for this sign-in. Nothing here is inferred as your own section; the timetable below belongs only to the section you choose.
     </div>
 
     {entriesLoading && <div className="availability-empty" role="status"><strong>Loading this term’s timetable…</strong><p>Periods and classes are not shown until the selected term timetable loads.</p></div>}
@@ -93,7 +88,7 @@ export default function StudentTimetable({
       <div className="student-toolbar">
         <label>Academic year<select value={yearId} onChange={(event) => onYearChange(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
         <label>Term<select value={termId} onChange={(event) => onTermChange(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Section<select aria-label="Section" value={sectionId} onChange={(event) => onSectionChange(event.target.value)}><option value="">Choose a section</option>{sections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label>
+        {sections.length > 1 && <label>Section<select aria-label="Section" value={sectionId} onChange={(event) => onSectionChange(event.target.value)}><option value="">Choose a section</option>{sections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label>}
         <div className="student-view-toggle" role="group" aria-label="Timetable view">
           <button type="button" className={viewMode === 'day' ? 'active' : ''} aria-pressed={viewMode === 'day'} onClick={() => setViewMode('day')}>Day</button>
           <button type="button" className={viewMode === 'week' ? 'active' : ''} aria-pressed={viewMode === 'week'} onClick={() => setViewMode('week')}>Week</button>
@@ -103,14 +98,12 @@ export default function StudentTimetable({
       {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Choose an available term when one has been configured by an administrator.</p></div>}
 
       {term && sections.length === 0 && <div className="availability-empty" role="status">
-        <strong>No active sections are configured for {term.name}.</strong>
-        <p>Section timetables can only be shown for sections configured in the selected term.</p>
-        {onOpenSections && <button type="button" className="secondary-button" onClick={onOpenSections}>Open section information →</button>}
+        <strong>No active enrolment for {term.name}.</strong>
+        <p>Contact your department to check your section assignment.</p>
       </div>}
 
       {term && sections.length > 0 && !selected && <div className="availability-empty" role="status">
         <strong>Choose a section to view its timetable.</strong>
-        <p>Personal timetables cannot be shown because Northstar stores no student-to-section relationship. Select a section below; the choice is not saved as your section.</p>
         <div className="student-section-picker">
           {sections.map((section) => <button key={section.id} type="button" className="student-picker-button" onClick={() => onSectionChange(section.id)}>{section.code} · {section.name}</button>)}
         </div>

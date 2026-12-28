@@ -19,13 +19,8 @@ export default function StudentSections({
     <div className="student-section-head">
       <div>
         <p className="eyebrow">SECTION INFORMATION</p>
-        <h2>Explore sections.</h2>
-        <p>Section details are derived from the shared academic timetable for the selected term. The Student Workspace is read-only and grants no section management capability.</p>
+        <h2>My sections</h2>
       </div>
-    </div>
-
-    <div className="student-notice" role="note">
-      <strong>Your own section is not shown.</strong> Northstar stores no student-to-section relationship or registration-number mapping for this sign-in, so no section is assigned to your account here.
     </div>
 
     {entriesLoading && <div className="availability-empty" role="status"><strong>Loading section information…</strong><p>Sections and their scheduled periods are not shown until the selected term timetable loads.</p></div>}
@@ -40,12 +35,12 @@ export default function StudentSections({
       {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Sections can only be listed for a configured academic term.</p></div>}
 
       {term && catalog.length === 0 && <div className="availability-empty" role="status">
-        <strong>No active sections are configured for {term.name}.</strong>
-        <p>An administrator must configure sections before section information can be shown.</p>
+        <strong>No active enrolment for {term.name}.</strong>
+        <p>Contact your department to check your section assignment.</p>
       </div>}
 
       {term && catalog.length > 0 && <>
-        <div className="availability-notice" role="status">Read-only section information · {term.name} · {catalog.length} active section{catalog.length === 1 ? '' : 's'}. Registration numbers, student lists, attendance and grades are not stored in Northstar and are not shown here.</div>
+        <div className="availability-notice" role="status">Read-only section information · {term.name} · {catalog.length} active section{catalog.length === 1 ? '' : 's'}.</div>
         <div className="student-section-list">
           {catalog.map((item) => {
             const titleId = `student-section-title-${item.sectionId}`;

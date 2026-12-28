@@ -77,7 +77,7 @@ export default function StudentOverview({
         {!entriesLoading && entriesError && <div className="student-alert" role="alert">{entriesError}{onRetry && <button type="button" className="student-link" onClick={onRetry}>Retry</button>}</div>}
         {!entriesLoading && !entriesError && !term && <p className="student-muted">No academic term is configured.</p>}
         {!entriesLoading && !entriesError && term && !selectedSection && <>
-          <p className="student-muted">Personal timetable unavailable: Northstar has no student-to-section link for this account. Choose a section to inspect its timetable.</p>
+          <p className="student-muted">Personal timetable unavailable: Northstar has no student-to-section link for this account. Contact your department.</p>
           <button type="button" className="secondary-button" onClick={() => onOpenArea('sections')}>Browse section information →</button>
         </>}
         {!entriesLoading && !entriesError && term && selectedSection && !summary.todayInTerm && <p className="student-muted">Today is outside {term.name}; no class is evaluated for {sectionCode}.</p>}
@@ -123,7 +123,7 @@ export default function StudentOverview({
           {selectedInfo && <span className="student-state">{selectedInfo.complete ? 'Complete timetable scope' : 'Completeness not confirmed'}</span>}
         </div>
         {!selectedInfo ? <>
-          <p className="student-muted">Choose any active section for the selected term to view its subjects, scheduled periods and timetable evidence. The choice is not stored as your section.</p>
+          <p className="student-muted">Only enrolled sections are available.</p>
           <div className="student-card-actions">
             <button type="button" className="secondary-button" onClick={() => onOpenArea('sections')}>Open section information →</button>
             <button type="button" className="secondary-button" onClick={() => onOpenArea('timetable')}>Open section timetable →</button>

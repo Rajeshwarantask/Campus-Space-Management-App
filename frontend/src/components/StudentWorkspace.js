@@ -19,13 +19,18 @@ import './StudentWorkspace.css';
 export default function StudentWorkspace({
   session,
   rooms = [], availabilityRooms = [], bookings = [], closures = [],
-  academicData = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
+  academicData: source = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
   section: controlledSection, onSectionChange,
   onScheduleQuery, onReservationSearch, onOpenSectionTimetable, onRefresh,
 }) {
   const userId = session?.user?.id || '';
-  const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema, academicData }), [userId, academicSchema, academicData]);
+  const identity = useMemo(() => resolveStudentIdentity({ userId, academicSchema, academicData: source }), [userId, academicSchema, source]);
+  const academicData = useMemo(() => ({
+    ...source,
+    sections: (source.sections || []).filter(section => identity.sectionIds.includes(section.id)),
+    facultyProfiles: [],
+  }), [source, identity]);
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
   const activeBookings = useMemo(() => bookings.filter((booking) => booking.status !== 'cancelled'), [bookings]);
   const [now, setNow] = useState(() => new Date());
@@ -55,8 +60,8 @@ export default function StudentWorkspace({
   const enrolledSectionId = (identity.sectionIds || []).find((id) => termSections.some((section) => section.id === id)) || '';
 
   useEffect(() => {
-    if (!sectionChoice && enrolledSectionId) setSectionChoice(enrolledSectionId);
-  }, [sectionChoice, enrolledSectionId]);
+    if (!selectedSection && enrolledSectionId) setSectionChoice(enrolledSectionId);
+  }, [selectedSection, enrolledSectionId]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000);
@@ -81,13 +86,17 @@ export default function StudentWorkspace({
   }, [terms, changeTerm]);
 
   const {
-    entries,
+    entries: loadedEntries,
     status: entriesStatus,
     error: entriesError,
     retry: retryTimetable,
   } = useTermTimetable(termId, {
     errorMessage: 'The term timetable could not be loaded. Classes, free periods and sections remain unknown.',
   });
+
+  const entries = useMemo(() => loadedEntries.filter(entry =>
+    termSections.some(section => section.id === entry.section_id && section.term_id === entry.term_id)
+  ), [loadedEntries, termSections]);
 
   const catalog = useMemo(() => sectionCatalog({
     term,
