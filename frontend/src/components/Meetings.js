@@ -4,7 +4,7 @@ import { campusLocalToUtc } from '../domain/roomAvailability';
 import { fetchAllRows } from '../services/academicService';
 import './Meetings.css';
 
-const audience = { admin: 'HOD', hod: 'Faculty', faculty: 'Student' };
+const audience = { admin: 'HODs, faculty and students', hod: 'Department faculty and students', faculty: 'Students' };
 
 export function useMeetings(enabled) {
   const [rows, setRows] = useState(null);
@@ -113,7 +113,8 @@ export default function Meetings({ role, timeZone, calendar }) {
         <label>Ends<input type="datetime-local" required name="end" /></label>
       </div>
       <div className="meeting-actions">
-        <label>{role === 'faculty' ? 'Registration number' : audience[role] + ' ID'} or email
+        <label>{role === 'faculty' ? 'Registration number' : 'Staff ID, registration number'} or email
+          <small>{audience[role]}</small>
           <input value={key} disabled={busy} onChange={e => setKey(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} /></label>
         <button className="secondary-button" type="button" disabled={busy || !key.trim()} onClick={add}>Add</button>

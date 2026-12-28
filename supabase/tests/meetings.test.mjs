@@ -15,6 +15,8 @@ create table faculty_profiles(id uuid,institution_id uuid,department_id uuid,dis
 create table student_profiles(id uuid,display_name text,registration_number text);
 create table department_hod_assignments(hod_user_id uuid,department_id uuid,is_active boolean);
 create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
+create function public.student_in_department(student uuid,dept uuid) returns boolean language sql as $$
+ select student='${id(5)}' and dept='${id(21)}' $$;
 create function public.current_hod_department() returns uuid language sql as $$
  select department_id from public.department_hod_assignments where hod_user_id=auth.uid() and is_active $$;
 insert into institutions values ('${id(10)}'),('${id(11)}');
@@ -30,6 +32,7 @@ for (const [index,role] of ['admin','hod','hod','faculty','faculty','student','s
   if (role==='hod') await db.exec(`insert into department_hod_assignments values ('${uid}','${dept}',true)`);
 }
 await db.exec(readFileSync(new URL('../migrations/20270105000100_meetings.sql', import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../migrations/20270106000100_meeting_audience.sql', import.meta.url),'utf8'));
 const login = n => db.exec(`set role authenticated; set test.uid='${id(n)}'`);
 const lookup = async key => (await db.query('select * from find_meeting_participant($1)',[key])).rows;
 const schedule = async (...ids) => (await db.query(`select schedule_meeting('Review','Hall',now()+interval '1 hour',now()+interval '2 hours',array[${ids.map(n=>"'"+id(n)+"'")} ]::uuid[]) as id`)).rows[0].id;
@@ -37,13 +40,15 @@ const list = async () => (await db.query('select * from my_meetings()')).rows;
 await login(0);
 assert.equal((await lookup('hod IT 01'))[0].person,id(1));
 await schedule(1,2);
-await assert.rejects(schedule(3));
+assert.equal((await lookup('ST5'))[0].person,id(5));
+assert.equal((await lookup('FAC IT 04'))[0].person,id(4));
+for (const n of [0,6,7]) await assert.rejects(schedule(n));
 await assert.rejects(db.query('select * from campus_meetings'));
 await assert.rejects(db.query('select * from meeting_candidates()'));
 await login(1);
 assert.equal((await list())[0].guests,null);
 assert.equal((await lookup('P3@school.test'))[0].person,id(3));
-for (const n of [0,1,2,4,5]) await assert.rejects(schedule(3,n));
+for (const n of [0,1,2,4,6,7]) await assert.rejects(schedule(3,n));
 await assert.rejects(schedule(3,3));
 const meeting=await schedule(3);
 await login(4);
@@ -61,5 +66,15 @@ await login(1);
 await db.query('select cancel_meeting($1)',[meeting]);
 await login(3);
 assert.equal((await list()).length,1);
+await login(2);
+assert.deepEqual(await lookup('ST5'),[]);
+await assert.rejects(schedule(5));
+await login(1);
+assert.equal((await lookup('P5@school.test'))[0].person,id(5));
+await schedule(3,5);
+await login(0);
+await schedule(1,4,5);
+await login(5);
+assert.equal((await list()).length,3);
 await db.close();
 console.log('Meeting permissions passed');

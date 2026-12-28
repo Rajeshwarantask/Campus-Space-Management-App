@@ -24,7 +24,7 @@ test('HOD verifies a participant and schedules in campus time', async () => {
   enter('Title', 'Review');
   enter('Starts', '2099-04-01T09:00');
   enter('Ends', '2099-04-01T10:00');
-  enter('Faculty ID or email', 'FAC IT 01');
+  enter(/Staff ID, registration number or email/, 'FAC IT 01');
   fireEvent.click(screen.getByText('Add'));
   await screen.findByLabelText('Remove Sam');
   fireEvent.click(screen.getByText('Schedule meeting'));
