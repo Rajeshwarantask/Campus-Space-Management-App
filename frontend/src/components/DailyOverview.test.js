@@ -1,4 +1,4 @@
-import { dailyCounts, studentCounts, highlights } from './DailyOverview';
+import { dailyCounts, scheduleCounts, highlights } from './DailyOverview';
 
 const term = { id: 't', starts_on: '2026-01-01', ends_on: '2026-12-31' };
 const periods = [1, 2, 3].map(n => ({
@@ -19,7 +19,7 @@ const context = {
 };
 
 test('only own classes and bookings block faculty periods', () => {
-  expect(dailyCounts(context)).toEqual({ 'Teaching periods': 1, 'Free periods': 1, 'Room bookings': 1 });
+  expect(dailyCounts(context)).toEqual({ Handling: 1, 'Free periods': 1, Meetings: 0, 'Lab periods': 1 });
 });
 test('lab is one class period and incomplete schedules never imply free time', () => {
   const student = { ...context, student: true, identities: ['s'] };
@@ -41,9 +41,24 @@ test('preview ranks all open items and reads older dated records', () => {
 test('weekly totals respect campus days, term boundaries and theory classes', () => {
   const options = { ...context, student: true, identities: ['s'], date: '2026-03-04',
     entries: [entry, { ...entry, day_of_week: 2, room_id: 'classroom' }] };
-  expect(studentCounts(options, true)).toEqual({
+  expect(scheduleCounts(options, true)).toEqual({
     'Active periods': 2, 'Free periods': 13, 'Lab periods': 1, 'Theory periods': 1,
   });
-  expect(studentCounts({ ...options, term: { ...term, starts_on: '2026-03-03' } }, true)['Free periods']).toBe(11);
-  expect(studentCounts(options, false)['Active periods']).toBe(0);
+  expect(scheduleCounts({ ...options, term: { ...term, starts_on: '2026-03-03' } }, true)['Free periods']).toBe(11);
+  expect(scheduleCounts(options, false)['Active periods']).toBe(0);
+});
+
+test('faculty range counts personal meetings once and includes weekend teaching', () => {
+  const options = { ...context,
+    entries: [...context.entries, { ...entry, day_of_week: 6 }],
+    bookings: [
+      { ...booking, purpose: 'Staff Meeting' },
+      { ...booking, title: 'Meeting', user_id: 'other' },
+      { ...booking, title: 'Meeting', status: 'cancelled' },
+      { ...booking, title: 'Planning meeting', starts_at: '2026-03-07T23:00Z', ends_at: '2026-03-08T01:00Z' },
+    ],
+  };
+  expect(scheduleCounts(options, false)).toEqual({ Handling: 1, 'Free periods': 1, Meetings: 1, 'Lab periods': 1 });
+  expect(scheduleCounts(options, true)).toEqual({ Handling: 2, 'Free periods': 15, Meetings: 2, 'Lab periods': 2 });
+  expect(scheduleCounts({ ...options, bookingsReady: false }, true)).toMatchObject({ Meetings: '—', 'Free periods': '—' });
 });

@@ -6,15 +6,23 @@ import { personDayTimetable } from '../domain/teacherWorkspace';
 import useTermTimetable from '../hooks/useTermTimetable';
 import { readPersonalItem } from './PersonalTools';
 
+function ownBookings({ bookings, userId, timeZone }, start, end) {
+  return bookings.filter(b => b.user_id === userId && ['confirmed', 'checked_in'].includes(b.status)
+    && campusDate(new Date(b.starts_at), timeZone) <= end
+    && campusDate(new Date(Date.parse(b.ends_at) - 1), timeZone) >= start);
+}
+
+function meetingCount(bookings) {
+  return bookings.filter(b => /\bmeetings?\b/i.test([b.title, b.purpose].join(' '))).length;
+}
+
 export function dailyCounts({ academic, student, identities, term, entries, date, timeZone, rooms, bookings, userId, bookingsReady }) {
   const days = identities.map(identity => personDayTimetable({
     identity, kind: student ? 'section' : 'faculty', date, term, entries,
     periods: academic.periods, completeness: academic.completeness,
   }));
   if (!days[0]?.rows.length) return null;
-  const reserved = student ? [] : bookings.filter(b => b.user_id === userId &&
-    ['confirmed', 'checked_in'].includes(b.status) && campusDate(new Date(b.starts_at), timeZone) <= date &&
-    campusDate(new Date(Date.parse(b.ends_at) - 1), timeZone) >= date);
+  const reserved = student ? [] : ownBookings({ bookings, userId, timeZone }, date, date);
   let classes = 0, free = 0, labs = 0;
   let incomplete = false;
   days[0].rows.forEach(({ period }, index) => {
@@ -29,26 +37,35 @@ export function dailyCounts({ academic, student, identities, term, entries, date
     } else incomplete = true;
   });
   return {
-    [student ? 'Active periods' : 'Teaching periods']: classes,
+    [student ? 'Active periods' : 'Handling']: classes,
     'Free periods': incomplete || (!student && !bookingsReady) ? '—' : free,
-    ...(student ? { 'Lab periods': labs, 'Theory periods': classes - labs } : { 'Room bookings': bookingsReady ? reserved.length : '—' }),
+    ...(student ? { 'Lab periods': labs, 'Theory periods': classes - labs } : { Meetings: bookingsReady ? meetingCount(reserved) : '—', 'Lab periods': labs }),
   };
 }
 
-export function studentCounts(options, weekly) {
+export function scheduleCounts(options, weekly) {
   const { date, term, entries, identities, operatingDays = [1, 2, 3, 4, 5] } = options;
   const monday = shiftCampusDate(date, 1 - weekdayForDate(date));
   const dates = weekly ? Array.from({ length: 7 }, (_, i) => shiftCampusDate(monday, i)) : [date];
-  const totals = { 'Active periods': 0, 'Free periods': 0, 'Lab periods': 0, 'Theory periods': 0 };
+  const totals = options.student ? { 'Active periods': 0, 'Free periods': 0, 'Lab periods': 0, 'Theory periods': 0 }
+    : { Handling: 0, 'Free periods': 0, Meetings: 0, 'Lab periods': 0 };
+  if (!options.student) {
+    // Count each booking once, including meetings outside teaching days.
+    const start = dates[0] < term.starts_on ? term.starts_on : dates[0];
+    const last = dates[dates.length - 1];
+    const end = last > term.ends_on ? term.ends_on : last;
+    totals.Meetings = options.bookingsReady ? meetingCount(ownBookings(options, start, end)) : '—';
+  }
   for (const day of dates) {
     if (day < term.starts_on || day > term.ends_on) continue;
     const weekday = weekdayForDate(day);
     // Include scheduled classes even outside normal campus hours.
     if (!operatingDays.includes(weekday) && !entries.some(entry => entry.term_id === term.id &&
-      entry.is_active !== false && Number(entry.day_of_week) === weekday && identities.includes(entry.section_id))) continue;
+      entry.is_active !== false && Number(entry.day_of_week) === weekday && identities.includes(options.student ? entry.section_id : entry.faculty_id))) continue;
     const counts = dailyCounts({ ...options, date: day });
     if (!counts) return null;
     for (const key of Object.keys(totals)) {
+      if (key === 'Meetings') continue;
       totals[key] = totals[key] === '—' || counts[key] === '—' ? '—' : totals[key] + counts[key];
     }
   }
@@ -71,12 +88,12 @@ export default function DailyOverview(props) {
   const { entries, status, retry } = useTermTimetable(term?.id, { disabled: !identities.length || !term });
   if (!identities.length || !term) return null;
   const options = { ...props, term, entries, date, identities };
-  const counts = status === 'ready' && (student ? studentCounts(options, weekly) : dailyCounts(options));
-  return <section className={student ? 'student-counts' : 'availability-summary'} aria-label={weekly ? 'This week’s schedule' : "Today's schedule"}>
-    {student ? <div className="period-range" role="group" aria-label="Schedule range">
+  const counts = status === 'ready' && scheduleCounts(options, weekly);
+  return <section className="schedule-counts" aria-label={weekly ? 'This week’s schedule' : "Today's schedule"}>
+    <div className="period-range" role="group" aria-label="Schedule range">
       {['Daily', 'Weekly'].map((label, index) => <button key={label} type="button"
         aria-pressed={weekly === Boolean(index)} onClick={() => setWeekly(Boolean(index))}>{label}</button>)}
-    </div> : <p className="eyebrow">Today · {now.toLocaleDateString('en', { weekday: 'long', timeZone })}</p>}
+    </div>
     {counts ? <div className="metric-grid">{Object.entries(counts).map(([label, value]) =>
       <div className="metric-card" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
       : status === 'error' ? <button className="text-button" onClick={retry}>Retry schedule</button>
