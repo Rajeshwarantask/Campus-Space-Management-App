@@ -142,7 +142,7 @@ test('personal tools are grouped inside the sidebar navigation', () => {
   expect(screen.queryByText('Campus operations')).toBeNull();
   const nav = screen.getByRole('navigation', { name: 'Workspace' });
   const personal = within(nav).getByRole('group', { name: 'Personal' });
-  expect(within(personal).getAllByRole('button').map(button => button.textContent)).toEqual(['Notes', 'Reminders']);
+  expect(within(personal).getAllByRole('button').map(button => button.textContent)).toEqual(['Meetings', 'Notes', 'Reminders']);
   fireEvent.click(screen.getByRole('button', { name: 'Profile' }));
   expect(props.onNavigate).toHaveBeenCalledWith('profile');
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();

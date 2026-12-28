@@ -11,6 +11,7 @@ import { CircleAlert } from 'lucide-react';
 import { isPastInterval } from './domain/timetable';
 import { campusLocalToUtc } from './domain/roomAvailability';
 import { DEFAULT_CAMPUS_TIMEZONE, campusDate, getBookingWindowStatus, isValidDate, safeTimeZone, weekdayForDate } from './domain/bookingWindow';
+import Meetings, { useMeetings } from './components/Meetings';
 import DailyOverview, { PersonalPreview } from './components/DailyOverview';
 import AvailabilitySummary from './components/AvailabilitySummary';
 import CampusAvailability from './components/CampusAvailability';
@@ -87,6 +88,7 @@ function AccountWorkspace({ session, signOut: endSession }) {
   const timetableRequest = useRef(0);
   const [academicData, setAcademicData] = useState(emptyAcademicData);
   const [academicSchema, setAcademicSchema] = useState({ available: false, schemaMissing: true, error: '', timetableError: '', academicDataError: '', roomDataError: '' });
+  const calendar = useMeetings(academicSchema.resourceFeatures && ['meetings', 'overview', 'teacher', 'student', 'hod'].includes(page));
   const [policy, setPolicy] = useState({ timezone: DEFAULT_CAMPUS_TIMEZONE, operating_days: [1, 2, 3, 4, 5], normal_submission_open_time: '09:00:00', normal_submission_close_time: '14:00:00', normal_horizon_days: 30, eligible_roles: ['event_organizer', 'admin'] });
 
   useEffect(() => { if (toast) { const timer = setTimeout(() => setToast(''), 3200); return () => clearTimeout(timer); } }, [toast]);
@@ -331,7 +333,7 @@ function AccountWorkspace({ session, signOut: endSession }) {
   const currentSection = currentPage === 'teacher' ? currentTeacherSection
     : currentPage === 'student' ? currentStudentSection
       : currentPage === 'hod' ? currentHodSection : '';
-  const personalPages = ['note', 'reminder', 'profile'];
+  const personalPages = ['meetings', 'note', 'reminder', 'profile'];
   const personal = resourceFeatures && personalPages.includes(currentPage);
   const activeNav = personal ? currentPage : activeDestination(roleProfile, currentPage, currentSection);
   // Choosing an internal workspace tab while the role overview is the landing surface promotes
@@ -419,17 +421,22 @@ function AccountWorkspace({ session, signOut: endSession }) {
       onRetry={loadData}
       toast={toast}
     >
-      {personal && <PersonalTools onSignOut={signOut} key={currentPage} kind={currentPage} account={account}
+      {personal && currentPage === 'meetings' && <Meetings role={roleProfile.id} timeZone={safeTimeZone(policy.timezone)} calendar={calendar} />}
+      {personal && currentPage !== 'meetings' && <PersonalTools onSignOut={signOut} key={currentPage} kind={currentPage} account={account}
         academicData={academicData} academicSchema={academicSchema} />}
       {resourceFeatures && currentSection === 'overview' && currentPage === 'hod' && !academicSchema.roomDataError && <AvailabilitySummary
         key={session.user.id + roleProfile.id} discover={discoverRooms} timeZone={safeTimeZone(policy.timezone)}
         department={roleProfile.id === 'hod'}
         rooms={roleProfile.id === 'hod' ? availabilityRooms.filter(room => hodScope.members.roomIds?.includes(room.id)) : availabilityRooms} />}
       {currentSection === 'overview' && ['student', 'teacher'].includes(currentPage) &&
-        <DailyOverview academic={academicData} student={currentPage === 'student'} userId={session.user.id}
+        <DailyOverview meetings={calendar.rows} operatingDays={policy.operating_days} academic={academicData} student={currentPage === 'student'} userId={session.user.id}
           facultyId={facultyIdentity.status === 'verified' ? facultyIdentity.facultyId : null}
           rooms={availabilityRooms} bookings={bookings} bookingsReady={!bookingsLoading && !bookingsError}
           timeZone={safeTimeZone(policy.timezone)} />}
+      {resourceFeatures && (currentSection === 'overview' || currentPage === 'overview') &&
+        ['admin', 'hod'].includes(roleProfile.id) && <button className="secondary-button" onClick={() => openDestination('meetings')}>
+          Upcoming meetings · {calendar.rows ? calendar.rows.filter(m => Date.parse(m.ends_at) > Date.now()).length : '—'}
+        </button>}
       {resourceFeatures && (currentSection === 'overview' || currentPage === 'overview') &&
         <PersonalPreview key={session.user.id} userId={session.user.id} open={openDestination} />}
       <Suspense fallback={<section className="page-content" role="status" aria-live="polite">Loading workspace…</section>}>
