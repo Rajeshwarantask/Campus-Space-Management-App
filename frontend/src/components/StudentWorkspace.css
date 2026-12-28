@@ -97,3 +97,17 @@
   .student-view-toggle button{flex:1}
 }
 .student-section-code { align-self: flex-end; line-height: 40px; font-size: 13px; color: var(--ink-muted); }
+.student-fixed-filter {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+}
+.student-period-time { padding-block: 8px; flex-basis: 166px; }
+.student-period-body { padding-block: 8px; justify-content: center; }
+@media (max-width: 640px) {
+  .student-period-time { flex-basis: auto; }
+}

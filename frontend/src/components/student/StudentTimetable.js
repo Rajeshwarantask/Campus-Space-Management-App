@@ -9,25 +9,31 @@ import {
   sectionDayTimetable,
   sectionWeekTimetable,
 } from '../../domain/studentWorkspace';
-import { dateOnlyLabel, shortTime } from '../shared/format';
+import { dateOnlyLabel } from '../shared/format';
+
+function clockTime(value) {
+  const [hour, minute] = String(value || '').split(':');
+  if (!minute) return '';
+  const hours = Number(hour);
+  return `${hours % 12 || 12}:${minute} ${hours % 24 < 12 ? 'AM' : 'PM'}`;
+}
 
 export default function StudentTimetable({
-  academicData = {}, term, termId, date, onDateChange,
+  academicData = {}, term, termId, enrolledTerms = [], date, onDateChange,
   sections = [], sectionId = '',
   entries = [], entriesStatus = 'idle', entriesError = '',
   rooms = [], now = new Date(), timeZone,
   onYearChange, onTermChange, onRetry, onInspectRoom,
 }) {
   const [viewMode, setViewMode] = useState('day');
-  const years = useMemo(() => academicData.years || [], [academicData.years]);
-  const terms = useMemo(() => academicData.terms || [], [academicData.terms]);
+  const years = (academicData.years || []).filter(year => enrolledTerms.some(item => item.academic_year_id === year.id));
   const periodsAll = useMemo(() => academicData.periods || [], [academicData.periods]);
   const completeness = useMemo(() => academicData.completeness || [], [academicData.completeness]);
   const subjectsById = useMemo(() => new Map((academicData.subjects || []).map((subject) => [subject.id, subject])), [academicData.subjects]);
   const roomsById = useMemo(() => new Map(rooms.map((room) => [room.id, room])), [rooms]);
   const today = campusDate(now, timeZone);
   const yearId = term?.academic_year_id || years.find((year) => year.status === 'active')?.id || years[0]?.id || '';
-  const yearTerms = terms.filter((item) => item.academic_year_id === yearId);
+  const yearTerms = enrolledTerms.filter((item) => item.academic_year_id === yearId);
   const termPeriods = useMemo(() => activePeriodsFor(periodsAll, termId), [periodsAll, termId]);
   const entriesReady = entriesStatus === 'ready';
   const entriesLoading = Boolean(termId) && (entriesStatus === 'loading' || entriesStatus === 'idle');
@@ -58,7 +64,7 @@ export default function StudentTimetable({
   const subjectFor = (entry) => subjectsById.get(entry?.subject_id)?.name || entry?.subject || 'Subject not recorded';
   const roomFor = (entry) => roomsById.get(entry?.room_id) || null;
   const roomButton = (room) => room
-    ? <button type="button" className="student-link" onClick={() => onInspectRoom && onInspectRoom(room.id, { roomId: room.id, date, termId })}>{room.code} · {room.name}</button>
+    ? <button type="button" className="student-link" onClick={() => onInspectRoom && onInspectRoom(room.id, { roomId: room.id, date, termId })}>{room.code || room.name}</button>
     : <span>Room not recorded</span>;
 
   return <div className="student-timetable">
@@ -67,8 +73,18 @@ export default function StudentTimetable({
 
     {!entriesLoading && !entriesError && <>
       <div className="student-toolbar">
-        <label>Academic year<select value={yearId} onChange={(event) => onYearChange(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
-        <label>Term<select value={termId} onChange={(event) => onTermChange(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {years.length > 0 && <label>Academic year
+          {years.length === 1 ? <span className="student-fixed-filter">{years[0].name}</span>
+            : <select value={yearId} onChange={event => onYearChange(event.target.value)}>
+              {years.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}
+            </select>}
+        </label>}
+        {yearTerms.length > 0 && <label>Term
+          {yearTerms.length === 1 ? <span className="student-fixed-filter">{yearTerms[0].name}</span>
+            : <select value={termId} onChange={event => onTermChange(event.target.value)}>
+              {yearTerms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>}
+        </label>}
         {selected && <strong className="student-section-code">{selected.code}</strong>}
         {selected && term && termPeriods.length > 0 && viewMode === 'day' &&
           <label>Timetable date<input type="date" value={date} min={term.starts_on} max={term.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>}
@@ -97,7 +113,7 @@ export default function StudentTimetable({
               return <li className={`student-period-row ${row.status}${isCurrent ? ' current' : ''}`} key={row.period.id}>
                 <div className="student-period-time">
                   <strong>{row.period.display_name}</strong>
-                  <span>{shortTime(row.period.starts_at)}–{shortTime(row.period.ends_at)}</span>
+                  <span>{clockTime(row.period.starts_at)}–{clockTime(row.period.ends_at)}</span>
                 </div>
                 <div className="student-period-body">
                   {row.status === 'teaching' && entry && <>
@@ -105,8 +121,8 @@ export default function StudentTimetable({
                       <strong>{subjectFor(entry)}</strong>
                       <span className="student-state teaching">Scheduled class</span>
                       {isCurrent && <span className="student-state current">Current period</span>}
+                      <span className="student-slot-meta">{roomButton(room)}</span>
                     </div>
-                    <span className="student-slot-meta">{roomButton(room)}</span>
                   </>}
                   {row.status === 'free' && <>
                     <div className="student-slot-head"><strong>Free academic period</strong><span className="student-state free">No scheduled class</span></div>
@@ -130,7 +146,7 @@ export default function StudentTimetable({
               </div>)}
             </div>
             {termPeriods.map((period) => <div className="student-week-row" role="row" key={period.id}>
-              <div className="student-week-period" role="rowheader"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>
+              <div className="student-week-period" role="rowheader"><strong>{period.display_name}</strong><small>{clockTime(period.starts_at)}–{clockTime(period.ends_at)}</small></div>
               {week.days.map((dayColumn) => {
                 const cell = dayColumn.cells.find((item) => item.period.id === period.id);
                 const cellDateCandidate = weekDateFor(dayColumn.dayOfWeek);

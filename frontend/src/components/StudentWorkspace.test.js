@@ -109,12 +109,16 @@ test('unlinked students cannot choose a section', async () => {
 });
 
 test('only enrolled sections appear beside the timetable date', async () => {
-  renderWorkspace({ section: 'timetable', academicData: { ...academicData, studentProfile: { id: USER_ID }, studentEnrollments: [
+  renderWorkspace({ section: 'timetable', academicData: { ...academicData, terms: [term, { ...term, id: 't2', name: 'Unenrolled semester' }], studentProfile: { id: USER_ID }, studentEnrollments: [
     { student_id: USER_ID, section_id: 's1', term_id: 't1', is_active: true },
     { student_id: USER_ID, section_id: 's2', term_id: 't1', is_active: false },
   ] } });
   expect(await screen.findByLabelText('Timetable date')).toBeVisible();
   expect(screen.getByText('IT-A')).toBeVisible();
+  expect(screen.getByText('Semester 1')).toBeVisible();
+  expect(screen.queryByText('Unenrolled semester')).toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Term' })).toBeNull();
+  expect(await screen.findByText('11:30 AM–12:30 PM')).toBeVisible();
   expect(screen.queryByRole('button', { name: /Previous day|Next day|^Today$/ })).toBeNull();
   expect((await screen.findAllByText('Data Structures')).length).toBeGreaterThan(0);
   expect(screen.queryByLabelText('Section')).toBeNull();
