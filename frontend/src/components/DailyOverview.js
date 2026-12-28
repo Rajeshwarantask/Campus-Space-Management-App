@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { campusDate } from '../domain/bookingWindow';
+import { campusDate, shiftCampusDate, weekdayForDate } from '../domain/bookingWindow';
 import { campusLocalToUtc } from '../domain/roomAvailability';
 import { personDayTimetable } from '../domain/teacherWorkspace';
 import useTermTimetable from '../hooks/useTermTimetable';
@@ -29,14 +29,35 @@ export function dailyCounts({ academic, student, identities, term, entries, date
     } else incomplete = true;
   });
   return {
-    [student ? 'Class periods' : 'Teaching periods']: classes,
+    [student ? 'Active periods' : 'Teaching periods']: classes,
     'Free periods': incomplete || (!student && !bookingsReady) ? '—' : free,
-    ...(student ? { 'Lab periods': labs } : { 'Room bookings': bookingsReady ? reserved.length : '—' }),
+    ...(student ? { 'Lab periods': labs, 'Theory periods': classes - labs } : { 'Room bookings': bookingsReady ? reserved.length : '—' }),
   };
+}
+
+export function studentCounts(options, weekly) {
+  const { date, term, entries, identities, operatingDays = [1, 2, 3, 4, 5] } = options;
+  const monday = shiftCampusDate(date, 1 - weekdayForDate(date));
+  const dates = weekly ? Array.from({ length: 7 }, (_, i) => shiftCampusDate(monday, i)) : [date];
+  const totals = { 'Active periods': 0, 'Free periods': 0, 'Lab periods': 0, 'Theory periods': 0 };
+  for (const day of dates) {
+    if (day < term.starts_on || day > term.ends_on) continue;
+    const weekday = weekdayForDate(day);
+    // Include scheduled classes even outside normal campus hours.
+    if (!operatingDays.includes(weekday) && !entries.some(entry => entry.term_id === term.id &&
+      entry.is_active !== false && Number(entry.day_of_week) === weekday && identities.includes(entry.section_id))) continue;
+    const counts = dailyCounts({ ...options, date: day });
+    if (!counts) return null;
+    for (const key of Object.keys(totals)) {
+      totals[key] = totals[key] === '—' || counts[key] === '—' ? '—' : totals[key] + counts[key];
+    }
+  }
+  return totals;
 }
 
 export default function DailyOverview(props) {
   const { academic, student, userId, facultyId, timeZone } = props;
+  const [weekly, setWeekly] = useState(false);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
@@ -49,9 +70,13 @@ export default function DailyOverview(props) {
     : [facultyId].filter(Boolean);
   const { entries, status, retry } = useTermTimetable(term?.id, { disabled: !identities.length || !term });
   if (!identities.length || !term) return null;
-  const counts = status === 'ready' && dailyCounts({ ...props, term, entries, date, identities });
-  return <section className="availability-summary" aria-label="Today's schedule">
-    <p className="eyebrow">Today · {now.toLocaleDateString('en', { weekday: 'long', timeZone })}</p>
+  const options = { ...props, term, entries, date, identities };
+  const counts = status === 'ready' && (student ? studentCounts(options, weekly) : dailyCounts(options));
+  return <section className={student ? 'student-counts' : 'availability-summary'} aria-label={weekly ? 'This week’s schedule' : "Today's schedule"}>
+    {student ? <div className="period-range" role="group" aria-label="Schedule range">
+      {['Daily', 'Weekly'].map((label, index) => <button key={label} type="button"
+        aria-pressed={weekly === Boolean(index)} onClick={() => setWeekly(Boolean(index))}>{label}</button>)}
+    </div> : <p className="eyebrow">Today · {now.toLocaleDateString('en', { weekday: 'long', timeZone })}</p>}
     {counts ? <div className="metric-grid">{Object.entries(counts).map(([label, value]) =>
       <div className="metric-card" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
       : status === 'error' ? <button className="text-button" onClick={retry}>Retry schedule</button>
@@ -64,7 +89,7 @@ export function highlights(rows) {
   return rows.filter(row => row.kind === 'note' || (row.kind === 'reminder' && !row.done))
     .map(readPersonalItem).sort((a, b) => rank[a.priority] - rank[b.priority]
       || (Date.parse(a.due_at) || Infinity) - (Date.parse(b.due_at) || Infinity)
-      || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 3);
+      || Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
 export function PersonalPreview({ userId, open }) {
@@ -84,12 +109,23 @@ export function PersonalPreview({ userId, open }) {
     load();
     return () => { active = false; };
   }, [userId]);
-  return <section className="personal-card personal-preview">
-    <h2>Notes &amp; reminders</h2>
-    {items?.length ? items.map(item => <button key={item.id} onClick={() => open(item.kind)}>
-      <small className="priority-label" data-level={item.priority}>{item.priority}</small>
-      <span>{item.body}</span>
-      <small>{item.kind === 'note' ? 'Note' : 'Reminder'}{item.due_at && ' · ' + new Date(item.due_at).toLocaleDateString()}</small>
-    </button>) : <small>{items === false ? 'Preview unavailable' : items ? 'Nothing pending' : 'Loading…'}</small>}
-  </section>;
+  return <div className="overview-lists">
+    {['reminder', 'note'].map(kind => {
+      const title = kind === 'note' ? 'Notes' : 'Reminders';
+      const rows = items ? items.filter(item => item.kind === kind) : [];
+      return <section key={kind} className="personal-card personal-preview" aria-label={title}>
+        <h2>{title}</h2>
+        <div className="preview-scroll">
+          {rows.length ? rows.map(item => {
+            const stamp = item.due_at || item.starts_at || item.created_at;
+            return <button key={item.id} onClick={() => open(kind)}>
+              <span title={item.body}>{item.body}</span>
+              <small className="priority-label" data-level={item.priority}>{item.priority}</small>
+              {stamp && <small>{new Date(stamp).toLocaleDateString()}</small>}
+            </button>;
+          }) : <small>{items === false ? 'Preview unavailable' : items ? 'No ' + title.toLowerCase() : 'Loading…'}</small>}
+        </div>
+      </section>;
+    })}
+  </div>;
 }

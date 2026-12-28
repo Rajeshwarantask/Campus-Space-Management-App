@@ -1,4 +1,4 @@
-import { dailyCounts, highlights } from './DailyOverview';
+import { dailyCounts, studentCounts, highlights } from './DailyOverview';
 
 const term = { id: 't', starts_on: '2026-01-01', ends_on: '2026-12-31' };
 const periods = [1, 2, 3].map(n => ({
@@ -23,11 +23,11 @@ test('only own classes and bookings block faculty periods', () => {
 });
 test('lab is one class period and incomplete schedules never imply free time', () => {
   const student = { ...context, student: true, identities: ['s'] };
-  expect(dailyCounts(student)).toEqual({ 'Class periods': 1, 'Free periods': 2, 'Lab periods': 1 });
+  expect(dailyCounts(student)).toEqual({ 'Active periods': 1, 'Free periods': 2, 'Lab periods': 1, 'Theory periods': 0 });
   expect(dailyCounts({ ...student, academic: { periods } })['Free periods']).toBe('—');
   expect(dailyCounts({ ...student, identities: [] })).toBeNull();
 });
-test('preview ranks three open items and reads older dated records', () => {
+test('preview ranks all open items and reads older dated records', () => {
   expect(highlights([
     { kind: 'note', body: 'Plain' },
     { kind: 'reminder', done: true, body: 'Done' },
@@ -35,5 +35,15 @@ test('preview ranks three open items and reads older dated records', () => {
     { kind: 'reminder', body: 'northstar-dates-v1:2026-03-02T10:00:00.000Z:\nnorthstar-priority-v1:Important\nExam' },
     { kind: 'profile', body: 'Private' },
     { kind: 'note', body: 'Fourth' },
-  ]).map(item => item.body)).toEqual(['Exam', 'Review', 'Plain']);
+  ]).map(item => item.body)).toEqual(['Exam', 'Review', 'Plain', 'Fourth']);
+});
+
+test('weekly totals respect campus days, term boundaries and theory classes', () => {
+  const options = { ...context, student: true, identities: ['s'], date: '2026-03-04',
+    entries: [entry, { ...entry, day_of_week: 2, room_id: 'classroom' }] };
+  expect(studentCounts(options, true)).toEqual({
+    'Active periods': 2, 'Free periods': 13, 'Lab periods': 1, 'Theory periods': 1,
+  });
+  expect(studentCounts({ ...options, term: { ...term, starts_on: '2026-03-03' } }, true)['Free periods']).toBe(11);
+  expect(studentCounts(options, false)['Active periods']).toBe(0);
 });

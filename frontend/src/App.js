@@ -426,7 +426,7 @@ function AccountWorkspace({ session, signOut: endSession }) {
         department={roleProfile.id === 'hod'}
         rooms={roleProfile.id === 'hod' ? availabilityRooms.filter(room => hodScope.members.roomIds?.includes(room.id)) : availabilityRooms} />}
       {currentSection === 'overview' && ['student', 'teacher'].includes(currentPage) &&
-        <DailyOverview academic={academicData} student={currentPage === 'student'} userId={session.user.id}
+        <DailyOverview operatingDays={policy.operating_days} academic={academicData} student={currentPage === 'student'} userId={session.user.id}
           facultyId={facultyIdentity.status === 'verified' ? facultyIdentity.facultyId : null}
           rooms={availabilityRooms} bookings={bookings} bookingsReady={!bookingsLoading && !bookingsError}
           timeZone={safeTimeZone(policy.timezone)} />}
