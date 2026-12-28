@@ -40,7 +40,7 @@ export function AppShell({
   const meta = pageMeta(page);
   const activeId = activeNav || navItemForPage(page);
 
-  const studentTitle = page === 'student' && (activeId === 'timetable' ? 'Section timetable' : navigation.flatMap(group => group.items).find(item => item.id === activeId)?.label);
+  const workspaceTitle = ['student', 'teacher', 'hod'].includes(page) && (page === 'student' && activeId === 'timetable' ? 'Section timetable' : navigation.flatMap(group => group.items).find(item => item.id === activeId)?.label);
   const closeNav = useCallback(() => setNavOpen(false), []);
   const trapKeyDown = useFocusTrap(sidebarRef, { active: navOpen, onEscape: closeNav });
 
@@ -162,7 +162,7 @@ export function AppShell({
             aria-controls="app-navigation"
             onClick={() => setNavOpen((open) => !open)}
           />
-          <PageHeader eyebrow={studentTitle ? undefined : meta.group} title={studentTitle || tabs.find(tab => tab.id === activeTab)?.label || meta.title} />
+          <PageHeader eyebrow={workspaceTitle ? undefined : meta.group} title={workspaceTitle || tabs.find(tab => tab.id === activeTab)?.label || meta.title} />
 
           {tabs.length > 1 ? (
             <nav className="topbar-tabs" aria-label={`${meta.title} views`}>

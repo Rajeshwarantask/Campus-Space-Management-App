@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { HOD_WORKSPACE_LIMITS, departmentOverview } from '../../domain/hodWorkspace';
-import { clockLabel, dateOnlyLabel, shortTime } from '../shared/format';
+import { dateOnlyLabel, shortTime } from '../shared/format';
 
 const labelFor = (status) => String(status || 'not_configured').replaceAll('_', ' ');
 
@@ -12,19 +12,12 @@ function Unavailable({ reason }) {
 }
 
 export default function HodOverview({ weeklyReports,
-  scope, term, yearName, now, timeZone, today,
+  scope, term, now, timeZone,
   entries = [], entriesStatus = 'idle', entriesError = '',
   academicData = {}, rooms = [], bookings = [], closures = [],
   onOpenArea, onRetry,
 }) {
   const overview = useMemo(() => departmentOverview({ scope, term, entries, entriesStatus, academicData, rooms, bookings, closures, now, timeZone }), [scope, term, entries, entriesStatus, academicData, rooms, bookings, closures, now, timeZone]);
-  const current = overview.currentPeriod;
-  const periodText = current.status === 'in-period'
-    ? `${current.period.display_name} · ${shortTime(current.period.starts_at)}–${shortTime(current.period.ends_at)}`
-    : current.status === 'between'
-      ? (current.nextPeriod ? `Between periods · next: ${current.nextPeriod.display_name} at ${shortTime(current.nextPeriod.starts_at)}` : 'Between periods · no further period is configured today')
-      : 'No canonical periods configured';
-  const termLabel = term ? `${yearName ? `${yearName} · ` : ''}${term.name}` : 'No term configured';
   const entriesLoading = Boolean(term?.id) && (entriesStatus === 'loading' || entriesStatus === 'idle');
 
   return <div className="hod-overview">
@@ -38,19 +31,6 @@ export default function HodOverview({ weeklyReports,
 
     {entriesError && <div className="hod-alert" role="alert">{entriesError}{onRetry && <button type="button" className="hod-link" onClick={onRetry}>Retry</button>}</div>}
     {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading department timetable…</div>}
-
-    <section className="hod-card" aria-labelledby="hod-context-heading">
-      <p className="eyebrow">DEPARTMENT CONTEXT</p>
-      <h3 id="hod-context-heading">Who this workspace belongs to</h3>
-      <dl className="hod-facts">
-        <div><dt>Department</dt><dd>{scope.departmentName}</dd></div>
-        <div><dt>Head of Department</dt><dd>{scope.hodDisplayName}</dd></div>
-        <div><dt>Academic year and term</dt><dd>{termLabel}</dd></div>
-        <div><dt>Campus date and time</dt><dd>{dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {clockLabel(now, timeZone)} {timeZone}</dd></div>
-        <div><dt>Current academic period</dt><dd>{periodText}</dd></div>
-        <div><dt>Department scope source</dt><dd>Authoritative department assignment</dd></div>
-      </dl>
-    </section>
 
     <div className="hod-grid">
       <section className="hod-card" aria-labelledby="hod-faculty-heading">
@@ -109,7 +89,7 @@ export default function HodOverview({ weeklyReports,
             <div><strong>{overview.rooms.restricted}</strong><span>Operationally restricted</span></div>
             <div><strong>{overview.rooms.academicallyUnknown}</strong><span>Unknown availability</span></div>
           </div>
-          <p className="hod-note">Snapshot for {overview.rooms.interval ? `${dateOnlyLabel(overview.rooms.interval.date, { weekday: 'short', month: 'short', day: 'numeric' })} ${shortTime(overview.rooms.interval.start)}–${shortTime(overview.rooms.interval.end)} ${timeZone}` : 'the current campus minute'}. Schedules are not physical occupancy.</p>
+          <p className="hod-note">Snapshot for {overview.rooms.interval ? `${dateOnlyLabel(overview.rooms.interval.date, { weekday: 'short', month: 'short', day: 'numeric' })} ${shortTime(overview.rooms.interval.start)}–${shortTime(overview.rooms.interval.end)}` : 'the current campus minute'}. Schedules are not physical occupancy.</p>
         </> : <Unavailable reason={overview.rooms.reason} />}
       </section>
 

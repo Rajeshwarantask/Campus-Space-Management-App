@@ -75,7 +75,7 @@ function ProfileCard({ timeZone, saved, savedName, children, account, academicDa
   const year = academicData.years?.find(y => y.id === term?.academic_year_id);
   const facts = [
     ['Display name', savedName], ['Email', account.email], ['Role', roleLabel(account.role)],
-    ['Department', department?.name], ['Programme', programme?.name], ['Term', [student && year?.name, term?.name].filter(Boolean).join(' · ')],
+    ['Department', department?.name], ['Programme', programme?.name], ['Term', [year?.name, term?.name].filter(Boolean).join(' · ')],
     ['Registration number', student && identity.registrationNumber],
     ['Current academic period', student && term && sections.length > 0 &&
       <CurrentPeriod periods={academicData.periods} term={term} timeZone={timeZone} />],

@@ -160,7 +160,6 @@ export default function HodResources({
         <label>Operational status<select value={operationalStatus} onChange={(event) => setOperationalStatus(event.target.value)}><option value="all">All operational statuses</option><option value="available">Available</option><option value="operationally_unavailable">Restricted</option><option value="unknown">Unknown</option></select></label>
       </div>
 
-      <p className="hod-context-line">{dateOnlyLabel(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {start}–{end} {timeZone} · intervals overlap the selected window. Room availability is for the selected window, not a historical snapshot.</p>
       {!capacityValid && <div className="hod-alert" role="alert">Minimum capacity must be a non-negative whole number.</div>}
       {!interval && <div className="hod-alert" role="alert">End must follow start</div>}
       {timeMode === 'period' && !selectedPeriod && <div className="hod-alert" role="status">No period is selected, so the full campus day is evaluated.</div>}

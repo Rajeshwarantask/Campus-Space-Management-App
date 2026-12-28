@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { RESOURCE_CATEGORIES } from '../domain/resourceCategories';
 
-export default function AvailabilitySummary({ rooms, discover, timeZone, department }) {
+export default function AvailabilitySummary({ rooms, discover, department }) {
   const [snapshot, setSnapshot] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -12,7 +12,7 @@ export default function AvailabilitySummary({ rooms, discover, timeZone, departm
       try {
         const { data, error } = await discover(now.toISOString(), new Date(+now + 60000).toISOString());
         if (error || !Array.isArray(data)) throw Error();
-        if (active) setSnapshot({ now, states: new Map(data.map(row => [row.room_id, row.availability_status])) });
+        if (active) setSnapshot({ states: new Map(data.map(row => [row.room_id, row.availability_status])) });
       } catch {
         if (active) setSnapshot({ error: true });
       } finally {
@@ -25,7 +25,7 @@ export default function AvailabilitySummary({ rooms, discover, timeZone, departm
 
   if (!rooms.length) return null;
   return <section className="availability-summary" aria-label="Current space availability">
-    <p className="eyebrow">{department ? 'Department' : 'Campus'} availability · {snapshot?.now?.toLocaleTimeString(undefined, { timeZone, hour: '2-digit', minute: '2-digit' }) || timeZone}</p>
+    <p className="eyebrow">{department ? 'Department' : 'Campus'} availability</p>
     {!snapshot ? <p>Checking spaces…</p> : snapshot.error
       ? <p>Current availability unknown. <button className="text-button" onClick={() => setAttempt(attempt + 1)}>Retry</button></p>
       : <div className="metric-grid">{RESOURCE_CATEGORIES.map(category => {

@@ -3,7 +3,7 @@ import { campusDate } from '../../domain/bookingWindow';
 import { resolveSearchInterval } from '../../domain/resourceSearch';
 import { activePeriodsFor } from '../../domain/teacherWorkspace';
 import { departmentMonitorSnapshot } from '../../domain/hodWorkspace';
-import { dateOnlyLabel, instantLabel, shortTime } from '../shared/format';
+import { instantLabel, shortTime } from '../shared/format';
 
 const statusLabel = (status, noun = 'period') => {
   if (status === 'occupied') return `Scheduled ${noun}`;
@@ -145,7 +145,6 @@ export default function HodMonitor({
           <label>Reservation status<select value={reservationStatus} onChange={(event) => setReservationStatus(event.target.value)}><option value="all">All reservation statuses</option>{reservationStatuses.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select></label>
         </>}
       </div>
-      <p className="hod-context-line">{dateOnlyLabel(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {start}–{end} {timeZone} · intervals overlap the selected window. Room availability is current, not a historical snapshot. Counts are limited to department relationships and to records visible to your account.</p>
       {!interval && <div className="hod-alert" role="alert">End must follow start</div>}
       {timeMode === 'period' && !selectedPeriod && <div className="hod-alert" role="status">Full campus day</div>}
       {term && !dateInTerm && <div className="hod-alert" role="status">The selected date is outside {term.name}. Academic availability is unknown for this date.</div>}

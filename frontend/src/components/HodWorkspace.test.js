@@ -96,10 +96,8 @@ afterEach(() => { jest.useRealTimers(); });
 
 test('renders the HOD Workspace shell with department identity, clock and all eight areas', async () => {
   const { input } = renderWorkspace();
-  expect(await screen.findByRole('heading', { level: 2, name: 'Computer Science' })).toBeInTheDocument();
-  expect(screen.getByText(/Head of Department: Head of Department/)).toBeInTheDocument();
-  expect(screen.getAllByText(/2026–2027 · Semester 1/).length).toBeGreaterThan(0);
-  expect(screen.getByText('09:30')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Computer Science at a glance.' })).toBeInTheDocument();
+  expect(screen.queryByText('Campus date and time')).toBeNull();
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
     'Department Overview',
     'Live Department Monitor',

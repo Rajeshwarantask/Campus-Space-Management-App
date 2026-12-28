@@ -12,7 +12,7 @@ import useTermTimetable from '../hooks/useTermTimetable';
 import { campusDate } from '../domain/bookingWindow';
 import { defaultAcademicTerm } from '../domain/teacherWorkspace';
 import { DEPARTMENT_DEPENDENCIES, HOD_AREAS } from '../domain/hodWorkspace';
-import { clockLabel, dateOnlyLabel, DEFAULT_TIME_ZONE } from './shared/format';
+import { DEFAULT_TIME_ZONE } from './shared/format';
 import './HodWorkspace.css';
 
 const WORKSPACE_UNAVAILABLE = 'Department faculty, sections, rooms and reservations are unavailable until authoritative department relationships exist. Institution-wide data stays labelled as institution-wide.';
@@ -138,25 +138,13 @@ export default function HodWorkspace({
   };
 
   return <section className="page-content hod-workspace">
-    <div className="hod-masthead">
-      <div>
-        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
-        <h2>{departmentScope.departmentName}</h2>
-        <p>Head of Department: {departmentScope.hodDisplayName}{session?.user?.email ? ` · ${session.user.email}` : ''}</p>
-      </div>
-      <div className="hod-clock" aria-label={`Campus date and time: ${dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, ${clockLabel(now, timeZone)} ${timeZone}`}>
-        <span>{dateOnlyLabel(today, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-        <strong>{clockLabel(now, timeZone)}</strong>
-        <small>{timeZone} · campus time</small>
-      </div>
-    </div>
     <div className="hod-context" aria-label="Academic context">
       <label>Academic year<select value={yearId} onChange={(event) => changeYear(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       <label>Term<select value={termId} onChange={(event) => changeTerm(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <p>Your department only</p>
     </div>
     <div className="hod-tabs" role="tablist" aria-label="HOD workspace areas">
-      {HOD_AREAS.map(([key, label]) => <button
+      {HOD_AREAS.filter(([key]) => !controlled || key !== 'overview').map(([key, label]) => <button
         key={key}
         type="button"
         role="tab"
@@ -167,14 +155,12 @@ export default function HodWorkspace({
         onClick={() => changeArea(key)}
       >{label}</button>)}
     </div>
-    <div className="hod-panel" id={`hod-panel-${area}`} role="tabpanel" aria-labelledby={`hod-tab-${area}`}>
+    <div className="hod-panel" id={`hod-panel-${area}`} role={controlled && area === "overview" ? "region" : "tabpanel"} aria-label={HOD_AREAS.find(([key]) => key === area)?.[1]}>
       {area === 'overview' && <HodOverview weeklyReports={Boolean(loadWeek)}
         scope={departmentScope}
         term={term}
-        yearName={yearName}
         now={now}
         timeZone={timeZone}
-        today={today}
         entries={entries}
         entriesStatus={entriesStatus}
         entriesError={entriesError}

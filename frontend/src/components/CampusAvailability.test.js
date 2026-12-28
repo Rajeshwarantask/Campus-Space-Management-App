@@ -220,7 +220,6 @@ test('discovers faculty over a selected custom interval without treating an over
   fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'free' } });
   expect(screen.getByText('Dr. Free', { selector: 'strong' })).toBeInTheDocument();
   expect(screen.queryByText('Dr. Ada Lovelace', { selector: 'strong' })).not.toBeInTheDocument();
-  expect(screen.getByText(/Selected interval: 09:15–10:30/)).toBeInTheDocument();
 });
 
 test('passes an exact custom interval to booking and keeps reservations distinct from academic status', async () => {
