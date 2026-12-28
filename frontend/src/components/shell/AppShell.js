@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CalendarDays, NotebookPen, LogOut, Menu, Sparkle, X } from 'lucide-react';
+import { Users, Bell, CalendarDays, NotebookPen, LogOut, Menu, Sparkle, X } from 'lucide-react';
 import { Alert, Avatar, IconButton, PageHeader, ToastRegion } from '../ui';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { navItemForPage, pageMeta, roleLabel } from './navigation';
@@ -121,6 +121,7 @@ export function AppShell({
             <p className="shell-group-label">Personal</p>
             <ul className="shell-list">
               {account.id && [
+                ['meetings', 'Meetings', Users],
                 ['note', 'Notes', NotebookPen],
                 ['reminder', 'Reminders', Bell],
               ].map(([id, label, Icon]) => <li key={id}>

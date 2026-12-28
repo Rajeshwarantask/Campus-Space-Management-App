@@ -80,6 +80,7 @@ const LABEL_BY_ID = {
 };
 
 export const PAGE_META = {
+  meetings: { title: 'Meetings', group: 'Personal' },
   note: { title: 'Notes', group: 'Personal' },
   reminder: { title: 'Reminders', group: 'Personal' },
   profile: { title: 'Profile', group: 'Personal' },
@@ -113,6 +114,7 @@ const MANAGE_VIEWS = ['academic', 'rooms-admin', 'users', 'admin'];
 const OVERVIEW_VIEWS = ['overview', 'analytics'];
 
 const NAV_BY_PAGE = {
+  meetings: 'meetings',
   note: 'note',
   reminder: 'reminder',
   profile: 'profile',

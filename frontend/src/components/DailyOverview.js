@@ -12,17 +12,19 @@ function ownBookings({ bookings, userId, timeZone }, start, end) {
     && campusDate(new Date(Date.parse(b.ends_at) - 1), timeZone) >= start);
 }
 
-function meetingCount(bookings) {
-  return bookings.filter(b => /\bmeetings?\b/i.test([b.title, b.purpose].join(' '))).length;
+function meetingsInRange(meetings, start, end, timeZone) {
+  return (meetings || []).filter(m => campusDate(new Date(m.starts_at), timeZone) <= end &&
+    campusDate(new Date(Date.parse(m.ends_at) - 1), timeZone) >= start);
 }
 
-export function dailyCounts({ academic, student, identities, term, entries, date, timeZone, rooms, bookings, userId, bookingsReady }) {
+export function dailyCounts({ academic, student, identities, term, entries, date, timeZone, rooms, bookings, userId, bookingsReady, meetings }) {
   const days = identities.map(identity => personDayTimetable({
     identity, kind: student ? 'section' : 'faculty', date, term, entries,
     periods: academic.periods, completeness: academic.completeness,
   }));
   if (!days[0]?.rows.length) return null;
-  const reserved = student ? [] : ownBookings({ bookings, userId, timeZone }, date, date);
+  const scheduled = meetingsInRange(meetings, date, date, timeZone);
+  const reserved = student ? scheduled : scheduled.concat(ownBookings({ bookings, userId, timeZone }, date, date));
   let classes = 0, free = 0, labs = 0;
   let incomplete = false;
   days[0].rows.forEach(({ period }, index) => {
@@ -38,8 +40,8 @@ export function dailyCounts({ academic, student, identities, term, entries, date
   });
   return {
     [student ? 'Active periods' : 'Handling']: classes,
-    'Free periods': incomplete || (!student && !bookingsReady) ? '—' : free,
-    ...(student ? { 'Lab periods': labs, 'Theory periods': classes - labs } : { Meetings: bookingsReady ? meetingCount(reserved) : '—', 'Lab periods': labs }),
+    'Free periods': incomplete || !meetings || (!student && !bookingsReady) ? '—' : free,
+    ...(student ? { 'Lab periods': labs, 'Theory periods': classes - labs } : { Meetings: meetings ? scheduled.length : '—', 'Lab periods': labs }),
   };
 }
 
@@ -54,7 +56,7 @@ export function scheduleCounts(options, weekly) {
     const start = dates[0] < term.starts_on ? term.starts_on : dates[0];
     const last = dates[dates.length - 1];
     const end = last > term.ends_on ? term.ends_on : last;
-    totals.Meetings = options.bookingsReady ? meetingCount(ownBookings(options, start, end)) : '—';
+    totals.Meetings = options.meetings ? meetingsInRange(options.meetings, start, end, options.timeZone).length : '—';
   }
   for (const day of dates) {
     if (day < term.starts_on || day > term.ends_on) continue;

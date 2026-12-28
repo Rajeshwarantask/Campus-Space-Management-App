@@ -12,7 +12,7 @@ const academic = { periods, completeness: [
   { term_id: 't', scope_type: 'section', section_id: 's', status: 'complete' },
 ] };
 const context = {
-  term, academic, date: '2026-03-02', timeZone: 'UTC', userId: 'f', identities: ['f'],
+  term, academic, meetings: [], date: '2026-03-02', timeZone: 'UTC', userId: 'f', identities: ['f'],
   rooms: [{ id: 'lab', category: 'laboratory' }], bookingsReady: true,
   bookings: [booking, { ...booking, user_id: 'other' }, { ...booking, status: 'cancelled' }],
   entries: [entry, { ...entry, id: 'other', section_id: 'other', faculty_id: 'other', starts_at: '13:00:00', ends_at: '14:00:00' }],
@@ -55,10 +55,13 @@ test('faculty range counts personal meetings once and includes weekend teaching'
       { ...booking, purpose: 'Staff Meeting' },
       { ...booking, title: 'Meeting', user_id: 'other' },
       { ...booking, title: 'Meeting', status: 'cancelled' },
+    ],
+    meetings: [
+      booking,
       { ...booking, title: 'Planning meeting', starts_at: '2026-03-07T23:00Z', ends_at: '2026-03-08T01:00Z' },
     ],
   };
   expect(scheduleCounts(options, false)).toEqual({ Handling: 1, 'Free periods': 1, Meetings: 1, 'Lab periods': 1 });
   expect(scheduleCounts(options, true)).toEqual({ Handling: 2, 'Free periods': 15, Meetings: 2, 'Lab periods': 2 });
-  expect(scheduleCounts({ ...options, bookingsReady: false }, true)).toMatchObject({ Meetings: '—', 'Free periods': '—' });
+  expect(scheduleCounts({ ...options, meetings: false }, true)).toMatchObject({ Meetings: '—', 'Free periods': '—' });
 });
