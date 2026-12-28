@@ -1,22 +1,19 @@
 import React, { useMemo } from 'react';
-import { activePeriodsFor, currentPeriodState } from '../../domain/teacherWorkspace';
 import { sectionScheduleSummary } from '../../domain/studentWorkspace';
 import { dateOnlyLabel, roomName, shortTime } from '../shared/format';
 
 
 export default function StudentOverview({
-  identity, term, yearName, now, timeZone,
+  identity, term, now, timeZone,
   entries = [], entriesStatus = 'idle', entriesError = '',
   academicData = {}, rooms = [], selectedSection = null, selectedInfo = null,
-  onOpenArea, onOpenDay, onInspectRoom, onRetry, onRefresh,
+  onOpenDay, onRetry, onRefresh,
 }) {
   const periodsAll = useMemo(() => academicData.periods || [], [academicData.periods]);
   const subjects = useMemo(() => academicData.subjects || [], [academicData.subjects]);
   const roomsById = useMemo(() => new Map(rooms.map((room) => [room.id, room])), [rooms]);
   const subjectById = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
-  const termPeriods = useMemo(() => activePeriodsFor(periodsAll, term?.id), [periodsAll, term?.id]);
   const entriesLoading = Boolean(term?.id) && (entriesStatus === 'loading' || entriesStatus === 'idle');
-  const current = useMemo(() => currentPeriodState({ periods: termPeriods, now, timeZone }), [termPeriods, now, timeZone]);
   const sectionId = selectedSection?.id || '';
   const summary = useMemo(() => sectionScheduleSummary({
     sectionId,
@@ -29,35 +26,14 @@ export default function StudentOverview({
 
   const subjectName = (entry) => subjectById.get(entry?.subject_id)?.name || entry?.subject || 'Subject not recorded';
   const roomFor = (entry) => roomsById.get(entry?.room_id) || null;
-  const periodText = current.status === 'in-period'
-    ? `${current.period.display_name} · ${shortTime(current.period.starts_at)}–${shortTime(current.period.ends_at)}`
-    : current.status === 'between'
-      ? (current.nextPeriod ? `Between periods · next: ${current.nextPeriod.display_name} at ${shortTime(current.nextPeriod.starts_at)}` : 'Between periods · no further period is configured today')
-      : 'No canonical periods configured';
-
-  const recordHeading = identity.status === 'not_linked' ? 'Personal record not linked'
-    : identity.status === 'unavailable' ? 'Personal record unavailable'
-      : identity.status === 'unauthenticated' ? 'Sign in required'
-        : 'Student record';
   const todayClasses = selectedSection ? summary.todayClasses : [];
 
   return <div className="student-overview">
-    <div className="student-overview-grid">
-      <section className="student-card" aria-labelledby="student-record-heading">
-        <div className="student-card-heading">
-          <h3 id="student-record-heading">{identity.displayName || recordHeading}</h3>
-          <button type="button" className="student-link" onClick={() => onOpenArea('sections')}>Section information →</button>
-        </div>
-        {identity.status === 'unavailable' && <p role="alert">{identity.reason}</p>}
-        <dl className="student-facts">
-          <div><dt>Registration number</dt><dd>{identity.registrationNumber || 'Not available'}</dd></div>
-          <div><dt>Your section</dt><dd>{selectedSection?.code || selectedSection?.name || 'Not linked'}</dd></div>
-          <div><dt>Academic term</dt><dd>{term ? `${yearName ? `${yearName} · ` : ''}${term.name}` : 'No term configured'}</dd></div>
-          <div><dt>Current academic period</dt><dd>{periodText}</dd></div>
-        </dl>
-        {identity.status === 'unavailable' && onRefresh && <button type="button" className="secondary-button" onClick={onRefresh}>Refresh account data</button>}
-      </section>
-
+      {identity.status === 'unavailable' && <div role="alert">
+        <strong>Personal record unavailable</strong>
+        <p>{identity.reason}</p>
+        {onRefresh && <button className="secondary-button" onClick={onRefresh}>Refresh account data</button>}
+      </div>}
       <section className="student-card" aria-labelledby="student-today-heading">
         <div className="student-card-heading">
           <div>
@@ -83,9 +59,8 @@ export default function StudentOverview({
               <div className="student-class-meta">
                 <strong>{subjectName(item.entry)}</strong>
                 <span>{item.period ? `${item.period.display_name} · ` : ''}{roomName(room)}</span>
-                {(isCurrent || (item.entry.room_id && onInspectRoom)) && <span className="student-class-actions">
-                  {item.entry.room_id && onInspectRoom && <button type="button" className="student-link" onClick={() => onInspectRoom(item.entry.room_id, { date: item.date, termId: term?.id })}>Check room availability →</button>}
-                  {isCurrent && <span className="student-state current">Current period</span>}
+                {isCurrent && <span className="student-class-actions">
+                  <span className="student-state current">Current period</span>
                 </span>}
               </div>
             </li>;
@@ -103,6 +78,5 @@ export default function StudentOverview({
         )}
       </section>
 
-    </div>
   </div>;
 }

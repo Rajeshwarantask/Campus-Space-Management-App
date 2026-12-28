@@ -7,7 +7,6 @@ import {
 } from '../../domain/teacherWorkspace';
 import {
   sectionDayTimetable,
-  sectionScopeStatus,
   sectionWeekTimetable,
 } from '../../domain/studentWorkspace';
 import { dateOnlyLabel, shortTime } from '../shared/format';
@@ -33,8 +32,6 @@ export default function StudentTimetable({
   const entriesReady = entriesStatus === 'ready';
   const entriesLoading = Boolean(termId) && (entriesStatus === 'loading' || entriesStatus === 'idle');
   const selected = sections.find((section) => section.id === sectionId) || null;
-  const scopeStatus = selected ? sectionScopeStatus({ completeness, termId, sectionId }) : 'not_configured';
-  const scopeLabel = String(scopeStatus || 'not_configured').replaceAll('_', ' ');
   const day = useMemo(() => sectionDayTimetable({
     sectionId: selected ? sectionId : '',
     term,
@@ -57,8 +54,6 @@ export default function StudentTimetable({
   const dateInTerm = Boolean(term && date >= term.starts_on && date <= term.ends_on);
   const weekStart = shiftCampusDate(date, 1 - weekdayForDate(date));
   const weekDateFor = (dayOfWeek) => shiftCampusDate(weekStart, Number(dayOfWeek) - 1);
-  const canGoBack = !term || date > term.starts_on;
-  const canGoForward = !term || date < term.ends_on;
   const changeDate = (next) => { if (next) onDateChange(next); };
   const subjectFor = (entry) => subjectsById.get(entry?.subject_id)?.name || entry?.subject || 'Subject not recorded';
   const roomFor = (entry) => roomsById.get(entry?.room_id) || null;
@@ -67,12 +62,6 @@ export default function StudentTimetable({
     : <span>Room not recorded</span>;
 
   return <div className="student-timetable">
-    <div className="student-section-head">
-      <div>
-        <h2>Section timetable.</h2>
-      </div>
-    </div>
-
     {entriesLoading && <div className="availability-empty" role="status"><strong>Loading timetable…</strong></div>}
     {!entriesLoading && entriesError && <div className="student-alert" role="alert"><strong>{entriesError}</strong>{onRetry && <button type="button" className="student-link" onClick={onRetry}>Retry</button>}</div>}
 
@@ -80,6 +69,9 @@ export default function StudentTimetable({
       <div className="student-toolbar">
         <label>Academic year<select value={yearId} onChange={(event) => onYearChange(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
         <label>Term<select value={termId} onChange={(event) => onTermChange(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {selected && <strong className="student-section-code">{selected.code}</strong>}
+        {selected && term && termPeriods.length > 0 && viewMode === 'day' &&
+          <label>Timetable date<input type="date" value={date} min={term.starts_on} max={term.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>}
         {selected && <div className="student-view-toggle" role="group" aria-label="Timetable view">
           <button type="button" className={viewMode === 'day' ? 'active' : ''} aria-pressed={viewMode === 'day'} onClick={() => setViewMode('day')}>Day</button>
           <button type="button" className={viewMode === 'week' ? 'active' : ''} aria-pressed={viewMode === 'week'} onClick={() => setViewMode('week')}>Week</button>
@@ -93,23 +85,9 @@ export default function StudentTimetable({
       </div>}
 
       {term && selected && <>
-        <div className="student-legend" aria-label="Timetable legend">
-          <strong>{selected.code}</strong>
-          <span className="student-state">{scopeLabel}</span>
-          <span><i className="student-legend-swatch teaching" aria-hidden="true" /> Scheduled class</span>
-          <span><i className="student-legend-swatch free" aria-hidden="true" /> Free academic period</span>
-          <span><i className="student-legend-swatch unknown" aria-hidden="true" /> Unknown or incomplete</span>
-        </div>
-
         {!termPeriods.length && <div className="availability-empty" role="status"><strong>No periods configured.</strong></div>}
 
         {viewMode === 'day' && termPeriods.length > 0 && <>
-          <div className="student-toolbar student-date-nav">
-            <button type="button" className="secondary-button" disabled={!canGoBack} onClick={() => changeDate(shiftCampusDate(date, -1))}>Previous day</button>
-            <label>Timetable date<input type="date" value={date} min={term.starts_on} max={term.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>
-            <button type="button" className="secondary-button" disabled={!canGoForward} onClick={() => changeDate(shiftCampusDate(date, 1))}>Next day</button>
-            <button type="button" className="text-button" onClick={() => changeDate(today)}>Today</button>
-          </div>
           {!dateInTerm && <div className="availability-empty" role="status"><strong>Outside the academic term.</strong></div>}
           {dateInTerm && <ol className="student-period-list" aria-label="Daily section timetable">
             {day.rows.map((row) => {

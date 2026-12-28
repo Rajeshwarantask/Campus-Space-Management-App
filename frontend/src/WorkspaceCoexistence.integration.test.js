@@ -119,7 +119,7 @@ beforeEach(() => {
 
 test('students receive the Student primary navigation with no booking, planning or administration', async () => {
   render(<App />);
-  await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
+  await screen.findByRole('heading', { level: 1, name: 'Overview' });
   expect(primaryLabels()).toEqual(['Overview', 'Search', 'Timetable']);
   expect(primaryNav().queryByRole('button', { name: /^Book/ })).not.toBeInTheDocument();
   expect(primaryNav().queryByRole('button', { name: 'Plan' })).not.toBeInTheDocument();
@@ -129,7 +129,7 @@ test('students receive the Student primary navigation with no booking, planning 
     expect(screen.getByRole('button', { name })).toBeEnabled();
   }
 
-  expect((await screen.findAllByText('Personal record not linked')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText(/No active enrolment/i)).length).toBeGreaterThan(0);
   expect(screen.queryByRole('tablist', { name: 'Student workspace areas' })).toBeNull();
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
@@ -142,7 +142,7 @@ test('students receive the Student primary navigation with no booking, planning 
 
 test('students navigate to their timetable through the role primary navigation', async () => {
   render(<App />);
-  await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
+  await screen.findByRole('heading', { level: 1, name: 'Overview' });
   fireEvent.click(primaryNav().getByRole('button', { name: 'Timetable' }));
   expect(await screen.findByRole('heading', { name: /Section timetable/i })).toBeInTheDocument();
   expect(primaryNav().getByRole('button', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page');
@@ -242,7 +242,7 @@ test('academic data failures keep the Student Workspace reachable with unavailab
   });
   render(<App />);
   await screen.findByText(/Some campus information could not be loaded/i);
-  expect(await screen.findByRole('heading', { name: 'Personal record unavailable' })).toBeInTheDocument();
+  expect(await screen.findByText('Personal record unavailable')).toBeInTheDocument();
   expect(primaryLabels()).toEqual(['Overview', 'Search', 'Timetable']);
   expect(screen.queryByRole('button', { name: 'Department' })).not.toBeInTheDocument();
 });
@@ -357,7 +357,7 @@ test('same-account session refresh preserves classroom filters, account switches
 
 test('personal navigation opens full pages and returns to the previous workspace navigation', async () => {
   render(<App />);
-  await screen.findByRole('heading', { level: 1, name: 'Student Workspace' });
+  await screen.findByRole('heading', { level: 1, name: 'Overview' });
   for (const name of ['Profile', 'Notes', 'Reminders']) {
     fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByRole('heading', { level: 1, name })).toBeVisible();
@@ -366,5 +366,5 @@ test('personal navigation opens full pages and returns to the previous workspace
     expect(screen.queryByRole('button', { name: 'Campus overview' })).not.toBeInTheDocument();
   }
   fireEvent.click(primaryNav().getByRole('button', { name: 'Overview' }));
-  expect(await screen.findByRole('heading', { level: 1, name: 'Student Workspace' })).toBeVisible();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 });
