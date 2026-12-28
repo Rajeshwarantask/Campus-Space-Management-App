@@ -72,12 +72,12 @@ test('booking is only offered where the database authorization allows it', () =>
 test('primary destinations resolve into existing role-aware surfaces', () => {
   const student = resolveRoleProfile({ role: 'student', roleVerified: true });
   expect(destinationTarget(student, 'overview')).toEqual({ id: 'overview', page: 'student', section: 'overview' });
-  expect(destinationTarget(student, 'search')).toEqual({ id: 'search', page: 'student', section: 'find' });
+  expect(destinationTarget(student, 'search')).toEqual({ id: 'search', page: 'rooms' });
   expect(destinationTarget(student, 'timetable')).toEqual({ id: 'timetable', page: 'student', section: 'timetable' });
 
   const faculty = resolveRoleProfile({ role: 'faculty', roleVerified: true });
   expect(destinationTarget(faculty, 'overview')).toMatchObject({ page: 'teacher', section: 'overview' });
-  expect(destinationTarget(faculty, 'book')).toMatchObject({ page: 'teacher', section: 'book' });
+  expect(destinationTarget(faculty, 'book')).toMatchObject({ page: 'book' });
   expect(destinationTarget(faculty, 'plan')).toBeNull();
 
   const hod = resolveRoleProfile({ role: 'hod', roleVerified: true });

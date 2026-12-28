@@ -13,9 +13,8 @@ import {
   termForDate,
   weekdayForDate,
 } from '../domain/teacherWorkspace';
-import { loadOwnFacultyProfile } from '../services/academicService';
 import useTermTimetable from '../hooks/useTermTimetable';
-import { clockLabel, dateOnlyLabel, DEFAULT_TIME_ZONE } from './teacher/format';
+import { DEFAULT_TIME_ZONE } from './teacher/format';
 import './TeacherWorkspace.css';
 
 const AREAS = [
@@ -50,9 +49,10 @@ export default function TeacherWorkspace({
   const controlled = typeof controlledSection === 'string' && typeof onSectionChange === 'function';
   const area = controlled ? controlledSection : internalArea;
   const changeArea = useCallback((next) => {
-    if (controlled) onSectionChange(next);
+    if (controlled && next === 'reservations' && onNavigatePage) onNavigatePage('bookings');
+    else if (controlled) onSectionChange(next);
     else setInternalArea(next);
-  }, [controlled, onSectionChange]);
+  }, [controlled, onSectionChange, onNavigatePage]);
 
   const terms = useMemo(() => academicData.terms || [], [academicData.terms]);
   const years = academicData.years || [];
@@ -95,29 +95,7 @@ export default function TeacherWorkspace({
     errorMessage: 'Your term timetable could not be loaded. Classes, free periods and sections remain unknown.',
   });
 
-  const [profileState, setProfileState] = useState({ status: 'idle', record: null });
-  useEffect(() => {
-    if (resolvedIdentity.status !== 'verified' || resolvedIdentity.profileFields !== 'restricted' || !facultyId) {
-      setProfileState({ status: resolvedIdentity.profileFields === 'available' ? 'available' : 'idle', record: null });
-      return undefined;
-    }
-    let cancelled = false;
-    setProfileState({ status: 'loading', record: null });
-    loadOwnFacultyProfile(facultyId).then((result) => {
-      if (cancelled) return;
-      if (result?.error) setProfileState({ status: 'unavailable', record: null });
-      else if (result?.data) setProfileState({ status: 'available', record: result.data });
-      else setProfileState({ status: 'restricted', record: null });
-    }).catch(() => { if (!cancelled) setProfileState({ status: 'unavailable', record: null }); });
-    return () => { cancelled = true; };
-  }, [resolvedIdentity.status, resolvedIdentity.profileFields, facultyId]);
-  const profileFieldStatus = resolvedIdentity.profileFields === 'available' ? 'available'
-    : profileState.status === 'available' ? 'available'
-      : profileState.status === 'restricted' ? 'restricted'
-        : profileState.status === 'unavailable' ? 'unavailable' : 'loading';
-  const staffIdentifier = resolvedIdentity.staffIdentifier ?? profileState.record?.staff_identifier ?? null;
-  const recordDepartment = (academicData.departments || []).find((item) => item && item.id === profileState.record?.department_id);
-  const department = resolvedIdentity.department ?? recordDepartment?.name ?? null;
+
 
   const [findState, setFindState] = useState({ view: 'rooms', context: null, nonce: 0 });
   const openFind = useCallback((context, view = 'rooms') => {
@@ -128,10 +106,14 @@ export default function TeacherWorkspace({
     }
     const targetTermId = context?.termId || termForDate(terms, targetDate)?.id || termId;
     const nextContext = { ...(context || {}), date: targetDate, termId: targetTermId };
+    if (controlled && onNavigatePage) {
+      onNavigatePage('rooms', nextContext);
+      return;
+    }
     if (targetTermId && targetDate && onScheduleQuery) onScheduleQuery(targetTermId, weekdayForDate(targetDate));
     setFindState((current) => ({ view, context: nextContext, nonce: current.nonce + 1 }));
     changeArea('find');
-  }, [terms, term, today, termId, onScheduleQuery, changeArea]);
+  }, [terms, term, today, termId, onScheduleQuery, changeArea, controlled, onNavigatePage]);
   const inspectRoom = useCallback((roomId, context) => {
     openFind({ ...(context || {}), roomId, termId: context?.termId || termId }, 'rooms');
   }, [openFind, termId]);
@@ -181,31 +163,15 @@ export default function TeacherWorkspace({
   }
 
   const eligibility = bookingEligibility({ role, roleVerified });
-  const fieldSummary = profileFieldStatus === 'available'
-    ? [department || 'Department not recorded', staffIdentifier || 'Staff identifier not recorded'].join(' · ')
-    : profileFieldStatus === 'loading' ? 'Loading faculty profile fields…'
-      : profileFieldStatus === 'unavailable' ? 'Profile fields unavailable'
-        : 'Profile fields not available to your account';
+  const areas = controlled ? AREAS.filter(([key]) => key === 'sections') : AREAS;
   const selection = bookingHandoff?.selection;
   const handoffKey = bookingHandoff
     ? `${bookingHandoff.room?.id || 'room'}-${selection?.date || ''}-${(selection?.startPeriodNumber ?? selection?.start) || ''}-${(selection?.endPeriodNumber ?? selection?.end) || ''}`
     : 'no-handoff';
 
   return <section className="page-content teacher-workspace">
-    <div className="teacher-masthead">
-      <div>
-        <p className="eyebrow">{[yearName, term?.name].filter(Boolean).join(' · ')}</p>
-        <h2>{resolvedIdentity.displayName}</h2>
-        <p>{fieldSummary}</p>
-      </div>
-      <div className="teacher-clock" aria-label={`Campus date and time: ${dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, ${clockLabel(now, timeZone)} ${timeZone}`}>
-        <span>{dateOnlyLabel(today, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-        <strong>{clockLabel(now, timeZone)}</strong>
-        <small>{timeZone} · campus time</small>
-      </div>
-    </div>
     <div className="teacher-tabs" role="tablist" aria-label="Faculty workspace areas">
-      {AREAS.map(([key, label]) => <button
+      {areas.map(([key, label]) => <button
         key={key}
         type="button"
         role="tab"
@@ -220,12 +186,9 @@ export default function TeacherWorkspace({
         }}
       >{label}</button>)}
     </div>
-    <div className="teacher-panel" id={`teacher-panel-${area}`} role="tabpanel" aria-labelledby={`teacher-tab-${area}`}>
+    <div className="teacher-panel" id={`teacher-panel-${area}`} role={areas.some(([key]) => key === area) ? "tabpanel" : "region"} aria-label={AREAS.find(([key]) => key === area)?.[1]}>
       {area === 'overview' && <TeacherOverview
         identity={resolvedIdentity}
-        staffIdentifier={staffIdentifier}
-        department={department}
-        profileFieldStatus={profileFieldStatus}
         term={term}
         yearName={yearName}
         entries={entries}
@@ -299,13 +262,6 @@ export default function TeacherWorkspace({
         }}
       />}
       {area === 'book' && <div className="teacher-book">
-        <div className="teacher-section-head">
-          <div>
-            <h2>Reserve a classroom or laboratory.</h2>
-            <p>Booking eligibility required</p>
-          </div>
-        </div>
-        <p className="availability-notice">Room search remains available</p>
         {!eligibility.allowed
           ? <div className="teacher-gate teacher-gate-inline" role="alert">
             <h3>Reservation submission unavailable</h3>

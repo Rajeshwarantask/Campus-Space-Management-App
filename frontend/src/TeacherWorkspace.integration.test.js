@@ -84,7 +84,7 @@ beforeEach(() => {
 test('App gives verified faculty the Faculty navigation and opens the teaching workspace by default', async () => {
   render(<App />);
   const primary = await screen.findByRole('complementary', { name: 'Primary navigation' });
-  expect(await screen.findByRole('heading', { level: 1, name: 'Faculty Workspace' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Admin console/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Users & permissions/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Student Workspace/i })).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ test('App gives verified faculty the Faculty navigation and opens the teaching w
   expect(screen.getAllByText('Dr. John Peter').length).toBeGreaterThan(0);
   expect(screen.queryByRole('link', { name: /Admin console/i })).not.toBeInTheDocument();
   expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1');
-  fireEvent.click(screen.getByRole('tab', { name: 'My Timetable' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Timetable' }));
   expect(await screen.findByRole('heading', { name: 'Your teaching week.' })).toBeInTheDocument();
 });
 

@@ -106,13 +106,13 @@ const ROLE_TARGETS = Object.freeze({
   },
   faculty: {
     overview: { page: 'teacher', section: 'overview' },
-    book: { page: 'teacher', section: 'book' },
-    search: { page: 'teacher', section: 'find' },
+    book: { page: 'book' },
+    search: { page: 'rooms' },
     timetable: { page: 'teacher', section: 'timetable' },
   },
   student: {
     overview: { page: 'student', section: 'overview' },
-    search: { page: 'student', section: 'find' },
+    search: { page: 'rooms' },
     timetable: { page: 'student', section: 'timetable' },
   },
 });
@@ -209,6 +209,7 @@ export function activeDestination(profile, page, section = '') {
 export function canAccessPage(profile, page) {
   if (!profile || profile.restricted) return false;
   if (WORKSPACE_DESTINATIONS[page]) return profile.id === WORKSPACE_ROLE[page];
+  if (profile.id === 'student' && ['faculty', 'students'].includes(page)) return false;
   const destination = PAGE_DESTINATIONS[page];
   if (!destination) return false;
   return profile.destinations.includes(destination);

@@ -33,6 +33,19 @@ for (const [index,role] of ['admin','hod','hod','faculty','faculty','student','s
 }
 await db.exec(readFileSync(new URL('../migrations/20270105000100_meetings.sql', import.meta.url),'utf8'));
 await db.exec(readFileSync(new URL('../migrations/20270106000100_meeting_audience.sql', import.meta.url),'utf8'));
+await db.exec(`
+  create table departments(id uuid, institution_id uuid, name text, is_active boolean);
+  insert into departments values
+    ('${id(21)}','${id(10)}','IT',true),
+    ('${id(22)}','${id(10)}','CSE',true);
+  create table academic_terms(id uuid,status text);
+  create table academic_sections(id uuid,term_id uuid,code text,year_of_study smallint,is_active boolean);
+  create table section_enrollments(student_id uuid,section_id uuid,term_id uuid,is_active boolean);
+  insert into academic_terms values ('${id(30)}','active');
+  insert into academic_sections values ('${id(31)}','${id(30)}','IT-Y4-A',4,true);
+  insert into section_enrollments values ('${id(5)}','${id(31)}','${id(30)}',true);
+`);
+await db.exec(readFileSync(new URL('../migrations/20270107000100_meeting_lookup.sql', import.meta.url),'utf8'));
 const login = n => db.exec(`set role authenticated; set test.uid='${id(n)}'`);
 const lookup = async key => (await db.query('select * from find_meeting_participant($1)',[key])).rows;
 const schedule = async (...ids) => (await db.query(`select schedule_meeting('Review','Hall',now()+interval '1 hour',now()+interval '2 hours',array[${ids.map(n=>"'"+id(n)+"'")} ]::uuid[]) as id`)).rows[0].id;
@@ -76,5 +89,31 @@ await login(0);
 await schedule(1,4,5);
 await login(5);
 assert.equal((await list()).length,3);
+const search = async (key, year = null, section = null) =>
+  (await db.query('select * from search_meeting_participants($1,$2,$3)',[key,year,section])).rows;
+assert.deepEqual(await search('Student'),[]);
+await login(2);
+assert.deepEqual(await search('Student',4),[]);
+await login(1);
+assert.equal((await search('student',4,id(31)))[0].person,id(5));
+assert.equal((await search('ST5'))[0].person,id(5));
+assert.deepEqual(await search('Student',3,id(31)),[]);
+assert.deepEqual(await search('Faculty',4),[]);
+assert.equal((await db.query('select * from meeting_lookup_sections()')).rows[0].code,'IT-Y4-A');
+const described = await db.query(
+  "select schedule_meeting('Review','Hall',now()+interval '1 hour',now()+interval '2 hours',$1,'Agenda') as id", [[id(5)]]);
+const describedId = described.rows[0].id;
+assert.equal((await db.query('select description from list_meetings(false) where id=$1',[describedId])).rows[0].description,'Agenda');
+await db.query('select cancel_meeting($1)',[describedId]);
+await login(5);
+assert.equal((await db.query('select cancelled from list_meetings(true) where id=$1',[describedId])).rows[0].cancelled,true);
+await login(0);
+const byDepartment = (key, role, department) => db.query(
+  'select person from search_meeting_participants($1,null,null,$2,$3)', [key,role,department]);
+assert.deepEqual((await byDepartment('', 'hod', id(21))).rows, [{ person: id(1) }]);
+assert.deepEqual((await byDepartment('', 'hod', id(22))).rows, [{ person: id(2) }]);
+await login(1);
+assert.deepEqual((await byDepartment('Teacher', 'faculty', null)).rows, [{ person: id(3) }]);
+assert.equal((await db.query('select * from meeting_lookup_departments()')).rows.length,0);
 await db.close();
 console.log('Meeting permissions passed');

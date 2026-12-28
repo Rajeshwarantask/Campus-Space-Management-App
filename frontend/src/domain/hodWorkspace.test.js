@@ -5,6 +5,7 @@ import {
   departmentFacultyRoster,
   departmentMonitorSnapshot,
   departmentOverview,
+  departmentPeriodStats,
   departmentRelationshipReport,
   departmentReservationMonitoring,
   departmentRoomMetrics,
@@ -389,4 +390,17 @@ describe('live department monitor snapshot', () => {
     expect(snapshot.sections.rows).toEqual([]);
     expect(snapshot.rooms.items).toEqual([]);
   });
+});
+
+
+test('department period stats divide verified gaps by calendar days and exclude outside members', () => {
+  const args = {
+    scope: scoped({ facultyIds: ['f1'], roomIds: ['r1'] }), term, rooms, entries: [],
+    academicData: { ...academicData, periods: periods.slice(0, 1) },
+    date: '2026-03-02', dataReady: true, operatingDays: [1, 2, 3, 4, 5],
+  };
+  expect(departmentPeriodStats(args).rooms).toEqual({ active: 1, free: 1, average: 1 });
+  expect(departmentPeriodStats({ ...args, weekly: true }).staff).toEqual({ active: 1, free: 1, average: 5 / 7 });
+  expect(departmentPeriodStats({ ...args, academicData: { ...args.academicData, completeness: [] } }).staff)
+    .toEqual({ active: 1, free: null, average: null });
 });

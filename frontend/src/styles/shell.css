@@ -536,3 +536,13 @@ button.shell-account:hover, button.shell-account[aria-current=page] {
   background: var(--violet-mist);
   border-color: var(--line-violet);
 }
+
+.shell-admin-badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #e4eef8;
+  color: #2c4d70;
+  font-size: 11px;
+}
+@media (min-width: 1101px) { .sidebar-compact .shell-admin-badge { display: none; } }

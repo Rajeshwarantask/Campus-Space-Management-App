@@ -415,7 +415,7 @@ function EmptyRecords({ text }) {
   return <div className="academic-empty"><strong>{text}</strong></div>;
 }
 
-function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSchema = {}, initialContext = null }) {
+function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSchema = {}, initialContext = null, departmentId }) {
   const [termSelection, setTermSelection] = useState(initialContext?.termId || '');
   const [sectionSelection, setSectionSelection] = useState(initialContext?.sectionId || '');
   const [roomSelection, setRoomSelection] = useState(initialContext?.roomId || '');
@@ -424,16 +424,26 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
   const terms = academicData.terms || [];
   const sections = academicData.sections || [];
   const subjects = academicData.subjects || [];
-  const profiles = academicData.facultyProfiles || [];
+  const departmentScoped = departmentId !== undefined;
   const periods = academicData.periods || [];
   const completeness = academicData.completeness || [];
   const termId = termSelection || terms.find((term) => term.status === 'active')?.id || terms[0]?.id || '';
   const term = terms.find((item) => item.id === termId);
-  const termSections = sections.filter((section) => section.term_id === termId && section.is_active);
+  const termSections = sections.filter((section) => section.term_id === termId && section.is_active &&
+    (!departmentScoped || (departmentId && section.department_id === departmentId)));
   const sectionId = termSections.some((section) => section.id === sectionSelection) ? sectionSelection : '';
   const termPeriods = periods.filter((period) => period.term_id === termId && period.is_active).slice().sort((a, b) => a.period_number - b.period_number);
   const { entries: loadedEntries, status: timetableStatus, error: timetableError, retry: reloadTimetable } = useTermTimetable(termId || null, { disabled: !academicSchema.available });
-  const termEntries = loadedEntries.filter((entry) => entry.term_id === termId && entry.is_active !== false);
+  const sectionIds = new Set(termSections.map(section => section.id));
+  const termEntries = loadedEntries.filter(entry => entry.term_id === termId && entry.is_active !== false &&
+    (!departmentScoped || sectionIds.has(entry.section_id)));
+  const roster = academicData.facultyProfiles || [];
+  const profileById = new Map(roster.map(person => [person.id, person]));
+  const profiles = departmentScoped ? [...new Map(termEntries.filter(entry => entry.faculty_id).map(entry => [
+    entry.faculty_id, { id: entry.faculty_id, display_name: entry.faculty_name || profileById.get(entry.faculty_id)?.display_name || 'Faculty' },
+  ])).values()].sort((left, right) => left.display_name.localeCompare(right.display_name)) : roster;
+  const facultyId = profiles.some(person => person.id === facultySelection) ? facultySelection : '';
+
   const timetableLoading = timetableStatus === 'loading' || timetableStatus === 'idle';
   const scopeStatus = sectionId
     ? completeness.find((item) => item.term_id === termId && item.scope_type === 'section' && item.section_id === sectionId)?.status
@@ -443,10 +453,10 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
 
   return <section className="page-content academic-management term-timetable">
     {!academicSchema.available ? <div className="academic-schema-state" role="status"><div><strong>{academicSchema.schemaMissing ? 'Academic timetable migration required' : 'Academic timetable is unavailable'}</strong><p>{academicSchema.error || 'No academic-term schedule is available. Empty rows are not treated as free.'}</p></div></div> : <>
-      <div className="academic-heading-row academic-timetable-filters"><label className="compact-select">Academic term<select value={termId} onChange={(event) => { setTermSelection(event.target.value); setSectionSelection(''); }}><option value="">Choose term</option>{terms.map((item) => <option key={item.id} value={item.id}>{years.find((year) => year.id === item.academic_year_id)?.name || 'Academic year'} · {item.name}</option>)}</select></label><label className="compact-select">Section<select value={sectionId} onChange={(event) => setSectionSelection(event.target.value)}><option value="">All sections</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label><label className="compact-select">Room<select value={roomSelection} onChange={(event) => setRoomSelection(event.target.value)}><option value="">All rooms</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label><label className="compact-select">Faculty<select value={facultySelection} onChange={(event) => setFacultySelection(event.target.value)}><option value="">All faculty</option>{profiles.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label>
+      <div className="academic-heading-row academic-timetable-filters"><label className="compact-select">Academic term<select value={termId} onChange={(event) => { setTermSelection(event.target.value); setSectionSelection(''); }}><option value="">Choose term</option>{terms.map((item) => <option key={item.id} value={item.id}>{years.find((year) => year.id === item.academic_year_id)?.name || 'Academic year'} · {item.name}</option>)}</select></label><label className="compact-select">Section<select value={sectionId} onChange={(event) => setSectionSelection(event.target.value)}><option value="">All sections</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label><label className="compact-select">Room<select value={roomSelection} onChange={(event) => setRoomSelection(event.target.value)}><option value="">All rooms</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label><label className="compact-select">Faculty<select value={facultyId} onChange={(event) => setFacultySelection(event.target.value)}><option value="">All faculty</option>{profiles.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label>
         {term && <StatusBadge status={scopeStatus || 'not_configured'} />}
       </div>
-      {!term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <>
+      {departmentScoped && !departmentId ? <div className="academic-empty" role="status">Department assignment unavailable.</div> : !term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <>
         {(timetableLoading || timetableError || !isComplete) && <div className="availability-notice" role="status">
           {timetableLoading ? 'Loading timetable…' : timetableError
             ? <>{timetableError} <button className="text-button" type="button" onClick={reloadTimetable}>Retry</button></>
@@ -457,13 +467,13 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
           {weekdays.map(([day, label]) => <div className="academic-grid-head" key={day}>{label.slice(0, 3)}</div>)}
           {termPeriods.map((period) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{weekdays.map(([day]) => {
         const dayLoaded = !timetableLoading && !timetableError && !academicSchema.academicDataError;
-        const matches = dayLoaded ? termEntries.filter((item) => Number(item.day_of_week) === day && item.academic_period_id === period.id && (!sectionId || item.section_id === sectionId) && (!roomSelection || item.room_id === roomSelection) && (!facultySelection || item.faculty_id === facultySelection)) : [];
+        const matches = dayLoaded ? termEntries.filter((item) => Number(item.day_of_week) === day && item.academic_period_id === period.id && (!sectionId || item.section_id === sectionId) && (!roomSelection || item.room_id === roomSelection) && (!facultyId || item.faculty_id === facultyId)) : [];
         const entry = matches[0];
         const room = entry && rooms.find((item) => item.id === entry.room_id);
         const section = entry && sections.find((item) => item.id === entry.section_id);
         const subject = entry && subjects.find((item) => item.id === entry.subject_id);
         const faculty = entry && profiles.find((item) => item.id === entry.faculty_id);
-        return <div className={entry ? 'academic-grid-cell occupied' : 'academic-grid-cell'} key={`${period.id}-${day}`}>{entry ? <><strong>{subject?.name || entry.subject}</strong><small>{matches.length > 1 ? `${matches.length} sections · ${section?.code || 'Section'}` : `${section?.code || 'Section'}`} · {faculty?.display_name || 'Faculty'} · {room?.code || 'Room'}</small>{matches.length > 1 ? <small>{matches.slice(0, 3).map((item) => sections.find((value) => value.id === item.section_id)?.code).filter(Boolean).join(', ')}{matches.length > 3 ? ` +${matches.length - 3}` : ''}</small> : null}</> : <span>{!dayLoaded ? 'Not loaded' : isComplete ? 'Free' : 'Unknown'}</span>}</div>;
+        return <div className={entry ? 'academic-grid-cell occupied' : 'academic-grid-cell'} key={`${period.id}-${day}`}>{entry ? <><strong>{subject?.name || entry.subject}</strong><small>{matches.length > 1 ? `${matches.length} sections · ${section?.code || 'Section'}` : `${section?.code || 'Section'}`} · {entry.faculty_name || faculty?.display_name || 'Faculty'} · {room?.code || 'Room'}</small>{matches.length > 1 ? <small>{matches.slice(0, 3).map((item) => sections.find((value) => value.id === item.section_id)?.code).filter(Boolean).join(', ')}{matches.length > 3 ? ` +${matches.length - 3}` : ''}</small> : null}</> : <span>{!dayLoaded ? 'Not loaded' : isComplete ? (departmentScoped ? 'No department class' : 'Free') : 'Unknown'}</span>}</div>;
       })}</React.Fragment>)}</div></div></>}
     </>}
     <div className="utilization-card academic-bookings-card"><div className="card-heading"><div><p className="eyebrow">YOUR RESERVATIONS</p><h3>Personal booking schedule</h3></div></div>{visibleBookings.length ? visibleBookings.map((booking) => <div className="schedule-row" key={booking.id}><span className="schedule-time">{new Date(booking.starts_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span><span className="schedule-line" /><div><strong>{booking.title}</strong><p>{rooms.find((room) => room.id === booking.room_id)?.code || 'Room'} · {rooms.find((room) => room.id === booking.room_id)?.name || 'Details unavailable'}</p></div><span className={`status ${booking.status}`}>{booking.status.replace('_', ' ')}</span></div>) : <p className="muted">You have no active reservation records to show.</p>}</div>

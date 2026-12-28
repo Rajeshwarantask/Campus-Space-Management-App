@@ -66,7 +66,7 @@ export default function DepartmentWeek({ load, scope, rooms, today, timeZone, te
     {!data ? <p role="status">Loading department report…</p> : data.error
       ? <p role="alert">Department report unavailable. Check access and retry.</p>
       : eventsOnly ? <>
-        <p>Confirmed and checked-in bookings by department staff · {timeZone}</p>
+        <p>Confirmed and checked-in bookings by department staff</p>
         <label>Sort events<select value={order} onChange={event => setOrder(event.target.value)}>
           <option value="start">Scheduled time</option><option value="created">Recently created</option>
         </select></label>

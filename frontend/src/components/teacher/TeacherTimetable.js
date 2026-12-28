@@ -41,8 +41,6 @@ export default function TeacherTimetable({
   const dateInTerm = Boolean(term && date >= term.starts_on && date <= term.ends_on);
   const weekStart = shiftCampusDate(date, 1 - weekdayForDate(date));
   const weekDateFor = (dayOfWeek) => shiftCampusDate(weekStart, Number(dayOfWeek) - 1);
-  const canGoBack = !term || date > term.starts_on;
-  const canGoForward = !term || date < term.ends_on;
   const changeDate = (next) => { if (next) onDateChange(next); };
   const entryDetails = (entry) => ({
     subject: entry?.subject || 'Subject not recorded',
@@ -76,11 +74,7 @@ export default function TeacherTimetable({
         </div>
       </div>
       {viewMode === 'day' && <div className="teacher-toolbar teacher-date-nav">
-        <button type="button" className="secondary-button" disabled={!canGoBack} onClick={() => changeDate(shiftCampusDate(date, -1))}>Previous day</button>
         <label>Timetable date<input type="date" value={date} min={term?.starts_on} max={term?.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>
-        <button type="button" className="secondary-button" disabled={!canGoForward} onClick={() => changeDate(shiftCampusDate(date, 1))}>Next day</button>
-        <button type="button" className="text-button" onClick={() => changeDate(today)}>Today</button>
-        <span className="teacher-date-label">{dateOnlyLabel(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {timeZone}</span>
       </div>}
       {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Choose an available term when one has been configured by an administrator.</p></div>}
       {term && <>

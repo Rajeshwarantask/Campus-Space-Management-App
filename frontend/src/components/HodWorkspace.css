@@ -132,3 +132,9 @@
   .hod-context select{width:100%}
   .hod-context label{flex:1 1 100%}
 }
+
+.hod-period-stats.schedule-counts { margin: 0; }
+.hod-period-stats.schedule-counts .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .hod-period-stats.schedule-counts .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

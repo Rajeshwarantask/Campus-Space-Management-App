@@ -101,10 +101,8 @@ afterEach(() => { jest.useRealTimers(); });
 
 test('verified faculty see a personalized overview with today, next class, free periods and authorized personal data only', async () => {
   const { input } = renderWorkspace();
-  expect(screen.getAllByText('Dr. John Peter').length).toBeGreaterThan(0);
-  expect(screen.getByText('JPIT01')).toBeInTheDocument();
-  expect(screen.getByText('Information Technology')).toBeInTheDocument();
-  expect(screen.getAllByText(/Semester 1/).length).toBeGreaterThan(0);
+  expect(screen.queryByText('JPIT01')).toBeNull();
+  expect(screen.queryByText('Campus date and time')).toBeNull();
   expect(await screen.findByText(/Data Structures · Period 1/)).toBeInTheDocument();
   expect(screen.getAllByText(/09:00–10:00/).length).toBeGreaterThan(0);
   const todayCard = screen.getByRole('heading', { name: /Today.s assigned classes/ }).closest('section');
@@ -164,22 +162,10 @@ test('unavailable directory data prevents false verification and allows a retry'
   expect(input.onRefresh).toHaveBeenCalled();
 });
 
-test('restricted profile fields keep faculty verification and explain why staff details are unavailable', async () => {
-  const restricted = { ...identity, staffIdentifier: null, department: null, profileFields: 'restricted' };
-  renderWorkspace({ identity: restricted });
-  await screen.findByText(/Data Structures · Period 1/);
-  await waitFor(() => expect(screen.getAllByText('Not available to your account').length).toBeGreaterThanOrEqual(1));
-  expect(screen.getByText(/Staff details restricted/i)).toBeInTheDocument();
-  expect(screen.getByText('Profile fields not available to your account')).toBeInTheDocument();
-  expect(academicService.loadOwnFacultyProfile).toHaveBeenCalledWith(USER_ID);
-});
-
-test('shows staff identifier and department when the self-profile read is permitted', async () => {
-  const restricted = { ...identity, staffIdentifier: null, department: null, profileFields: 'restricted' };
-  academicService.loadOwnFacultyProfile.mockResolvedValue({ data: { id: USER_ID, display_name: 'Dr. John Peter', staff_identifier: 'JPIT01', department_id: 'dept-it' }, error: null, restricted: false });
-  renderWorkspace({ identity: restricted });
-  await waitFor(() => expect(screen.getByText('JPIT01')).toBeInTheDocument());
-  expect(screen.getAllByText('Information Technology').length).toBeGreaterThan(0);
+test('restricted profile fields do not block the teaching overview', async () => {
+  renderWorkspace({ identity: { ...identity, staffIdentifier: null, profileFields: 'restricted' } });
+  expect(await screen.findByText(/Data Structures · Period 1/)).toBeInTheDocument();
+  expect(screen.queryByText('Staff identifier')).toBeNull();
 });
 
 test('my timetable shows daily classes, free periods with complete scope, weekly view and date navigation', async () => {
@@ -264,9 +250,8 @@ test('find resources reuses shared search evidence and hands off the selected ro
   expect(input.onReservationSearch).toHaveBeenCalled();
   fireEvent.click(continueButtons[0]);
   expect(input.onReserve).not.toHaveBeenCalled();
-  expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Room type')).toBeInTheDocument();
   expect(screen.getByLabelText('Room type')).toHaveValue('laboratory');
-  expect(screen.getByText(/Booking eligibility required/i)).toBeInTheDocument();
   expect(screen.queryByText(/Room selected in search/i)).not.toBeInTheDocument();
   const reserveButton = await screen.findByRole('button', { name: 'Reserve this room' });
   expect(supabase.rpc.mock.calls.every(([name]) => name === 'search_room_availability')).toBe(true);
@@ -299,7 +284,7 @@ test('blocked accounts cannot access booking submission while faculty identity s
 
 test('eligible roles render the shared booking workspace inside the teacher experience', async () => {
   renderWorkspace({ section: 'book' });
-  expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Room type')).toBeInTheDocument();
   expect(await screen.findByLabelText('Room type')).toHaveValue('classroom');
   expect(await screen.findByRole('button', { name: 'Reserve this room' })).toBeInTheDocument();
 });
@@ -362,7 +347,7 @@ test('navigates between all six teacher workspace areas using the shared shell',
   const expected = ['Overview', 'My Timetable', 'Find Resources', 'Book Resources', 'My Reservations', 'My Sections'];
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(expected);
   fireEvent.click(screen.getByRole('tab', { name: 'Book Resources' }));
-  expect(screen.getByRole('heading', { name: 'Reserve a classroom or laboratory.' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Room type')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'My Reservations' }));
   expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'My Sections' }));

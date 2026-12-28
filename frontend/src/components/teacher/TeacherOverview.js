@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import {
   activePeriodsFor,
-  currentPeriodState,
   facultyDayTimetable,
   facultyScheduleSummary,
   isCompleteScope,
@@ -9,19 +8,11 @@ import {
   ownReservations,
   timetableScopeStatus,
 } from '../../domain/teacherWorkspace';
-import { clockLabel, dateOnlyLabel, instantLabel, roomName, shortTime } from './format';
+import { dateOnlyLabel, instantLabel, roomName, shortTime } from './format';
 import { roomCategoryLabel } from '../../domain/resourceCategories';
 
-const PROFILE_FIELD_MESSAGES = {
-  loading: 'Loading…',
-  restricted: 'Not available to your account',
-  unavailable: 'Not available',
-  idle: 'Not available to your account',
-};
-
 export default function TeacherOverview({
-  identity, staffIdentifier, department, profileFieldStatus,
-  term, yearName, entries = [], entriesStatus = 'idle', entriesError = '',
+  identity, term, entries = [], entriesStatus = 'idle', entriesError = '',
   academicData = {}, rooms = [], closures = [], closuresError = '',
   bookings = [], requests = [], userId, now, timeZone,
   bookingsLoading = false, bookingsError = '', requestsError = '', roomDataError = '',
@@ -39,7 +30,6 @@ export default function TeacherOverview({
 
   const day = useMemo(() => facultyDayTimetable({ facultyId, term, periods: periodsAll, entries, completeness, date: today, dataReady: entriesReady }), [facultyId, term, periodsAll, entries, completeness, today, entriesReady]);
   const summary = useMemo(() => facultyScheduleSummary({ facultyId, term, periods: periodsAll, entries, now, timeZone }), [facultyId, term, periodsAll, entries, now, timeZone]);
-  const current = useMemo(() => currentPeriodState({ periods: termPeriods, now, timeZone }), [termPeriods, now, timeZone]);
   const own = useMemo(() => ownReservations({ bookings, requests, userId, now }), [bookings, requests, userId, now]);
   const restrictions = useMemo(() => operationalRestrictions({ todayClasses: summary.todayClasses, ownBookings: own.ownBookings, rooms, closures, closuresReady: !closuresError, now }), [summary.todayClasses, own.ownBookings, rooms, closures, closuresError, now]);
 
@@ -49,16 +39,6 @@ export default function TeacherOverview({
     const resolved = ids.map((id) => roomsById.get(id)).filter(Boolean);
     return { rooms: resolved, unresolved: ids.length - resolved.length };
   }, [entries, facultyId, term, roomsById]);
-
-  const fieldValue = (value) => {
-    if (profileFieldStatus === 'available') return value || 'Not recorded';
-    return PROFILE_FIELD_MESSAGES[profileFieldStatus] || 'Not available to your account';
-  };
-  const periodText = current.status === 'in-period'
-    ? `${current.period.display_name} · ${shortTime(current.period.starts_at)}–${shortTime(current.period.ends_at)}`
-    : current.status === 'between'
-      ? (current.nextPeriod ? `Between periods · next: ${current.nextPeriod.display_name} at ${shortTime(current.nextPeriod.starts_at)}` : 'Between periods · no further period is configured today')
-      : 'No canonical periods configured';
 
   const scopeStatus = timetableScopeStatus(completeness, term?.id, 'institution');
   const complete = isCompleteScope(scopeStatus);
@@ -86,19 +66,6 @@ export default function TeacherOverview({
   </span>;
 
   return <div className="teacher-overview">
-    <section className="teacher-card teacher-identity-card" aria-labelledby="teacher-identity-heading">
-      <p className="eyebrow">FACULTY PROFILE</p>
-      <h3 id="teacher-identity-heading">{identity.displayName}</h3>
-      <dl className="teacher-facts">
-        <div><dt>Staff identifier</dt><dd>{fieldValue(staffIdentifier)}</dd></div>
-        <div><dt>Department</dt><dd>{fieldValue(department)}</dd></div>
-        <div><dt>Academic term</dt><dd>{term ? `${yearName ? `${yearName} · ` : ''}${term.name}` : 'No term configured'}</dd></div>
-        <div><dt>Campus date and time</dt><dd>{dateOnlyLabel(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {clockLabel(now, timeZone)} {timeZone}</dd></div>
-        <div><dt>Current academic period</dt><dd>{periodText}</dd></div>
-      </dl>
-      {profileFieldStatus !== 'available' && <p className="teacher-note">Staff details restricted</p>}
-    </section>
-
     <div className="teacher-overview-grid">
       <section className="teacher-card" aria-labelledby="teacher-next-heading">
         <p className="eyebrow">NEXT SCHEDULED CLASS</p>

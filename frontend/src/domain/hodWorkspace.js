@@ -1,5 +1,5 @@
-import { academicAvailability, personPeriodAvailability, resourceAvailability } from './availability';
-import { campusDate } from './bookingWindow';
+import { academicAvailability, createAvailabilityIndex, personPeriodAvailability, resourceAvailability } from './availability';
+import { campusDate, shiftCampusDate } from './bookingWindow';
 import { campusCurrentInterval, filterSearchRooms, resolveSearchInterval } from './resourceSearch';
 import { timeRangesOverlap } from './roomAvailability';
 import { intervalOverlaps, isActiveReservation } from './timetable';
@@ -358,6 +358,51 @@ export function departmentRoomMetrics({ scope, term, rooms = [], entries = [], c
     missingRoomIds: roomIds.filter((id) => !roomById.has(id)),
     interval: { date: current.date, dayOfWeek, start: interval.start, end: interval.end, dateInTerm },
   };
+}
+
+export function departmentPeriodStats({
+  scope, term, rooms = [], entries = [], academicData = {}, date, weekly, dataReady,
+  operatingDays = [1, 2, 3, 4, 5],
+}) {
+  const { facultyIds, roomIds } = scopeNotVerified(scope) ? {} : scope.members || {};
+  const inactiveFaculty = new Set((academicData.roleAssignments || [])
+    .filter(row => row.account_status === 'suspended').map(row => row.user_id));
+  const staff = facultyIds?.filter(id => !inactiveFaculty.has(id));
+  const roomById = new Map(rooms.map(room => [room.id, room]));
+  const activeRooms = roomIds?.every(id => roomById.has(id)) ? roomIds.filter(id => {
+    const room = roomById.get(id);
+    return room.is_active !== false && room.operational_status !== 'retired';
+  }) : null;
+  const periods = activePeriodsFor(academicData.periods || [], term?.id);
+  const completeness = academicData.completeness || [];
+  const days = weekly ? 7 : 1;
+  const start = weekly ? shiftCampusDate(date, 1 - weekdayForDate(date)) : date;
+  const dates = Array.from({ length: days }, (_, offset) => shiftCampusDate(start, offset))
+    .filter(day => term && day >= term.starts_on && day <= term.ends_on);
+  const resultFor = (kind, ids) => {
+    const result = { active: ids?.length ?? null, free: null, average: null };
+    if (!dataReady || !dates.length || !periods.length || !ids) return result;
+    const free = new Set();
+    let count = 0;
+    let unknown = false;
+    for (const day of dates) {
+      const weekday = weekdayForDate(day);
+      if (!operatingDays.includes(weekday)) continue;
+      const index = createAvailabilityIndex({ entries: entries.filter(entry =>
+        entry.term_id === term.id && Number(entry.day_of_week) === weekday) });
+      for (const identity of ids) {
+        for (const period of periods) {
+          const { status } = academicAvailability({ kind, identity, start: period.starts_at,
+            end: period.ends_at, completeness, termId: term.id, index });
+          if (status === 'free') { free.add(identity); count++; }
+          if (status === 'unknown') unknown = true;
+        }
+      }
+    }
+    if (!unknown) return { ...result, free: free.size, average: count / days };
+    return result;
+  };
+  return { days, rooms: resultFor('room', activeRooms), staff: resultFor('faculty', staff) };
 }
 
 export function departmentOverview({ scope, term, entries = [], entriesStatus = 'idle', academicData = {}, rooms = [], bookings = [], closures = [], now = new Date(), timeZone } = {}) {
