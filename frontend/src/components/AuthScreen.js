@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import env from '../config/env';
 import { ArrowRight, CheckCircle2, CircleAlert, Sparkle } from 'lucide-react';
@@ -8,6 +8,12 @@ const MODES = [
   { value: 'signin', label: 'Sign in' },
   { value: 'signup', label: 'Create account' },
 ];
+
+const CAMPUS_ID_ERRORS = {
+  invalid_department: 'Choose an active department.',
+  invalid_campus_id: 'Enter a valid campus ID.',
+  department_mismatch: 'Campus ID and department differ.',
+};
 
 function errorMessage(error) {
   switch (error.code) {
@@ -27,10 +33,31 @@ export function AuthScreen() {
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [departments, setDepartments] = useState(null);
+  const [department, setDepartment] = useState('');
+  const [campusId, setCampusId] = useState('');
+  const [departmentError, setDepartmentError] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const signup = mode === 'signup';
+
+  useEffect(() => {
+    if (!signup) return;
+    let active = true;
+    setDepartmentError('');
+    async function loadDepartments() {
+      try {
+        const { data, error } = await supabase.rpc('signup_departments');
+        if (error || !data?.length) throw new Error();
+        if (active) setDepartments(data);
+      } catch {
+        if (active) setDepartmentError('Departments unavailable. Try again.');
+      }
+    }
+    loadDepartments();
+    return () => { active = false; };
+  }, [signup]);
 
   function switchMode(next) {
     if (busy || mode === next) return;
@@ -48,10 +75,25 @@ export function AuthScreen() {
     setNotice('');
     const credentials = { email: email.trim(), password };
     try {
+      const claim = { department_id: department, campus_id: campusId.trim().toUpperCase() };
+      if (signup) {
+        const { data, error } = await supabase.rpc('validate_signup_campus_id', {
+          p_department_id: claim.department_id,
+          p_campus_id: claim.campus_id,
+        });
+        if (error) throw error;
+        if (data !== 'ok') {
+          setError(CAMPUS_ID_ERRORS[data] || 'Could not validate campus ID.');
+          return;
+        }
+      }
       const { data, error } = signup
         ? await supabase.auth.signUp({
             ...credentials,
-            options: { emailRedirectTo: env.authRedirectUrl || window.location.origin },
+            options: {
+              emailRedirectTo: env.authRedirectUrl || window.location.origin,
+              data: { campus_identity: claim },
+            },
           })
         : await supabase.auth.signInWithPassword(credentials);
       if (error) throw error;
@@ -140,7 +182,7 @@ export function AuthScreen() {
             <SegmentedControl label="Account action" options={MODES} value={mode} onChange={switchMode} />
             <div className="auth-heading">
               <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
-              <p>{signup ? 'Start exploring campus spaces with your email.' : 'Sign in with the email linked to your account.'}</p>
+              <p>{signup ? 'Enter your campus details.' : 'Sign in with the email linked to your account.'}</p>
             </div>
             <form className="auth-form" onSubmit={submit}>
               {notice && <Alert tone="sage" role="status" icon={<CheckCircle2 size={18} />}>{notice}</Alert>}
@@ -154,8 +196,22 @@ export function AuthScreen() {
                   autoComplete={signup ? 'new-password' : 'current-password'} disabled={busy}
                   value={password} onChange={event => setPassword(event.target.value)} placeholder="••••••••" />
               </Field>
+              {signup && <>
+                <Field id="auth-department" label="Department" error={departmentError}>
+                  <select className="input" required value={department} disabled={busy || !departments}
+                    onChange={event => setDepartment(event.target.value)}>
+                    <option value="">Choose a department</option>
+                    {departments?.map(item => <option value={item.id} key={item.id}>{item.code} · {item.name}</option>)}
+                  </select>
+                </Field>
+                <Field id="auth-campus-id" label="Campus ID">
+                  <input className="input" required maxLength={64} autoCapitalize="characters"
+                    spellCheck={false} disabled={busy} value={campusId} placeholder="Student / Faculty / HOD ID"
+                    onChange={event => setCampusId(event.target.value)} />
+                </Field>
+              </>}
               {error && <Alert tone="clay" role="alert" icon={<CircleAlert size={18} />}>{error}</Alert>}
-              <Button type="submit" size="lg" loading={busy} iconAfter={busy ? null : <ArrowRight size={16} aria-hidden="true" />}>
+              <Button type="submit" size="lg" disabled={signup && !departments} loading={busy} iconAfter={busy ? null : <ArrowRight size={16} aria-hidden="true" />}>
                 {busy ? 'Working…' : signup ? 'Create account' : 'Sign in'}
               </Button>
             </form>

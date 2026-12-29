@@ -6,11 +6,11 @@ const id = n => "'00000000-0000-4000-8000-" + String(n).padStart(12,'0') + "'";
 const value = async sql => Object.values((await db.query(sql)).rows[0])[0];
 await db.exec(`
 create role anon; create role authenticated;
-create schema auth; create table auth.users(id uuid);
+create schema auth; create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql as 'select null::uuid';
 create function is_admin() returns boolean language sql as 'select true';
 create function current_hod_department() returns uuid language sql as 'select null::uuid';
-create table departments(id uuid,code text,institution_id uuid,is_active boolean);
+create table departments(id uuid primary key,code text,institution_id uuid,is_active boolean);
 create table academic_sections(id uuid,department_id uuid,year_of_study int,term_id uuid,cohort_id uuid,programme_id uuid,is_active boolean);
 create table academic_terms(id uuid, status text,starts_on date);
 create table admission_cohorts(id uuid,label text,admission_academic_year_id uuid);
@@ -43,5 +43,41 @@ assert.equal(await staff(),'FAC IT 01');
 assert.equal(await value(`select registration_number from student_profiles where id=${id(7)}`),'ST25Y3IT0002');
 await db.exec(`insert into department_hod_assignments values (${id(8)},true)`);
 assert.equal(await value(`select staff_identifier from faculty_profiles where id=${id(8)}`),'HOD IT 02');
+await db.exec(`
+  create table institutions(id uuid, is_active boolean);
+  insert into institutions values (${id(10)}, true);
+  alter table departments add column name text;
+  update departments set name = 'Information Technology';
+  insert into departments values (${id(11)}, 'ECE', ${id(10)}, true, 'Electronics');
+  alter table auth.users add column email text;
+  alter table auth.users add column raw_user_meta_data jsonb;
+  update auth.users set email = 'teacher@example.edu' where id = ${id(8)};
+`);
+await db.exec(readFileSync(new URL('../migrations/20270111000100_signup_campus_identity.sql', import.meta.url), 'utf8'));
+assert.equal(await value(`select validate_signup_campus_id(${id(1)}, 'FACECE07')`), 'department_mismatch');
+assert.equal(await value(`select validate_signup_campus_id(${id(11)}, 'FACECE07')`), 'ok');
+assert.equal(await value(`select validate_signup_campus_id(${id(1)}, 'ST25Y3IT0002')`), 'ok');
+assert.equal(await value(`select validate_signup_campus_id(${id(1)}, 'NSIT-2025-IT-0001')`), 'ok');
+assert.equal(await value(`select validate_signup_campus_id(${id(1)}, 'HOD IT 02')`), 'ok');
+assert.equal(await value(`select validate_signup_campus_id(${id(1)}, 'admin')`), 'invalid_campus_id');
+await db.exec(`set role anon`);
+assert.equal(await value('select count(*) from signup_departments()'), 2);
+await assert.rejects(db.query('select * from northstar_private.signup_identity_requests'), /permission denied/);
+await db.exec('reset role');
+
+const signup = (user, email, campusId) => db.query(
+  `insert into auth.users values (${id(user)}, $1,
+    jsonb_build_object('role', 'hod', 'campus_identity',
+      jsonb_build_object('department_id', ${id(1)}::text, 'campus_id', $2::text)))`,
+  [email, campusId],
+);
+await assert.rejects(signup(12, 'new@example.edu', 'FAC ECE 07'), /department_mismatch/);
+await signup(12, 'new@example.edu', 'HOD IT 02');
+assert.equal(await value(`select directory_email_matches from northstar_private.signup_identity_requests where user_id = ${id(12)}`), false);
+assert.equal(await value(`select count(*) from user_roles where user_id = ${id(12)}`), 0);
+await db.exec(`update auth.users set raw_user_meta_data = '{}' where id = ${id(12)}`);
+assert.equal(await value(`select campus_id from northstar_private.signup_identity_requests where user_id = ${id(12)}`), 'HOD IT 02');
+await db.exec(`insert into auth.users (id, email) values (${id(13)}, 'provisioned@example.edu')`);
+assert.equal(await value(`select count(*) from northstar_private.signup_identity_requests where user_id = ${id(13)}`), 0);
 await db.close();
 console.log('Directory migration, provisioning, promotion and HOD rotation passed');
