@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import React, { useMemo } from 'react';
 import { campusDate } from '../../domain/bookingWindow';
 import { activePeriodsFor, currentPeriodState, weekdayForDate } from '../../domain/teacherWorkspace';
@@ -61,13 +62,13 @@ export default function HodSections({
           const headingId = `hod-section-heading-${row.sectionId}`;
           const day = row.today;
           const facultyList = row.faculty.length > 0 ? row.faculty.join(', ') : row.unresolvedFaculty ? 'Faculty directory details unavailable' : 'No faculty recorded';
-          const roomLabels = [...new Map(row.schedule.filter((slot) => slot.room).map((slot) => [slot.room.id, `${slot.room.code} · ${slot.room.name}`])).values()];
+          const roomLabels = [...new Map(row.schedule.filter((slot) => slot.room).map((slot) => [slot.room.id, recordLabel(slot.room)])).values()];
           const upcoming = day ? day.rows.filter((slot) => slot.status === 'teaching' && upcomingNumber !== null && Number(slot.period.period_number) >= upcomingNumber) : [];
           return <article className="hod-card hod-section-card" aria-labelledby={headingId} key={row.sectionId}>
             <div className="hod-card-heading">
               <div>
                 <p className="eyebrow">SECTION</p>
-                <h3 id={headingId}>{row.code} · {row.name}</h3>
+                <h3 id={headingId}>{recordLabel(row)}</h3>
                 <p className="hod-muted">{row.yearOfStudy ? `Year of study ${row.yearOfStudy}` : 'Year of study not recorded'} · {row.schedule.length} scheduled period{row.schedule.length === 1 ? '' : 's'} · {yearName ? `${yearName} · ` : ''}{term.name}</p>
               </div>
               <span className={row.complete ? 'hod-state teaching' : 'hod-state unknown'}>{row.complete ? 'Timetable complete' : `Completeness ${labelFor(row.scopeStatus)}`}</span>
@@ -82,7 +83,7 @@ export default function HodSections({
             <div className="hod-subsection">
               <h4>Assigned subjects</h4>
               {row.subjects.length > 0
-                ? <ul className="hod-tags">{row.subjects.map((subject) => <li key={subject.id}>{subject.code ? `${subject.code} · ` : ''}{subject.name}</li>)}</ul>
+                ? <ul className="hod-tags">{row.subjects.map((subject) => <li key={subject.id}>{recordLabel(subject)}</li>)}</ul>
                 : <p className="hod-muted">{row.dataReady ? `No subject is recorded for this section in ${term.name}.` : 'Subjects could not be resolved because the term timetable is unavailable.'}</p>}
             </div>
 

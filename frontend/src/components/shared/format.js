@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import { campusDate } from '../../domain/bookingWindow';
 import { dayLabel } from '../../domain/teacherWorkspace';
 
@@ -26,7 +27,7 @@ export function campusToday(now, timeZone) {
 }
 
 export function roomName(room) {
-  return room ? `${room.code} · ${room.name}` : 'Room details unavailable';
+  return room ? recordLabel(room) : 'Room details unavailable';
 }
 
 export { dayLabel };

@@ -1,3 +1,4 @@
+import AssignExistingAccount from './shared/AssignExistingAccount';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import CampusAvailability from './CampusAvailability';
 import BookingWorkspace from './BookingWorkspace';
@@ -40,6 +41,7 @@ export default function TeacherWorkspace({
   const userId = session?.user?.id || '';
   const resolvedIdentity = useMemo(() => identity || resolveFacultyIdentity({ userId, academicData, academicSchema }), [identity, userId, academicData, academicSchema]);
   const facultyId = resolvedIdentity.status === 'verified' ? resolvedIdentity.facultyId : null;
+  const facultyDepartmentId = (academicData.facultyProfiles || []).find(item => item.id === facultyId)?.department_id;
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
   const activeBookings = useMemo(() => bookings.filter((booking) => booking.status !== 'cancelled'), [bookings]);
   const [now, setNow] = useState(() => new Date());
@@ -178,6 +180,8 @@ export default function TeacherWorkspace({
       >{label}</button>)}
     </div>}
     <div className="teacher-panel" id={`teacher-panel-${area}`} role={areas.some(([key]) => key === area) ? "tabpanel" : "region"} aria-label={AREAS.find(([key]) => key === area)?.[1]}>
+      {area === 'overview' && roleVerified && role === 'faculty' && facultyDepartmentId && <AssignExistingAccount
+        roles={['student']} departmentId={facultyDepartmentId} academicData={academicData} onAssigned={onRefresh} />}
       {area === 'overview' && <TeacherOverview
         identity={resolvedIdentity}
         term={term}

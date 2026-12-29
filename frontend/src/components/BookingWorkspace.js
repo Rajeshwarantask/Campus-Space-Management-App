@@ -1,3 +1,4 @@
+import { recordLabel } from '../domain/recordLabels';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, SlidersHorizontal, Search } from 'lucide-react';
 import './BookingWorkspace.css';
@@ -245,7 +246,7 @@ function RoomResult({ room, onAction }) {
     room.capacity != null && room.capacity + ' seats'].filter(Boolean);
   return <article className="booking-result">
     <div className="booking-space">
-      <strong>{room.code} · {room.name}</strong>
+      <strong>{recordLabel(room)}</strong>
       <p>{info.concat(room.equipment || []).join(' · ')}</p>
     </div>
     <span className="booking-state" data-status="Free">Free</span>

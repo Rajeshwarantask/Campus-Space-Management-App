@@ -1,3 +1,4 @@
+import { recordLabel } from '../domain/recordLabels';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import env from '../config/env';
@@ -201,7 +202,7 @@ export function AuthScreen() {
                   <select className="input" required value={department} disabled={busy || !departments}
                     onChange={event => setDepartment(event.target.value)}>
                     <option value="">Choose a department</option>
-                    {departments?.map(item => <option value={item.id} key={item.id}>{item.code} · {item.name}</option>)}
+                    {departments?.map(item => <option value={item.id} key={item.id}>{recordLabel(item)}</option>)}
                   </select>
                 </Field>
                 <Field id="auth-campus-id" label="Campus ID">

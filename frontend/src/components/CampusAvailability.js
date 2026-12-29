@@ -1,3 +1,4 @@
+import { recordLabel, roomOptionLabel, facultyOptionLabel } from '../domain/recordLabels';
 import AvailabilityBadge from './AvailabilityBadge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './CampusAvailability.css';
@@ -168,8 +169,8 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
         setFacultyQuery(event.target.value);
         setFacultyId('');
       }} placeholder={facultyProfiles.some(person => person.staff_identifier) ? 'Name or staff ID' : 'Faculty name'} /></label>}
-      {facultyView && <label>Faculty member<select value={facultyId} onChange={(event) => setFacultyId(event.target.value)}><option value="">All faculty</option>{visibleFaculty.map((item) => <option key={item.id} value={item.id}>{item.display_name}{item.staff_identifier ? ` · ${item.staff_identifier}` : ''}</option>)}</select></label>}
-      {studentView && <label>Student section<select value={selectedSection?.id || ''} onChange={(event) => setSectionId(event.target.value)}><option value="">All sections</option>{termSections.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>}
+      {facultyView && <label>Faculty member<select value={facultyId} onChange={(event) => setFacultyId(event.target.value)}><option value="">All faculty</option>{visibleFaculty.map((item) => <option key={item.id} value={item.id}>{facultyOptionLabel(item, academicData.departments || [])}{item.staff_identifier ? ` · ${item.staff_identifier}` : ''}</option>)}</select></label>}
+      {studentView && <label>Student section<select value={selectedSection?.id || ''} onChange={(event) => setSectionId(event.target.value)}><option value="">All sections</option>{termSections.map((item) => <option key={item.id} value={item.id}>{recordLabel(item)}</option>)}</select></label>}
         <button type="button" className="secondary-button" aria-expanded={filtersOpen}
           aria-controls="search-options" onClick={() => setFiltersOpen(open => !open)}>
           Filters{[building, floor, roomId, minimumCapacity, equipment, category !== categoryForSearchView(view), statusFilter !== 'all', timeMode !== 'period'].some(Boolean) && ' •'}
@@ -183,7 +184,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
               <div className="search-fields">
                 <label>Building<select value={building} onChange={(event) => { setRoomId(''); setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
                 <label>Floor<select value={floor} onChange={(event) => { setRoomId(''); setFloor(event.target.value); }}><option value="">All floors</option>{floors.map((item) => <option key={String(item)} value={item}>{item}</option>)}</select></label>
-                <label>Room<select value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">All rooms</option>{categorizedRooms.filter((room) => (!building || room.building === building) && (!floor || String(room.floor) === String(floor))).map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label>
+                <label>Room<select value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">All rooms</option>{categorizedRooms.filter((room) => (!building || room.building === building) && (!floor || String(room.floor) === String(floor))).map((room) => <option key={room.id} value={room.id}>{roomOptionLabel(room)}</option>)}</select></label>
               </div>
             </fieldset>
             <fieldset>
@@ -229,7 +230,7 @@ export default function CampusAvailability({ initialContext, view, rooms = [], e
           return <article className="availability-room" key={room.id}>
             <div className="availability-room-main">
               <div>
-                <strong>{room.code} · {room.name}</strong>
+                <strong>{recordLabel(room)}</strong>
                 <p>{details.filter(Boolean).join(' · ')}</p>
                 {status === 'occupied' && assignmentInfo && <small>{assignmentInfo}</small>}
               </div>
@@ -275,5 +276,5 @@ function PersonResults({ clock, allPeriods, kind, people, periods, interval, ent
     return { person, summary, periods: matches.filter((item) => statusFilter === 'all' || item.status === statusFilter) };
   }).filter((item) => item.periods.length);
   if (!rows.length) return <Empty title="No matching schedules found." text={people.length ? 'Try another period or status. Unknown schedules are not counted as free.' : kind === 'faculty' ? 'The accessible faculty directory has no matching records; timetable assignments alone cannot enumerate all faculty.' : 'No active sections are recorded for this term.'} />;
-  return <><div className="availability-list">{rows.map(({ person, summary, periods: personPeriods }) => <article className="availability-room search-person" key={person.id}><div className="search-person-heading"><strong>{kind === 'faculty' ? person.display_name : `${person.code} · ${person.name}`}</strong>{onViewChange && <button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { termId, dayOfWeek, [kind === 'faculty' ? 'facultyId' : 'sectionId']: person.id })}>Open timetable</button>}</div>{summary}{personPeriods.map(({ period, assignments, status }) => <ScheduleRow key={period.id} period={period} status={status} detail={(assignments || []).map((entry) => `${entry.subject || 'Subject not recorded'} · ${kind === 'faculty' ? sections.find((item) => item.id === entry.section_id)?.code || 'Section not recorded' : faculty.find((item) => item.id === entry.faculty_id)?.display_name || 'Faculty not available'} · ${rooms.find((room) => room.id === entry.room_id)?.code || 'Room not recorded'}`).join(' / ')} emptyText="No assignment in the complete timetable scope" />)}</article>)}</div></>;
+  return <><div className="availability-list">{rows.map(({ person, summary, periods: personPeriods }) => <article className="availability-room search-person" key={person.id}><div className="search-person-heading"><strong>{kind === 'faculty' ? person.display_name : recordLabel(person)}</strong>{onViewChange && <button type="button" className="secondary-button" onClick={() => onViewChange('timetable', { termId, dayOfWeek, [kind === 'faculty' ? 'facultyId' : 'sectionId']: person.id })}>Open timetable</button>}</div>{summary}{personPeriods.map(({ period, assignments, status }) => <ScheduleRow key={period.id} period={period} status={status} detail={(assignments || []).map((entry) => `${entry.subject || 'Subject not recorded'} · ${kind === 'faculty' ? sections.find((item) => item.id === entry.section_id)?.code || 'Section not recorded' : faculty.find((item) => item.id === entry.faculty_id)?.display_name || 'Faculty not available'} · ${rooms.find((room) => room.id === entry.room_id)?.code || 'Room not recorded'}`).join(' / ')} emptyText="No assignment in the complete timetable scope" />)}</article>)}</div></>;
 }

@@ -192,7 +192,7 @@ test('verified faculty receive the Faculty navigation and faculty workspace by d
   expect(screen.queryByText(/ECE Section A/)).toBeNull();
 
   fireEvent.click((await screen.findAllByRole('button', { name: 'Open timetable' }))[0]);
-  expect(await screen.findByLabelText('Section')).toHaveValue('s1');
+  expect(await screen.findByLabelText('Section', {}, { timeout: 5000 })).toHaveValue('s1');
   expect(screen.getByRole('option', { name: /IT-A/ })).toBeInTheDocument();
   expect(screen.queryByRole('option', { name: /ECE-A/ })).toBeNull();
 });

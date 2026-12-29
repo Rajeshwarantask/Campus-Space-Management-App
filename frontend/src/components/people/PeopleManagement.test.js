@@ -3,7 +3,7 @@ jest.mock('../../lib/supabase', () => ({
 }));
 
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { supabase } from '../../lib/supabase';
 import PeopleManagement from './PeopleManagement';
 
@@ -147,4 +147,26 @@ test('Faculty excludes current heads from totals and search until their assignme
   view.rerender(<PeopleManagement academicData={academicData} academicSchema={{ available: true }} />);
   expect(screen.getByText('Prof. Anil Kumar')).toBeInTheDocument();
   expect(screen.getByText('1 of 2 faculty identities')).toBeInTheDocument();
+});
+
+
+test('assigns a confirmed existing sign-in with a matching department section', async () => {
+  supabase.rpc.mockResolvedValueOnce({ data: [{ id: 'new-account', email: 'new@example.edu' }] })
+    .mockResolvedValueOnce({ data: { role: 'student' } });
+  renderPeople();
+  fireEvent.click(screen.getByRole('button', { name: 'Assign existing account' }));
+  const dialog = within(screen.getByRole('dialog'));
+  fireEvent.change(dialog.getByLabelText('Email or account ID'), { target: { value: 'new@example.edu' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Find account' }));
+  expect(await dialog.findByText('new@example.edu')).toBeInTheDocument();
+  fireEvent.change(dialog.getByLabelText('Full name'), { target: { value: 'New Student' } });
+  fireEvent.change(dialog.getByLabelText('Department'), { target: { value: 'd-it' } });
+  expect(dialog.queryByRole('option', { name: /CSE-Y1-B/ })).not.toBeInTheDocument();
+  fireEvent.change(dialog.getByLabelText('Section'), { target: { value: 's-it' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Assign account' }));
+  expect(await screen.findByText('New Student assigned as student.')).toBeInTheDocument();
+  expect(supabase.rpc).toHaveBeenCalledWith('assign_existing_account', {
+    p_user_id: 'new-account', p_role: 'student', p_display_name: 'New Student',
+    p_department_id: 'd-it', p_section_id: 's-it',
+  });
 });

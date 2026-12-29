@@ -103,7 +103,7 @@ test('clears a programme and cohort that no longer belong to the chosen departme
   expect(screen.getByLabelText('Section programme')).toHaveValue('');
   expect(screen.getByLabelText('Section admission cohort')).toHaveValue('');
   const programmeOptions = Array.from(screen.getByLabelText('Section programme').options).map((option) => option.textContent);
-  expect(programmeOptions).toEqual(['Not linked', 'BBA · BBA']);
+  expect(programmeOptions).toEqual(['Not linked', 'BBA']);
 });
 
 test('Cancel clears only the selected academic form', () => {

@@ -10,9 +10,9 @@
   /* Canvas atmosphere (the outer surface behind the application frame) */
   --canvas: #f2ece2;
   --canvas-warm: #f7f0e3;
-  --canvas-lavender: #e6dcf6;
-  --canvas-powder: #d8e7f3;
-  --canvas-butter: #f8e7c6;
+  --canvas-lavender: var(--lavender-tint);
+  --canvas-powder: var(--powder-tint);
+  --canvas-butter: var(--sand-tint);
   --canvas-peach: #f6ded1;
 
   /* Application surfaces */
@@ -41,26 +41,26 @@
   /* Brand and interaction */
   --violet: #6b4bd6;
   --violet-deep: #4a2f9e;
-  --violet-soft: #efe8fd;
+  --violet-soft: var(--lavender-tint);
   --violet-mist: rgba(107, 75, 214, 0.08);
-  --primary: #2a2140;
-  --primary-hover: #3a2e57;
-  --primary-active: #1d1630;
-  --primary-tint: #ece5f8;
+  --primary: var(--violet-deep);
+  --primary-hover: #573ab3;
+  --primary-active: #3d2584;
+  --primary-tint: var(--lavender-tint);
   --focus-ring: #5b3fc4;
   --focus-halo: rgba(91, 63, 196, 0.22);
 
   /* Status tones. Each tint is paired with an ink colour that clears 4.5:1 on the tint. */
-  --sage-tint: #e0ead3;
+  --sage-tint: #e4edd7;
   --sage-ink: #2f5237;
   --sage-line: #c8dab9;
-  --lavender-tint: #ece3fb;
+  --lavender-tint: #ebe1fa;
   --lavender-ink: #4b3a78;
   --lavender-line: #d9cbf2;
-  --powder-tint: #dbe9f5;
+  --powder-tint: #dce9f5;
   --powder-ink: #284f6b;
   --powder-line: #bfd7e8;
-  --sand-tint: #f6ead0;
+  --sand-tint: #f7e9ca;
   --sand-ink: #6b4d1a;
   --sand-line: #e8d4ad;
   --clay-tint: #f9e2d6;
@@ -71,16 +71,16 @@
   --slate-line: #d9d1c6;
 
   /* Expressive washes used in editorial bands */
-  --wash-butter: #f8e7c6;
+  --wash-butter: var(--sand-tint);
   --wash-peach: #f6ded1;
-  --wash-powder: #d8e7f3;
-  --wash-lavender: #e6dcf6;
-  --wash-sage: #dfe9d2;
+  --wash-powder: #e5f0f9;
+  --wash-lavender: var(--lavender-tint);
+  --wash-sage: #e6f1d8;
 
   /* Legacy aliases kept so workspace stylesheets keep resolving. */
   --paper: var(--canvas);
   --muted: var(--ink-muted);
-  --deep: var(--primary);
+  --deep: var(--surface-plum);
   --green: var(--sage-tint);
   --blue: var(--powder-tint);
   --orange: var(--sand-tint);

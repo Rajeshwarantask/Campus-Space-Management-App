@@ -1,3 +1,4 @@
+import { recordLabel } from '../domain/recordLabels';
 import React, { useEffect, useState } from 'react';
 import { Button, Field, PageHead } from './ui';
 import { loadRoomsWithCategory } from '../services/academicService';
@@ -44,7 +45,7 @@ export default function RoomDirectory({ email, onSignOut, onRefresh }) {
       : !rooms ? <p role="status">Loading rooms…</p>
         : !matches.length ? <p role="status">{rooms.length ? 'No matching spaces.' : 'No spaces are visible to your account yet.'}</p>
           : matches.map(room => <article className="utilization-card" key={room.id}>
-            <strong>{room.code} · {room.name}</strong>
+            <strong>{recordLabel(room)}</strong>
             <p>{[roomCategoryLabel(room.category), room.building, room.floor != null && 'Floor ' + room.floor, room.capacity && room.capacity + ' seats'].filter(Boolean).join(' · ')}</p>
           </article>)}
   </main>;

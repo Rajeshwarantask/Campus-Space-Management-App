@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { campusDate } from '../../domain/bookingWindow';
 import { resolveSearchInterval } from '../../domain/resourceSearch';
@@ -169,7 +170,7 @@ export default function HodMonitor({
           {snapshot.sections.rows.length === 0 ? <p className="hod-muted">No active department section is configured for {term.name}.</p> : <ul className="hod-row-list">
             {snapshot.sections.rows.map((row) => <li className="hod-row" key={row.sectionId}>
               <div className="hod-row-head">
-                <strong>{row.code} · {row.name}</strong>
+                <strong>{recordLabel(row)}</strong>
                 <span className={`hod-state ${statusClass(row.status)}`}>{statusLabel(row.status)}</span>
               </div>
               <p className="hod-row-meta">{row.yearOfStudy ? `Year of study ${row.yearOfStudy}` : 'Year of study not recorded'} · Timetable completeness: {String(row.scopeStatus || 'not_configured').replaceAll('_', ' ')}</p>
@@ -177,7 +178,7 @@ export default function HodMonitor({
                 {row.assignments.map(({ entry, subject, faculty, room }) => <li key={entry.id}>
                   <span>{shortTime(entry.starts_at)}–{shortTime(entry.ends_at)}</span>
                   <strong>{subject}</strong>
-                  <span>{faculty?.display_name || 'Faculty not recorded'} · {room ? `${room.code} · ${room.name}` : 'Room not recorded'}</span>
+                  <span>{faculty?.display_name || 'Faculty not recorded'} · {room ? recordLabel(room) : 'Room not recorded'}</span>
                 </li>)}
               </ul>}
               <p className="hod-row-meta">Academic evidence: {row.reason}</p>
@@ -215,7 +216,7 @@ export default function HodMonitor({
                 {row.assignments.map(({ entry, subject, section, room }) => <li key={entry.id}>
                   <span>{shortTime(entry.starts_at)}–{shortTime(entry.ends_at)}</span>
                   <strong>{subject}</strong>
-                  <span>{section ? `${section.code} · ${section.name}` : 'Section not recorded'} · {room ? `${room.code} · ${room.name}` : 'Room not recorded'}</span>
+                  <span>{section ? recordLabel(section) : 'Section not recorded'} · {room ? recordLabel(room) : 'Room not recorded'}</span>
                 </li>)}
               </ul>}
               <p className="hod-row-meta">Academic evidence: {row.reason}</p>
@@ -259,7 +260,7 @@ export default function HodMonitor({
             : <ul className="hod-row-list">
               {snapshot.rooms.items.map(({ room, availability, visibleReservations }) => <li className="hod-row" key={room.id}>
                 <div className="hod-row-head">
-                  <strong>{room.code} · {room.name}</strong>
+                  <strong>{recordLabel(room)}</strong>
                   <span className={`hod-state ${overallClass(availability.status)}`}>{overallLabel(availability.status)}</span>
                 </div>
                 <p className="hod-row-meta">{room.building || 'Building not recorded'} · Floor {room.floor ?? '—'} · {room.category || 'Unclassified'} · {room.capacity ?? 'Unknown'} seats · {(room.equipment || []).join(' · ') || 'No equipment listed'}</p>

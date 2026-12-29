@@ -9,7 +9,7 @@ import { AcademicTimetableView } from './AcademicManagement';
 import * as academicService from '../services/academicService';
 
 const props = {
-  rooms: [{ id: 'r1', code: 'A101' }, { id: 'r2', code: 'B201' }],
+  rooms: [{ id: 'r1', code: 'A101', building: 'Main Block', floor: 1 }, { id: 'r2', code: 'B201', building: 'Annex', floor: 0 }],
   bookings: [],
   academicSchema: { available: true },
   academicData: {
@@ -21,7 +21,8 @@ const props = {
     ],
     sections: [{ id: 's1', term_id: 't1', code: 'IT-Y1-A', name: 'IT Year 1 Section A', is_active: true }],
     subjects: [{ id: 'sub1', name: 'Physics' }],
-    facultyProfiles: [{ id: 'f1', display_name: 'Dr. Rao' }],
+    departments: [{ id: 'it', code: 'IT', name: 'Information Technology' }],
+    facultyProfiles: [{ id: 'f1', display_name: 'Dr. Rao', department_id: 'it' }],
     completeness: [{ term_id: 't1', scope_type: 'institution', status: 'published' }],
   },
 };
@@ -39,6 +40,8 @@ test('loads the whole term and renders real assignments for every weekday', asyn
   render(<AcademicTimetableView {...props} />);
   await waitFor(() => expect(academicService.loadTermTimetableEntries).toHaveBeenCalledWith('t1'));
   expect(await screen.findByText('Physics')).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'IT-Y1-A', exact: true })).toHaveValue('s1');
+  expect(screen.queryByRole('option', { name: /IT Year 1 Section A/ })).not.toBeInTheDocument();
   expect(screen.getByText(/IT-Y1-A · Dr\. Rao · A101/)).toBeInTheDocument();
   expect(screen.queryByText('Not loaded')).not.toBeInTheDocument();
   expect(screen.getAllByText('Free').length).toBeGreaterThan(0);
@@ -47,6 +50,9 @@ test('loads the whole term and renders real assignments for every weekday', asyn
 test('keeps the room selected by search and displays a recurring semester schedule', async () => {
   const { container } = render(<AcademicTimetableView {...props} initialContext={{ roomId: 'r1', termId: 't1', dayOfWeek: 1 }} />);
   expect(screen.getByLabelText('Room')).toHaveValue('r1');
+  expect(screen.getByRole('option', { name: 'Main Block - F1 - A101' })).toHaveValue('r1');
+  expect(screen.getByRole('option', { name: 'Annex - F0 - B201' })).toHaveValue('r2');
+  expect(screen.getByRole('option', { name: 'Dr. Rao · IT' })).toHaveValue('f1');
   expect(screen.queryByRole('button', { name: /week/i })).not.toBeInTheDocument();
   expect(Array.from(container.querySelectorAll('.academic-grid-head'), el => el.textContent))
     .toEqual(['Period', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']);

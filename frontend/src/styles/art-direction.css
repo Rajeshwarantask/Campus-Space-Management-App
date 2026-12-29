@@ -112,22 +112,22 @@
 
 .stat-tile--lavender {
   border-color: transparent;
-  background: linear-gradient(140deg, #f1e9fd 0%, #e8ddf9 100%);
+  background: linear-gradient(140deg, var(--surface-raised) -45%, var(--lavender-tint) 100%);
 }
 
 .stat-tile--powder {
   border-color: transparent;
-  background: linear-gradient(140deg, #e6f0f9 0%, #d6e6f3 100%);
+  background: linear-gradient(140deg, var(--wash-powder), var(--powder-tint));
 }
 
 .stat-tile--sage {
   border-color: transparent;
-  background: linear-gradient(140deg, #e9f0dd 0%, #dbe7cd 100%);
+  background: linear-gradient(140deg, var(--wash-sage), var(--sage-tint));
 }
 
 .stat-tile--butter {
   border-color: transparent;
-  background: linear-gradient(140deg, #fbf0d7 0%, #f5e3bf 100%);
+  background: linear-gradient(140deg, var(--surface-raised) -45%, var(--sand-tint) 100%);
 }
 
 .stat-tile-top {
@@ -208,20 +208,19 @@
 }
 
 .primary-button {
-  background: var(--gradient-plum);
+  background: var(--primary);
   box-shadow: 0 10px 22px -14px rgba(42, 33, 64, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), filter var(--dur) var(--ease);
 }
 
 .primary-button:hover:not(:disabled) {
-  background: var(--gradient-plum);
-  filter: brightness(1.12);
+  background: var(--primary-hover);
   transform: translateY(-1px);
   box-shadow: 0 16px 28px -14px rgba(42, 33, 64, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .primary-button:active:not(:disabled) {
-  background: var(--gradient-plum);
+  background: var(--primary-active);
   transform: translateY(0);
 }
 
@@ -271,7 +270,7 @@
 
 .segmented-option[aria-pressed='true'],
 .booking-tabs button.active {
-  background: var(--surface-raised);
+  background: var(--lavender-tint);
   color: var(--primary);
   box-shadow: var(--shadow-xs), 0 6px 14px -10px rgba(42, 33, 64, 0.45);
 }
@@ -290,7 +289,8 @@ select {
 .input:focus-visible,
 .select:focus,
 .textarea:focus {
-  border-color: var(--violet);
+  border-color: var(--primary);
+  background-color: var(--surface-raised);
   box-shadow: var(--ring);
   outline: none;
 }
@@ -708,9 +708,9 @@ select {
 
 .availability-filters {
   padding: 18px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--powder-line);
   border-radius: var(--radius-xl);
-  background: var(--surface-inset);
+  background: var(--wash-powder);
 }
 
 .filter-disclosure > summary > span:last-child {
@@ -872,7 +872,7 @@ select {
 }
 
 .booking-tabs button.active {
-  background: var(--surface-raised);
+  background: var(--lavender-tint);
   color: var(--primary);
   box-shadow: var(--shadow-xs);
 }

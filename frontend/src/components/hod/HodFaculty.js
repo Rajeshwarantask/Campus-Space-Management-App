@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import React, { useMemo, useState } from 'react';
 import { campusDate } from '../../domain/bookingWindow';
 import { weekdayForDate } from '../../domain/teacherWorkspace';
@@ -103,7 +104,7 @@ export default function HodFaculty({
             <div className="hod-subsection">
               <h4>Assigned subjects</h4>
               {row.subjects.length > 0
-                ? <ul className="hod-tags">{row.subjects.map((subject) => <li key={`${subject.id || subject.name}`}>{subject.code ? `${subject.code} · ` : ''}{subject.name}</li>)}</ul>
+                ? <ul className="hod-tags">{row.subjects.map((subject) => <li key={`${subject.id || subject.name}`}>{recordLabel(subject)}</li>)}</ul>
                 : <p className="hod-muted">{row.dataReady ? `No subject is recorded for this faculty member in ${term?.name || 'the selected term'}.` : 'Assigned subjects could not be resolved because the term timetable is unavailable.'}</p>}
             </div>
 
@@ -111,7 +112,7 @@ export default function HodFaculty({
               <h4>Assigned sections</h4>
               {row.sections.length > 0
                 ? <ul className="hod-tags">{row.sections.map((section) => <li key={`${section.id || section.name}`}>
-                  <button type="button" className="hod-tag-button" onClick={() => onOpenTimetable && onOpenTimetable({ termId, sectionId: section.id, dayOfWeek: weekdayForDate(today) })}>{section.code ? `${section.code} · ` : ''}{section.name}</button>
+                  <button type="button" className="hod-tag-button" onClick={() => onOpenTimetable && onOpenTimetable({ termId, sectionId: section.id, dayOfWeek: weekdayForDate(today) })}>{recordLabel(section)}</button>
                 </li>)}</ul>
                 : <p className="hod-muted">{row.dataReady ? `No section is recorded for this faculty member in ${term?.name || 'the selected term'}.` : 'Assigned sections could not be resolved because the term timetable is unavailable.'}</p>}
             </div>
@@ -138,7 +139,7 @@ export default function HodFaculty({
                 {row.upcoming.map((item, index) => <li key={`${item.date}-${item.entryId ?? index}`}>
                   <span className="hod-upcoming-date">{dateOnlyLabel(item.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                   <strong>{item.subject}</strong>
-                  <span>{item.period ? `${item.period.display_name} · ` : ''}{shortTime(item.startsAt)}–{shortTime(item.endsAt)} · {item.room ? `${item.room.code} · ${item.room.name}` : 'Room not recorded'}</span>
+                  <span>{item.period ? `${item.period.display_name} · ` : ''}{shortTime(item.startsAt)}–{shortTime(item.endsAt)} · {item.room ? recordLabel(item.room) : 'Room not recorded'}</span>
                 </li>)}
               </ul>
             </div>}
