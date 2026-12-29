@@ -172,6 +172,8 @@ test('verified faculty receive the Faculty navigation and faculty workspace by d
 
   fireEvent.click(primaryNav().getByRole('button', { name: 'Timetable' }));
   expect(await screen.findByRole('heading', { name: 'Your teaching week.' })).toBeInTheDocument();
+  expect(screen.queryByRole('tablist', { name: 'Faculty workspace areas' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Browse section timetables' })).toBeNull();
   expect(primaryNav().getByRole('button', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page');
 
   fireEvent.click(primaryNav().getByRole('button', { name: /^Book/ }));

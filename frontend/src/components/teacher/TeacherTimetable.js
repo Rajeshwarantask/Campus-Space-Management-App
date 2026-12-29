@@ -15,7 +15,7 @@ export default function TeacherTimetable({
   academicData = {}, identity, term, termId, date, onDateChange,
   entries = [], entriesStatus = 'idle', entriesError = '',
   rooms = [], now = new Date(), timeZone,
-  onYearChange, onTermChange, onRetry, onInspectRoom, onOpenSection,
+  onYearChange, onTermChange, onRetry, onInspectRoom,
 }) {
   const [viewMode, setViewMode] = useState('day');
   const years = useMemo(() => academicData.years || [], [academicData.years]);
@@ -50,9 +50,7 @@ export default function TeacherTimetable({
   const roomButton = (room, contextDate) => room
     ? <button type="button" className="teacher-link" onClick={() => onInspectRoom(room.id, { date: contextDate, termId, roomId: room.id })}>{room.code} · {room.name}</button>
     : <span>Room not recorded</span>;
-  const sectionButton = (section) => section
-    ? <button type="button" className="teacher-link" onClick={() => onOpenSection(section.id)}>{section.code} · {section.name}</button>
-    : <span>Section not recorded</span>;
+  const sectionLabel = section => section ? `${section.code} · ${section.name}` : 'Section not recorded';
 
   return <div className="teacher-timetable">
     <div className="teacher-section-head">
@@ -93,7 +91,7 @@ export default function TeacherTimetable({
                     <span className="teacher-state teaching">Scheduled class</span>
                     {isCurrent && <span className="teacher-state current">Current period</span>}
                   </div>
-                  <span className="teacher-slot-meta">{sectionButton(details.section)}{' · '}{roomButton(details.room, date)}</span>
+                  <span className="teacher-slot-meta">{sectionLabel(details.section)}{' · '}{roomButton(details.room, date)}</span>
                 </>}
                 {row.status === 'free' && <>
                   <div className="teacher-slot-head"><strong>Free academic period</strong><span className="teacher-state free">No scheduled class</span></div>

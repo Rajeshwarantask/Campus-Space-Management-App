@@ -74,7 +74,6 @@ const props = (overrides = {}) => ({
   onRefresh: jest.fn(),
   onBookingsRefresh: jest.fn(),
   onNavigatePage: jest.fn(),
-  onOpenSectionTimetable: jest.fn(),
   ...overrides,
 });
 const renderWorkspace = (overrides = {}) => {
@@ -142,7 +141,7 @@ test('unverified faculty identity blocks the workspace, explains missing persona
   expect(screen.getByRole('heading', { name: 'Faculty Workspace is not available for this account' })).toBeInTheDocument();
   expect(screen.getByText('No authoritative faculty profile is linked to this sign-in.')).toBeInTheDocument();
   expect(screen.getByText(/No faculty profile linked/i)).toBeInTheDocument();
-  expect(screen.getByText(/Personalized teaching information is unavailable: today.s classes, next scheduled class, free academic periods, your timetable and your sections/i)).toBeInTheDocument();
+  expect(screen.getByText(/Personalized teaching information is unavailable: today.s classes, next scheduled class, free academic periods, and your timetable/i)).toBeInTheDocument();
   expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   expect(screen.queryByText('Dr. John Peter')).not.toBeInTheDocument();
   expect(screen.queryByText('Algorithms review')).not.toBeInTheDocument();
@@ -216,7 +215,7 @@ test('timetable marks empty periods unknown and incomplete scopes keep free peri
   expect(within(daily).queryByText('Free academic period')).not.toBeInTheDocument();
 });
 
-test('timetable rooms open Find Resources with the selected room, date and canonical context; sections open permitted section information', async () => {
+test('timetable rooms open Find Resources with the selected room, date and canonical context', async () => {
   const first = renderWorkspace({ section: 'timetable' });
   const daily = await screen.findByLabelText('Daily teaching timetable');
   fireEvent.click(within(daily).getByRole('button', { name: 'A101 · Lecture Hall' }));
@@ -224,22 +223,7 @@ test('timetable rooms open Find Resources with the selected room, date and canon
   expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
   await screen.findByText('Occupied', { selector: '.booking-state' });
   expect(screen.getByLabelText('Room').value).toBe('r1');
-  first.unmount();
 
-  const second = renderWorkspace({ section: 'timetable' });
-  const secondDaily = await screen.findByLabelText('Daily teaching timetable');
-  fireEvent.click(within(secondDaily).getByRole('button', { name: 'IT-A · Section A' }));
-  expect(screen.getByRole('heading', { name: 'Sections you teach.' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'IT-A · Section A' })).toBeInTheDocument();
-  expect(screen.getByText('CS101 · Data Structures')).toBeInTheDocument();
-  expect(screen.getByText(/2 scheduled periods/)).toBeInTheDocument();
-  expect(screen.getByText(/Teaching access only/i)).toBeInTheDocument();
-  expect(screen.getByText(/Student records restricted/i)).toBeInTheDocument();
-  const sectionCard = screen.getByRole('heading', { name: 'IT-A · Section A' }).closest('article');
-  expect(within(sectionCard).getAllByText(/A101/).length).toBeGreaterThan(0);
-  expect(within(sectionCard).getAllByText(/L201/).length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByRole('button', { name: 'Open section timetable →' }));
-  expect(second.input.onOpenSectionTimetable).toHaveBeenCalledWith({ termId: 't1', sectionId: 's1', dayOfWeek: 1 });
 });
 
 test('find resources reuses shared search evidence and hands off the selected room and canonical periods to Book Resources', async () => {
@@ -317,9 +301,6 @@ test('shows loading, retryable timetable errors and empty-data states without fa
   errored.unmount();
 
   academicService.loadTermTimetableEntries.mockResolvedValue({ data: [], error: null });
-  const emptySections = renderWorkspace({ section: 'sections' });
-  expect(await screen.findByText(/No assigned sections are recorded for you in Semester 1/i)).toBeInTheDocument();
-  emptySections.unmount();
 
   renderWorkspace({ bookingsError: 'Reservation records could not be loaded.', requestsError: 'Your approval requests could not be loaded.' });
   expect(await screen.findByText('No classes are scheduled for today.')).toBeInTheDocument();
@@ -334,23 +315,17 @@ test('does not expose administrative, timetable-editing or student-record contro
   await screen.findByText(/Data Structures · Period 1/);
   expect(screen.queryByText(/Academic management|Admin console|Users & permissions|Room management/i)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /approve|delete|import|edit timetable|manage users/i })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'My Sections' }));
-  expect(await screen.findByRole('heading', { name: 'Sections you teach.' })).toBeInTheDocument();
-  expect(screen.getByText(/Student records restricted/i)).toBeInTheDocument();
-  expect(screen.getByText('Teaching assignment · read-only')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /student|approve|delete/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'My Sections' })).toBeNull();
 });
 
-test('navigates between all six teacher workspace areas using the shared shell', async () => {
+test('navigates between all five teacher workspace areas using the shared shell', async () => {
   const { input } = renderWorkspace();
   await screen.findByText(/Data Structures · Period 1/);
-  const expected = ['Overview', 'My Timetable', 'Find Resources', 'Book Resources', 'My Reservations', 'My Sections'];
+  const expected = ['Overview', 'My Timetable', 'Find Resources', 'Book Resources', 'My Reservations'];
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(expected);
   fireEvent.click(screen.getByRole('tab', { name: 'Book Resources' }));
   expect(screen.getByLabelText('Room type')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'My Reservations' }));
   expect(await screen.findByRole('heading', { name: 'Reservations' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'My Sections' }));
-  expect(await screen.findByRole('heading', { name: 'Sections you teach.' })).toBeInTheDocument();
   expect(input.onNavigatePage).not.toHaveBeenCalled();
 });

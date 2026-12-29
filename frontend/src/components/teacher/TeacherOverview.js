@@ -51,7 +51,6 @@ export default function TeacherOverview({
     time: `${shortTime(item.entry.starts_at)}–${shortTime(item.entry.ends_at)}`,
     subject: entryLabel(item.entry),
     section: sectionCode(item.entry),
-    sectionId: item.entry?.section_id,
     room: entryRoom(item.entry),
     period: item.period?.display_name || null,
     isCurrent: summary.currentClass && item.entry.id === summary.currentClass.entry.id && item.date === summary.currentClass.date,
@@ -61,7 +60,6 @@ export default function TeacherOverview({
   const upcomingRows = summary.upcomingClasses.slice(0, 5).map(itemFor);
 
   const renderClassActions = (row) => <span className="teacher-class-actions">
-    {row.sectionId && <button type="button" className="teacher-link" onClick={() => onOpenArea('sections')}>{row.section || 'Section'} →</button>}
     {row.room && <button type="button" className="teacher-link" onClick={() => onInspectRoom(row.room.id, { date: today, termId: term?.id })}>Inspect {row.room.code} →</button>}
   </span>;
 
