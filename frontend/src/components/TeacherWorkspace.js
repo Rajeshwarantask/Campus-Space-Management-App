@@ -170,7 +170,8 @@ export default function TeacherWorkspace({
     : 'no-handoff';
 
   return <section className="page-content teacher-workspace">
-    <div className="teacher-tabs" role="tablist" aria-label="Faculty workspace areas">
+    <div className="teacher-tabs">
+      <div className="teacher-tab-items" role="tablist" aria-label="Faculty workspace areas">
       {areas.map(([key, label]) => <button
         key={key}
         type="button"
@@ -185,6 +186,12 @@ export default function TeacherWorkspace({
           changeArea(key);
         }}
       >{label}</button>)}
+      </div>
+      {area === 'timetable' && termId && onOpenSectionTimetable && (
+        <button type="button" onClick={() => onOpenSectionTimetable({ termId })}>
+          Browse section timetables
+        </button>
+      )}
     </div>
     <div className="teacher-panel" id={`teacher-panel-${area}`} role={areas.some(([key]) => key === area) ? "tabpanel" : "region"} aria-label={AREAS.find(([key]) => key === area)?.[1]}>
       {area === 'overview' && <TeacherOverview
@@ -212,11 +219,6 @@ export default function TeacherWorkspace({
         onInspectRoom={inspectRoom}
         onRetry={retryTimetable}
       />}
-      {area === 'timetable' && termId && onOpenSectionTimetable && (
-        <button type="button" className="secondary-button" onClick={() => onOpenSectionTimetable({ termId })}>
-          Browse section timetables
-        </button>
-      )}
       {area === 'timetable' && <TeacherTimetable
         academicData={academicData}
         identity={resolvedIdentity}

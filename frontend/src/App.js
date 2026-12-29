@@ -225,6 +225,9 @@ function AccountWorkspace({ session, signOut: endSession }) {
   const returnAfterReservation = () => setPage('bookings');
 
   async function createBooking(form) {
+    if (!canBook || !eligibleRooms.some(room => room.id === form.room)) {
+      return setToast('This account cannot book the selected room.');
+    }
     const datePattern = /^\d{4}-\d{2}-\d{2}$/;
     const timePattern = /^\d{2}:\d{2}(?::\d{2})?$/;
     if (!datePattern.test(form.date || '') || !timePattern.test(form.start || '') || !timePattern.test(form.end || '')) return setToast('Choose a valid date and time interval.');
@@ -275,11 +278,7 @@ function AccountWorkspace({ session, signOut: endSession }) {
 
   // Keep booking search inputs stable across session and unrelated UI updates.
   const activeBookings = useMemo(() => bookings.filter(b => b.status !== 'cancelled'), [bookings]);
-  const bookingRooms = useMemo(() => {
-    const category = categoryForBookingPage(page);
-    const matching = rooms.filter(room => room.category === category);
-    return matching.length ? matching : rooms;
-  }, [rooms, page]);
+
 
   if (!roleResolved) return <LoadingScreen />;
 
@@ -291,6 +290,9 @@ function AccountWorkspace({ session, signOut: endSession }) {
   const roomSearch = resourceFeatures ? discoverRooms : searchReservationAvailability;
   const isAdmin = role === 'admin';
   const facultyIdentity = resolveFacultyIdentity({ userId: session.user.id, academicData, academicSchema });
+  const directoryFaculty = (academicData.facultyProfiles || []).find((person) => person.id === session.user.id);
+  const facultyDepartmentId = facultyIdentity.status === 'verified'
+    ? (ownStaffProfile?.department_id || directoryFaculty?.department_id) : null;
   const studentAccess = studentWorkspaceAccess({ role, roleVerified, facultyStatus: facultyIdentity.status });
   // HOD identity stays fail-closed: an authoritative assignment row and its department record are
   // both required. When the structure tables are not deployed the assignment list is simply empty.
@@ -312,11 +314,21 @@ function AccountWorkspace({ session, signOut: endSession }) {
   });
   const hodAccess = hodWorkspaceAccess({ role, roleVerified, identity: hodIdentity });
   const booking = bookingEligibility({ role, roleVerified });
-  const canBook = booking.allowed && (role !== 'faculty' || facultyIdentity.status === 'verified');
+  const departmentId = role === 'hod' ? hodIdentity.departmentId : facultyDepartmentId;
+  const canBook = booking.allowed && (role === 'admin' || Boolean(departmentId));
+  const scopedRooms = ['hod', 'faculty'].includes(role)
+    ? availabilityRooms.filter(room => !room.department_id || room.department_id === departmentId)
+    : availabilityRooms;
+  const eligibleRooms = ['hod', 'faculty'].includes(role)
+    ? rooms.filter(room => !room.department_id || room.department_id === departmentId)
+    : rooms;
+  const matchingRooms = eligibleRooms.filter(room => room.category === categoryForBookingPage(page));
+  const bookingRooms = matchingRooms.length ? matchingRooms : eligibleRooms;
   // The single authoritative role from current_role() decides navigation and capabilities.
   const roleProfile = resolveRoleProfile({ role, roleVerified, bookingAllowed: canBook });
   const canViewSearchPage = page => canAccessPage(roleProfile, page) &&
-    !(roleProfile.id === 'hod' && !hodAccess.allowed && ['faculty', 'students'].includes(page));
+    !(roleProfile.id === 'hod' && !hodAccess.allowed && ['faculty', 'students'].includes(page)) &&
+    !(roleProfile.id === 'faculty' && !facultyDepartmentId && page === 'students');
   const navigation = buildNavigation({ profile: roleProfile });
   if (roleProfile.restricted) {
     const restrictedName = session.user.user_metadata?.display_name || '';
@@ -391,7 +403,6 @@ function AccountWorkspace({ session, signOut: endSession }) {
   const monitorNavigate = (nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); };
   const hodOpenTimetable = (context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); };
   const openAvailabilityReservation = (room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setPreferredBookingDate(selection.date); setBookingMode('normal'); setPage(room.category === 'laboratory' ? 'book-labs' : room.category === 'seminar_hall' ? 'book-halls' : 'book'); };
-  const directoryFaculty = (academicData.facultyProfiles || []).find((person) => person.id === session.user.id);
   const institutionalName = roleProfile.id === 'admin' ? ''
     : roleProfile.id === 'student' ? academicData.studentProfile?.display_name
       : ownStaffProfile?.display_name || facultyIdentity.displayName || hodIdentity.displayName;
@@ -412,6 +423,12 @@ function AccountWorkspace({ session, signOut: endSession }) {
     identifier: accountIdentifier, email: session.user.email || '', role: roleProfile.id,
     departmentId: ownStaffProfile?.department_id || directoryFaculty?.department_id,
   };
+  const timetableDepartmentId = roleProfile.id === 'hod' ? hodIdentity.departmentId || null
+    : roleProfile.id === 'faculty' ? facultyDepartmentId : undefined;
+  const searchAcademicData = roleProfile.id === 'faculty' && currentPage === 'students'
+    ? { ...academicData, sections: (academicData.sections || []).filter(section =>
+      facultyDepartmentId && section.department_id === facultyDepartmentId) }
+    : academicData;
   return (
     <AppShell
       campusZone={safeTimeZone(policy.timezone)}
@@ -429,7 +446,7 @@ function AccountWorkspace({ session, signOut: endSession }) {
       onRetry={loadData}
       toast={toast}
     >
-      {personal && currentPage === 'meetings' && <Meetings role={roleProfile.id} timeZone={safeTimeZone(policy.timezone)} calendar={calendar} />}
+      {personal && currentPage === 'meetings' && <Meetings canCreate={canBook} role={roleProfile.id} timeZone={safeTimeZone(policy.timezone)} calendar={calendar} />}
       {personal && currentPage !== 'meetings' && <PersonalTools timeZone={safeTimeZone(policy.timezone)} onSignOut={signOut} key={currentPage} kind={currentPage} account={account}
         academicData={academicData} academicSchema={academicSchema} />}
       {currentSection === 'overview' && ['student', 'teacher'].includes(currentPage) &&
@@ -446,12 +463,12 @@ function AccountWorkspace({ session, signOut: endSession }) {
         onMeetings={resourceFeatures ? () => openDestination('meetings') : undefined} bookingsError={bookingsError} requestsError={requestsError} academicData={academicData} academicSchema={academicSchema} rooms={rooms} bookings={bookings} requests={bookingRequests} onNavigate={monitorNavigate} />}
       {currentPage === 'overview' && roleProfile.id !== 'admin' && <Monitor rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
 
-      {['rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(currentPage) && canViewSearchPage(currentPage) && <CampusAvailability initialContext={searchContext} view={currentPage} rooms={availabilityRooms} entries={timetableEntries} bookings={activeBookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableLoading={timetableLoading} timetableSelection={timetableSelection} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onReservationSearch={roomSearch} onReserve={canBook ? openAvailabilityReservation : undefined} onViewChange={roleProfile.id !== 'student' ? (nextPage, context) => { if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); } : undefined} />}
+      {['rooms', 'classrooms', 'labs', 'halls', 'faculty', 'students'].includes(currentPage) && canViewSearchPage(currentPage) && <CampusAvailability initialContext={searchContext} view={currentPage} rooms={scopedRooms} entries={timetableEntries} bookings={activeBookings} closures={closures} academicData={searchAcademicData} academicSchema={academicSchema} timetableLoading={timetableLoading} timetableSelection={timetableSelection} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onReservationSearch={roomSearch} onReserve={canBook ? openAvailabilityReservation : undefined} onViewChange={roleProfile.id !== 'student' ? (nextPage, context) => { if (nextPage === 'timetable') setTimetableContext(context || null); setPage(nextPage); } : undefined} />}
       {currentPage === 'bookings' && canAccessPage(roleProfile, currentPage) && <Reservations bookings={bookings} requests={bookingRequests} rooms={rooms} userId={session.user.id} loading={bookingsLoading} error={bookingsError} requestsError={requestsError} timeZone={safeTimeZone(policy.timezone)} onRefresh={refreshOperationalData} onCancel={cancelBooking} onCheckIn={checkIn} />}
       {currentPage === 'teacher' && canAccessPage(roleProfile, 'teacher') && <TeacherWorkspace session={session} identity={facultyIdentity} role={role} roleVerified={roleVerified} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} bookingRequests={bookingRequests} closures={closures} closuresError={closuresError} requestsError={requestsError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} policy={policy} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} mode={bookingMode} setMode={setBookingMode} safeTimeZone={safeTimeZone} getBookingWindowStatus={getBookingWindowStatus} section={currentTeacherSection} onSectionChange={changeTeacherSection} onScheduleQuery={queryTimetable} onReservationSearch={roomSearch} onReserve={(room, selection) => { setSelectedRoom(room); setBookingSelection(selection); setShowBooking(true); }} onCancel={cancelBooking} onCheckIn={checkIn} onRefresh={loadData} onBookingsRefresh={refreshOperationalData} onNavigatePage={(nextPage, context) => { if (nextPage === 'rooms') setSearchContext(context || null); setPage(nextPage); }} onOpenSectionTimetable={(context) => { if (context?.termId) queryTimetable(context.termId, context.dayOfWeek || 1); setTimetableContext(context || null); setPage('timetable'); }} />}
       {currentPage === 'student' && studentAccess.allowed && <StudentWorkspace session={session} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={currentStudentSection} onSectionChange={changeStudentSection} onSearchRooms={context => monitorNavigate('rooms', context)} onScheduleQuery={queryTimetable} onReservationSearch={roomSearch} onRefresh={loadData} />}
       {currentPage === 'hod' && canAccessPage(roleProfile, 'hod') && <HodWorkspace personalPreview={resourceFeatures && <PersonalPreview key={session.user.id} userId={session.user.id} open={openDestination} />} operatingDays={policy.operating_days} loadWeek={resourceFeatures ? loadWeek : undefined} session={session} identity={hodIdentity} departmentScope={hodScope} rooms={rooms} availabilityRooms={availabilityRooms} bookings={bookings} closures={closures} closuresError={closuresError} bookingsLoading={bookingsLoading} bookingsError={bookingsError} academicData={academicData} academicSchema={academicSchema} timeZone={safeTimeZone(policy.timezone)} timetableEntries={timetableEntries} timetableSelection={timetableSelection} timetableLoading={timetableLoading} section={currentHodSection} onSectionChange={changeHodSection} onScheduleQuery={queryTimetable} onReservationSearch={roomSearch} onOpenTimetable={hodOpenTimetable} onNavigatePage={monitorNavigate} onRefresh={loadData} onToast={setToast} />}
-      {currentPage === 'timetable' && roleProfile.id !== 'student' && canAccessPage(roleProfile, currentPage) && <AcademicTimetableView departmentId={roleProfile.id === 'hod' ? hodIdentity.departmentId || null : undefined} rooms={rooms}
+      {currentPage === 'timetable' && roleProfile.id !== 'student' && canAccessPage(roleProfile, currentPage) && <AcademicTimetableView departmentId={timetableDepartmentId} rooms={rooms}
         bookings={activeBookings.filter(booking => booking.user_id === session.user.id)} entries={timetableEntries} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} initialContext={timetableContext} onScheduleQuery={queryTimetable} />}
       {currentPage === 'analytics' && canAccessPage(roleProfile, currentPage) && <Monitor analytics rooms={availabilityRooms} bookings={bookings} closures={closures} academicData={academicData} academicSchema={academicSchema} timetableSelection={timetableSelection} timetableLoading={timetableLoading} entries={timetableEntries} bookingsLoading={bookingsLoading} bookingsError={bookingsError} closuresError={closuresError} timeZone={safeTimeZone(policy.timezone)} onScheduleQuery={queryTimetable} onNavigate={monitorNavigate} />}
       {currentPage === 'academic' && isAdmin && <AcademicManagement available={academicSchema.available} schemaMissing={academicSchema.schemaMissing} schemaError={academicSchema.error} academicData={academicData} rooms={rooms} entries={timetableEntries} onRefresh={loadData} onToast={setToast} />}

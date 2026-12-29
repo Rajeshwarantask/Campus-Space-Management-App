@@ -59,7 +59,6 @@ export default function TeacherTimetable({
       <div>
         <p className="eyebrow">MY TIMETABLE</p>
         <h2>Your teaching week.</h2>
-        <p>Teaching schedule</p>
       </div>
     </div>
     {entriesLoading && <div className="availability-empty" role="status"><strong>Loading this term&apos;s timetable…</strong><p>Periods and classes are not shown until the selected term timetable loads.</p></div>}
@@ -68,24 +67,14 @@ export default function TeacherTimetable({
       <div className="teacher-toolbar">
         <label>Academic year<select value={yearId} onChange={(event) => onYearChange(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
         <label>Term<select value={termId} onChange={(event) => onTermChange(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {viewMode === 'day' && <label>Timetable date<input type="date" value={date} min={term?.starts_on} max={term?.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>}
         <div className="teacher-view-toggle" role="group" aria-label="Timetable view">
           <button type="button" className={viewMode === 'day' ? 'active' : ''} aria-pressed={viewMode === 'day'} onClick={() => setViewMode('day')}>Day</button>
           <button type="button" className={viewMode === 'week' ? 'active' : ''} aria-pressed={viewMode === 'week'} onClick={() => setViewMode('week')}>Week</button>
         </div>
       </div>
-      {viewMode === 'day' && <div className="teacher-toolbar teacher-date-nav">
-        <label>Timetable date<input type="date" value={date} min={term?.starts_on} max={term?.ends_on} onChange={(event) => changeDate(event.target.value)} /></label>
-      </div>}
       {!term && <div className="availability-empty" role="status"><strong>No academic term is configured.</strong><p>Choose an available term when one has been configured by an administrator.</p></div>}
       {term && <>
-        <div className="availability-notice" role="status">
-          Timetable completeness: <strong>{scopeLabel}</strong>. {complete ? 'Free periods are inferred only because this scope is complete or published.' : 'Periods without a recorded class are shown as unknown, not free.'}
-        </div>
-        <div className="teacher-legend" aria-label="Timetable legend">
-          <span><i className="teacher-legend-swatch teaching" aria-hidden="true" /> Scheduled class</span>
-          <span><i className="teacher-legend-swatch free" aria-hidden="true" /> Free academic period</span>
-          <span><i className="teacher-legend-swatch unknown" aria-hidden="true" /> Unknown or incomplete</span>
-        </div>
         {!termPeriods.length && <div className="availability-empty" role="status"><strong>No canonical periods are configured for this term.</strong><p>Period times are required before a timetable can be displayed.</p></div>}
         {viewMode === 'day' && termPeriods.length > 0 && !dateInTerm && <div className="availability-empty" role="status"><strong>No timetable applies to this date.</strong><p>Choose a date inside {term.starts_on} to {term.ends_on}. Dates outside the term are never shown as free.</p></div>}
         {viewMode === 'day' && termPeriods.length > 0 && dateInTerm && <ol className="teacher-period-list" aria-label="Daily teaching timetable">

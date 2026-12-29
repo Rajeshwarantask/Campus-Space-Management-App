@@ -17,7 +17,7 @@ create table department_hod_assignments(hod_user_id uuid,department_id uuid,is_a
 create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
 create function public.student_in_department(student uuid,dept uuid) returns boolean language sql as $$
  select student='${id(5)}' and dept='${id(21)}' $$;
-create function public.current_hod_department() returns uuid language sql as $$
+create function public.current_hod_department() returns uuid language sql stable security definer set search_path='' as $$
  select department_id from public.department_hod_assignments where hod_user_id=auth.uid() and is_active $$;
 insert into institutions values ('${id(10)}'),('${id(11)}');
 `);
@@ -115,5 +115,80 @@ assert.deepEqual((await byDepartment('', 'hod', id(22))).rows, [{ person: id(2) 
 await login(1);
 assert.deepEqual((await byDepartment('Teacher', 'faculty', null)).rows, [{ person: id(3) }]);
 assert.equal((await db.query('select * from meeting_lookup_departments()')).rows.length,0);
+await db.exec(`
+  reset role;
+  grant usage on schema auth to authenticated;
+  create function public.current_role() returns text language sql stable security definer set search_path='' as $$
+    select r.role from public.user_roles r where r.user_id=auth.uid() and r.account_status='active'
+  $$;
+  create function public.section_in_department(uuid,uuid) returns boolean language sql as $$select false$$;
+  alter table academic_sections add column department_id uuid;
+  update academic_sections set department_id='${id(21)}';
+  insert into academic_sections values ('${id(32)}','${id(30)}','CSE-Y4-A',4,true,'${id(22)}');
+  create function public.student_in_department_fixture(student uuid,dept uuid) returns boolean
+    language sql as $$select (student='${id(5)}' and dept='${id(21)}') or (student='${id(8)}' and dept='${id(22)}')$$;
+  create or replace function public.student_in_department(student uuid,dept uuid) returns boolean language sql as $$
+    select public.student_in_department_fixture(student,dept) $$;
+  insert into auth.users values ('${id(8)}','cse-student@school.test'),('${id(9)}','unlinked@school.test');
+  insert into user_roles values ('${id(8)}','${id(10)}','student','active'),('${id(9)}','${id(10)}','hod','active');
+  insert into student_profiles values ('${id(8)}','Student','ST8');
+  create table rooms(id uuid, code text, name text, department_id uuid);
+  insert into rooms values ('${id(40)}','IT','IT room','${id(21)}'),
+    ('${id(41)}','CSE','CSE room','${id(22)}'),('${id(42)}','SHARED','Shared room',null);
+  create table academic_periods(id uuid,period_number int,display_name text,starts_at time,ends_at time);
+  create table academic_subjects(id uuid,code text,name text);
+  create table timetable_entries(id uuid,term_id uuid,section_id uuid,day_of_week int,academic_period_id uuid,subject_id uuid,faculty_id uuid,room_id uuid,is_active boolean,created_at timestamptz);
+  insert into academic_periods values ('${id(51)}',1,'Period 1','09:00','10:00');
+  insert into academic_subjects values ('${id(52)}','IT101','IT class'),('${id(53)}','CSE101','CSE class');
+  insert into timetable_entries values
+    ('${id(54)}','${id(30)}','${id(31)}',1,'${id(51)}','${id(52)}','${id(4)}','${id(40)}',true,now()),
+    ('${id(55)}','${id(30)}','${id(32)}',2,'${id(51)}','${id(53)}','${id(3)}','${id(42)}',true,now());
+  create table booking_policies(id boolean,timezone text);
+  create table bookings(room_id uuid);
+  create table booking_requests(room_id uuid);
+  alter table rooms enable row level security;
+  alter table academic_sections enable row level security;
+  create policy academic_sections_role_scope on academic_sections as restrictive for select to authenticated using(true);
+  create policy fixture_sections on academic_sections for select to authenticated using(true);
+  create policy fixture_rooms on rooms for select to authenticated using(true);
+  grant select on rooms,academic_sections,section_enrollments to authenticated;
+  grant insert on booking_requests,bookings to authenticated;
+`);
+await db.exec(readFileSync(new URL('../migrations/20270110000100_department_role_boundaries.sql',import.meta.url),'utf8'));
+await db.exec('create trigger fixture_bookings before insert on bookings for each row execute function enforce_booking_eligibility()');
+const book = (room, request = false) => db.query(
+  request ? 'insert into booking_requests values ($1)' : 'insert into bookings values ($1)', [id(room)]);
+await login(3);
+assert.equal((await lookup('ST5'))[0].person,id(5));
+assert.deepEqual(await lookup('ST8'),[]);
+await assert.rejects(schedule(8));
+await assert.rejects(schedule(4));
+assert.deepEqual((await db.query('select code from academic_sections')).rows.map(row => row.code),['IT-Y4-A']);
+assert.deepEqual((await db.query('select code from rooms order by code')).rows.map(row => row.code),['IT','SHARED']);
+const campusSchedule = async () => (await db.query(
+  'select section_id,subject,faculty_name from timetable_schedule order by id'
+)).rows;
+assert.deepEqual(await campusSchedule(), [
+  { section_id:id(31), subject:'IT class', faculty_name:null },
+  { section_id:null, subject:null, faculty_name:null },
+]);
+await book(40);
+await book(42,true);
+await assert.rejects(book(41));
+await assert.rejects(book(41,true));
+await login(1);
+assert.equal((await campusSchedule())[0].faculty_name,'Teacher');
+await assert.rejects(schedule(2));
+await assert.rejects(schedule(8));
+await assert.rejects(book(41));
+await login(9);
+await assert.rejects(book(42));
+await assert.rejects(schedule(5));
+await login(5);
+await assert.rejects(book(40));
+await assert.rejects(schedule(8));
+await login(0);
+await book(41);
+await schedule(2,4,8);
 await db.close();
 console.log('Meeting permissions passed');

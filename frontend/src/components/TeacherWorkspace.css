@@ -6,7 +6,8 @@
 .teacher-clock span{font-size: 12px;color:var(--muted)}
 .teacher-clock strong{font:500 26px var(--font-mono);letter-spacing:-.04em;color:var(--deep)}
 .teacher-clock small{font-size: 12px;color:var(--muted)}
-.teacher-tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--line-soft);overflow-x:auto;scrollbar-width:none;margin-bottom:20px}
+.teacher-tabs{display:flex;width:fit-content;max-width:100%;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--line-soft);overflow-x:auto;scrollbar-width:none;margin-bottom:20px}
+.teacher-tab-items{display:flex;gap:4px;flex:0 0 auto}
 .teacher-tabs::-webkit-scrollbar{display:none}
 .teacher-tabs button{flex:0 0 auto;padding:9px 14px;border-radius:7px;background:transparent;color:var(--ink-muted);font-size:12px;font-weight:700;white-space:nowrap}
 .teacher-tabs button:hover{color:var(--deep)}
