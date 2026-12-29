@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import OverviewStats from '../shared/OverviewStats';
 import React, { useMemo } from 'react';
 import { Users, GraduationCap, Building2, CalendarCheck } from 'lucide-react';
@@ -100,7 +101,7 @@ export default function AdminOverview({ academicData = {}, academicSchema = {}, 
           <div className="chart-key"><span>Faculty</span><span>Students</span></div>
           <div className="department-bars" role="region" aria-label="Department counts" tabIndex={0}>
             {departments.map(dept => <div className="department-bar" key={dept.id}>
-              <strong>{dept.code} · {dept.name}</strong>
+              <strong>{recordLabel(dept)}</strong>
               {[facultyByDept, studentsByDept].map((counts, i) => <div key={i} className="bar-track">
                 <div><i style={{ width: `${100 * counts.get(dept.id) / peak}%` }} /></div>
                 <span><span className="sr-only">{i ? 'Students' : 'Faculty'} </span>{counts.get(dept.id)}</span>

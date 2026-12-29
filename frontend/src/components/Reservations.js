@@ -1,3 +1,4 @@
+import { recordLabel } from '../domain/recordLabels';
 import React, { useMemo, useState } from 'react';
 import { campusDate } from '../domain/bookingWindow';
 import { reservationLifecycle } from '../domain/teacherWorkspace';
@@ -81,7 +82,7 @@ export default function Reservations({ bookings = [], requests = [], rooms = [],
   const list = useIncrementalList(visible, `${filter}|${category}|${fromDate}`);
   const filtersActive = filter !== 'all' || category !== 'all' || fromDate !== '';
   const clearFilters = () => { setFilter('all'); setCategory('all'); setFromDate(''); };
-  const nameForRoom = (item) => { const room = roomById.get(item.record.room_id); return room ? `${room.code} · ${room.name}` : 'Room details unavailable'; };
+  const nameForRoom = (item) => { const room = roomById.get(item.record.room_id); return room ? recordLabel(room) : 'Room details unavailable'; };
   const rangeLabel = (record) => `${formatInstant(record.starts_at, timeZone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${formatInstant(record.starts_at, timeZone, { hour: 'numeric', minute: '2-digit' })}–${formatInstant(record.ends_at, timeZone, { hour: 'numeric', minute: '2-digit' })}`;
 
   return <section className={embedded ? 'reservation-workspace embedded' : 'page-content reservation-workspace'}>

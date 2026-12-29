@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import { showTimetableDay } from '../../domain/timetable';
 import React, { useMemo, useState } from 'react';
 import { campusDate, shiftCampusDate } from '../../domain/bookingWindow';
@@ -51,9 +52,9 @@ export default function TeacherTimetable({
     room: entry?.room_id ? roomsById.get(entry.room_id) || null : null,
   });
   const roomButton = (room, contextDate) => room
-    ? <button type="button" className="teacher-link" onClick={() => onInspectRoom(room.id, { date: contextDate, termId, roomId: room.id })}>{room.code} · {room.name}</button>
+    ? <button type="button" className="teacher-link" onClick={() => onInspectRoom(room.id, { date: contextDate, termId, roomId: room.id })}>{recordLabel(room)}</button>
     : <span>Room not recorded</span>;
-  const sectionLabel = section => section ? `${section.code} · ${section.name}` : 'Section not recorded';
+  const sectionLabel = section => section ? recordLabel(section) : 'Section not recorded';
 
   return <div className="teacher-timetable">
     <div className="teacher-section-head">

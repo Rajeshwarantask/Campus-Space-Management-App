@@ -79,5 +79,38 @@ await db.exec(`update auth.users set raw_user_meta_data = '{}' where id = ${id(1
 assert.equal(await value(`select campus_id from northstar_private.signup_identity_requests where user_id = ${id(12)}`), 'HOD IT 02');
 await db.exec(`insert into auth.users (id, email) values (${id(13)}, 'provisioned@example.edu')`);
 assert.equal(await value(`select count(*) from northstar_private.signup_identity_requests where user_id = ${id(13)}`), 0);
+await db.exec(`
+  alter table auth.users add column email_confirmed_at timestamptz;
+  alter table faculty_profiles drop column department;
+  insert into auth.users (id, email, email_confirmed_at) values
+    (${id(14)}, 'student@example.edu', now()),
+    (${id(15)}, 'faculty@example.edu', now()),
+    (${id(16)}, 'other@example.edu', now());
+  create function current_faculty_department() returns uuid language sql as
+    $$select case when current_setting('test.actor', true) = 'faculty' then ${id(1)}::uuid end$$;
+  create or replace function current_hod_department() returns uuid language sql as
+    $$select case when current_setting('test.actor', true) = 'hod' then ${id(1)}::uuid end$$;
+  create or replace function is_admin() returns boolean language sql as
+    $$select current_setting('test.actor', true) = 'admin'$$;
+`);
+await db.exec(readFileSync(new URL('../migrations/20270112000100_assign_existing_account.sql', import.meta.url), 'utf8'));
+const asActor = actor => db.query("select set_config('test.actor', $1, false)", [actor]);
+await asActor('student');
+await assert.rejects(db.query("select * from find_unassigned_account('student@example.edu')"), /not_authorized/);
+await asActor('faculty');
+assert.equal(await value("select email from find_unassigned_account('student@example.edu')"), 'student@example.edu');
+assert.equal(await value("select count(*) from find_unassigned_account('new@example.edu')"), 0);
+await assert.rejects(db.query(`select assign_existing_account(${id(14)}, 'faculty', 'Student', ${id(1)})`), /not_authorized/);
+await assert.rejects(db.query(`select assign_existing_account(${id(14)}, 'student', 'Student', ${id(11)}, ${id(2)})`), /not_authorized/);
+assert.equal(await value(`select assign_existing_account(${id(14)}, 'student', 'Student', ${id(1)}, ${id(2)})->>'role'`), 'student');
+assert.equal(await value(`select section_id = ${id(2)} from section_enrollments where student_id = ${id(14)}`), true);
+assert.equal(await value("select count(*) from find_unassigned_account('student@example.edu')"), 0);
+await assert.rejects(db.query(`select assign_existing_account(${id(14)}, 'student', 'Student', ${id(1)}, ${id(2)})`), /identity_already_exists/);
+await asActor('hod');
+await assert.rejects(db.query(`select assign_existing_account(${id(15)}, 'hod', 'Faculty', ${id(1)})`), /invalid_role/);
+await assert.rejects(db.query(`select assign_existing_account(${id(15)}, 'faculty', 'Faculty', ${id(11)})`), /not_authorized/);
+assert.equal(await value(`select assign_existing_account(${id(15)}, 'faculty', 'Faculty', ${id(1)})->>'role'`), 'faculty');
+await asActor('admin');
+assert.equal(await value(`select assign_existing_account(${id(16)}, 'faculty', 'Faculty', ${id(11)})->>'role'`), 'faculty');
 await db.close();
 console.log('Directory migration, provisioning, promotion and HOD rotation passed');

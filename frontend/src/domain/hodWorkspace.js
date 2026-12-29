@@ -1,3 +1,4 @@
+import { recordLabel } from './recordLabels';
 import { academicAvailability, createAvailabilityIndex, personPeriodAvailability, resourceAvailability } from './availability';
 import { campusDate, shiftCampusDate } from './bookingWindow';
 import { campusCurrentInterval, filterSearchRooms, resolveSearchInterval } from './resourceSearch';
@@ -459,7 +460,7 @@ export function departmentFacultyRoster({ scope, term, entries = [], facultyProf
     const roomMap = new Map();
     facultyEntries.forEach((entry) => {
       const room = roomById.get(entry.room_id);
-      if (entry.room_id) roomMap.set(entry.room_id, { id: entry.room_id, label: room ? `${room.code} · ${room.name}` : 'Room record unavailable' });
+      if (entry.room_id) roomMap.set(entry.room_id, { id: entry.room_id, label: room ? recordLabel(room) : 'Room record unavailable' });
     });
     return {
       facultyId,

@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import React, { useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Button, Dialog, Field } from '../ui';
@@ -175,7 +176,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
           <div className="hod-card-heading">
             <div>
               <p className="eyebrow">PROGRAMME</p>
-              <h3>{entry.programme.code} · {entry.programme.name}</h3>
+              <h3>{recordLabel(entry.programme)}</h3>
             </div>
           </div>
           {entry.years.map((yearGroup) => (
@@ -214,7 +215,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
           onSubmit={submitProvision}
           footer={
             <>
-              <Button type="button" variant="secondary" onClick={() => setFormOpen(false)}>Cancel</Button>
+              <Button type="button" variant="danger" onClick={() => setFormOpen(false)}>Cancel</Button>
               <Button type="submit" loading={busy}>Provision student</Button>
             </>
           }
@@ -231,7 +232,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
           <Field id="hod-student-section" label="Section in your department">
             <select className="input" required value={form.sectionId} onChange={(event) => setForm({ ...form, sectionId: event.target.value })}>
               <option value="">Choose a section</option>
-              {sectionOptions.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}
+              {sectionOptions.map((section) => <option key={section.id} value={section.id}>{recordLabel(section)}</option>)}
             </select>
           </Field>
         </Dialog>
@@ -246,7 +247,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
           onSubmit={submitEnrolment}
           footer={
             <>
-              <Button type="button" variant="secondary" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
+              <Button type="button" variant="danger" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
               <Button type="submit" loading={busy} disabled={!enrolment.sectionId}>Save enrolment</Button>
             </>
           }
@@ -260,7 +261,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
           <Field id="hod-enrolment-section" label="Section">
             <select className="input" required value={enrolment.sectionId} onChange={(event) => setEnrolment({ ...enrolment, sectionId: event.target.value })}>
               <option value="">Choose a section</option>
-              {enrolmentSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}
+              {enrolmentSections.map((section) => <option key={section.id} value={section.id}>{recordLabel(section)}</option>)}
             </select>
           </Field>
         </Dialog>

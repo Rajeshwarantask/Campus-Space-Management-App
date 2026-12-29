@@ -1,3 +1,4 @@
+import { recordLabel, roomOptionLabel } from '../../domain/recordLabels';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { campusDate } from '../../domain/bookingWindow';
 import { resolveSearchInterval } from '../../domain/resourceSearch';
@@ -96,7 +97,7 @@ export default function HodResources({
   const subjectName = (entry) => subjects.find((subject) => subject.id === entry?.subject_id)?.name || entry?.subject || 'Subject not recorded';
   const sectionName = (entry) => {
     const section = sectionsAll.find((item) => item.id === entry?.section_id);
-    return section ? `${section.code} · ${section.name}` : entry?.section || 'Section not recorded';
+    return section ? recordLabel(section) : entry?.section || 'Section not recorded';
   };
   const facultyName = (entry) => facultyProfiles.find((person) => person.id === entry?.faculty_id)?.display_name || 'Faculty not recorded';
   const entriesLoading = Boolean(termId) && (entriesStatus === 'loading' || entriesStatus === 'idle');
@@ -152,7 +153,7 @@ export default function HodResources({
         <label>Resource category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option><option value="classroom">Classrooms</option><option value="laboratory">Laboratories</option><option value="seminar_hall">Seminar halls</option><option value="unclassified">Unclassified</option></select></label>
         <label>Building<select value={building} onChange={(event) => { setBuilding(event.target.value); setFloor(''); }}><option value="">All buildings</option>{buildings.map((item) => <option key={item}>{item}</option>)}</select></label>
         <label>Floor<select value={floor} onChange={(event) => setFloor(event.target.value)}><option value="">All floors</option>{floors.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-        <label>Room<select value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">All rooms</option>{roomOptions.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label>
+        <label>Room<select value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">All rooms</option>{roomOptions.map((room) => <option key={room.id} value={room.id}>{roomOptionLabel(room)}</option>)}</select></label>
         <label>Minimum capacity<input type="number" min="0" value={minimumCapacity} onChange={(event) => setMinimumCapacity(event.target.value)} /></label>
         <label>Equipment<select value={equipment} onChange={(event) => setEquipment(event.target.value)}><option value="">Any equipment</option>{equipmentOptions.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
         <label>Search room<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code or name" /></label>
@@ -182,7 +183,7 @@ export default function HodResources({
               <div className="hod-card-heading">
                 <div>
                   <p className="eyebrow">RESOURCE</p>
-                  <h3 id={headingId}>{room.code} · {room.name}</h3>
+                  <h3 id={headingId}>{recordLabel(room)}</h3>
                   <p className="hod-muted">{room.building || 'Building not recorded'} · Floor {room.floor ?? '—'} · {room.category || 'Unclassified'} · {room.capacity ?? 'Unknown'} seats</p>
                 </div>
                 <span className={`hod-state ${overallClass(availability.status)}`}>{overallLabel(availability.status)}</span>

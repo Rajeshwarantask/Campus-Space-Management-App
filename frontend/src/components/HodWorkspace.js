@@ -1,3 +1,4 @@
+import AssignExistingAccount from './shared/AssignExistingAccount';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import HodPeriodStats from './hod/HodPeriodStats';
 import HodOverview from './hod/HodOverview';
@@ -204,6 +205,9 @@ export default function HodWorkspace({
         onOpenTimetable={onOpenTimetable}
         onRetry={retryTimetable}
       />}
+      {['faculty', 'students'].includes(area) && <AssignExistingAccount key={area}
+        roles={[area === 'faculty' ? 'faculty' : 'student']} departmentId={departmentScope.departmentId}
+        academicData={academicData} onAssigned={onRefresh} />}
       {area === 'faculty' && <HodFaculty
         scope={departmentScope}
         term={term}

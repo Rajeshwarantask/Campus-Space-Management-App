@@ -1,3 +1,4 @@
+import { recordLabel } from '../domain/recordLabels';
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookmarkCheck, Building2, CalendarClock, ShieldAlert } from 'lucide-react';
 import { campusDate, weekdayForDate } from '../domain/bookingWindow';
@@ -70,7 +71,7 @@ export default function Monitor({ analytics, embedded = false, rooms, bookings, 
           {snapshot.rooms.map(({ room, academic, operational }) => (
             <div className="monitor-room" key={room.id}>
               <div>
-                <strong>{room.code} · {room.name}</strong>
+                <strong>{recordLabel(room)}</strong>
                 <p>{[room.building, room.floor != null && 'Floor ' + room.floor, room.category?.replaceAll('_', ' ') || 'Unclassified'].filter(Boolean).join(' · ')}</p>
               </div>
               <div className="room-signals">

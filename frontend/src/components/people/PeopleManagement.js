@@ -1,3 +1,5 @@
+import { recordLabel } from '../../domain/recordLabels';
+import AssignExistingAccount from '../shared/AssignExistingAccount';
 import React, { useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Button, Dialog, Field } from '../ui';
@@ -255,6 +257,11 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
         ))}
       </div>
 
+      {academicSchema.available && tab === 'students' && <AssignExistingAccount
+        roles={['student']} academicData={academicData} onAssigned={onRefresh} />}
+      {academicSchema.available && tab === 'faculty' && <AssignExistingAccount
+        roles={['faculty']} academicData={academicData} onAssigned={onRefresh} />}
+
       {tab === 'students' && (
         <div className="people-panel" id="people-panel-students" role="tabpanel" aria-labelledby="people-tab-students">
           <div className="people-toolbar">
@@ -262,7 +269,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
             <label>Department
               <select value={studentDept} onChange={(event) => { setStudentDept(event.target.value); setStudentProgramme(''); setStudentYear(''); setStudentSection(''); }}>
                 <option value="">All departments</option>
-                {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                {departments.map((department) => <option key={department.id} value={department.id}>{recordLabel(department)}</option>)}
               </select>
             </label>
             <label>Programme
@@ -305,7 +312,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                   <button type="button" className="text-button" onClick={() => setProfile({ kind: 'student', id: student.id })}>View</button>
                   <button type="button" className="text-button" onClick={() => setEnrolment({ open: true, studentId: student.id, name: student.name, programmeId: student.programmeId || '', year: student.yearOfStudy ? `${student.yearOfStudy}` : '', sectionId: student.sectionId || '' })}>Change enrolment</button>
                   {student.role && (
-                    <button type="button" className="text-button" onClick={() => setAccountStatus(student)}>
+                    <button type="button" className={student.accountStatus === 'active' ? 'cancel-button' : 'text-button'} onClick={() => setAccountStatus(student)}>
                       {student.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
                     </button>
                   )}
@@ -329,7 +336,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
             <label>Department
               <select value={facultyDept} onChange={(event) => setFacultyDept(event.target.value)}>
                 <option value="">All departments</option>
-                {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                {departments.map((department) => <option key={department.id} value={department.id}>{recordLabel(department)}</option>)}
               </select>
             </label>
             <Button type="button" onClick={() => { setFacultyForm(emptyFacultyForm); setProvision({ open: true, role: 'faculty' }); }}>Provision faculty</Button>
@@ -354,7 +361,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                   <button type="button" className="text-button" onClick={() => setProfile({ kind: 'faculty', id: person.id })}>View</button>
                   <button type="button" className="text-button" onClick={() => setDepartmentChange({ open: true, userId: person.id, name: person.name, departmentId: person.departmentId || '' })}>Change department</button>
                   {person.role && (
-                    <button type="button" className="text-button" onClick={() => setAccountStatus(person)}>
+                    <button type="button" className={person.accountStatus === 'active' ? 'cancel-button' : 'text-button'} onClick={() => setAccountStatus(person)}>
                       {person.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
                     </button>
                   )}
@@ -394,7 +401,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               {selectedDepartment.assignmentId ? (
                 <>
                   <p><strong>{selectedDepartment.hodName}</strong>{selectedDepartment.hodDirectoryId ? ` · ${selectedDepartment.hodDirectoryId}` : ''}</p>
-                  <Button type="button" variant="secondary" onClick={() => endHod(selectedDepartment)} loading={busy}>End assignment</Button>
+                  <Button type="button" variant="danger" onClick={() => endHod(selectedDepartment)} loading={busy}>End assignment</Button>
                 </>
               ) : (
                 <p className="muted">No active HOD assignment is recorded for this department.</p>
@@ -407,7 +414,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                   </select>
                 </label>
                 <Button type="button" onClick={() => assignHod(selectedDepartment)} loading={busy} disabled={!hodCandidate}>{selectedDepartment.assignmentId ? 'Replace HOD' : 'Assign HOD'}</Button>
-                <Button type="button" variant="secondary" disabled={busy} onClick={() => {
+                <Button type="button" variant="danger" disabled={busy} onClick={() => {
                   setHodCandidate('');
                   setHodDepartment('');
                   departmentSelect.current?.focus();
@@ -473,7 +480,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           onSubmit={submitProvision}
           footer={
             <>
-              <Button type="button" variant="secondary" onClick={() => setProvision({ open: false, role: provision.role })}>Cancel</Button>
+              <Button type="button" variant="danger" onClick={() => setProvision({ open: false, role: provision.role })}>Cancel</Button>
               <Button type="submit" loading={busy}>Provision account</Button>
             </>
           }
@@ -492,13 +499,13 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               <Field id="provision-student-department" label="Department">
                 <select className="input" required value={studentForm.departmentId} onChange={(event) => setStudentForm({ ...studentForm, departmentId: event.target.value, programmeId: '', cohortId: '', yearOfStudy: '', sectionId: '' })}>
                   <option value="">Choose a department</option>
-                  {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                  {departments.map((department) => <option key={department.id} value={department.id}>{recordLabel(department)}</option>)}
                 </select>
               </Field>
               <Field id="provision-student-programme" label="Programme">
                 <select className="input" required value={studentForm.programmeId} onChange={(event) => setStudentForm({ ...studentForm, programmeId: event.target.value, cohortId: '', yearOfStudy: '', sectionId: '' })} disabled={!studentForm.departmentId}>
                   <option value="">Choose a programme</option>
-                  {provisionProgrammes.map((programme) => <option key={programme.id} value={programme.id}>{programme.code} · {programme.name}</option>)}
+                  {provisionProgrammes.map((programme) => <option key={programme.id} value={programme.id}>{recordLabel(programme)}</option>)}
                 </select>
               </Field>
               <Field id="provision-student-cohort" label="Admission cohort">
@@ -516,7 +523,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               <Field id="provision-student-section" label="Section">
                 <select className="input" required value={studentForm.sectionId} onChange={(event) => setStudentForm({ ...studentForm, sectionId: event.target.value })} disabled={!studentForm.programmeId}>
                   <option value="">Choose a section</option>
-                  {provisionSectionOptions.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}
+                  {provisionSectionOptions.map((section) => <option key={section.id} value={section.id}>{recordLabel(section)}</option>)}
                 </select>
               </Field>
             </>
@@ -534,7 +541,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               <Field id="provision-faculty-department" label="Department">
                 <select className="input" required value={facultyForm.departmentId} onChange={(event) => setFacultyForm({ ...facultyForm, departmentId: event.target.value })}>
                   <option value="">Choose a department</option>
-                  {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                  {departments.map((department) => <option key={department.id} value={department.id}>{recordLabel(department)}</option>)}
                 </select>
               </Field>
             </>
@@ -551,7 +558,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           onSubmit={submitEnrolment}
           footer={
             <>
-              <Button type="button" variant="secondary" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
+              <Button type="button" variant="danger" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
               <Button type="submit" loading={busy} disabled={!enrolment.sectionId}>Save enrolment</Button>
             </>
           }
@@ -559,7 +566,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           <Field id="enrolment-programme" label="Programme">
             <select className="input" required value={enrolment.programmeId} onChange={(event) => setEnrolment({ ...enrolment, programmeId: event.target.value, year: '', sectionId: '' })}>
               <option value="">Choose a programme</option>
-              {enrolmentProgrammes.map((programme) => <option key={programme.id} value={programme.id}>{programme.code} · {programme.name}</option>)}
+              {enrolmentProgrammes.map((programme) => <option key={programme.id} value={programme.id}>{recordLabel(programme)}</option>)}
             </select>
           </Field>
           <Field id="enrolment-year" label="Year of study">
@@ -571,7 +578,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           <Field id="enrolment-section" label="Section">
             <select className="input" required value={enrolment.sectionId} onChange={(event) => setEnrolment({ ...enrolment, sectionId: event.target.value })} disabled={!enrolment.programmeId}>
               <option value="">Choose a section</option>
-              {enrolmentSectionOptions.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}
+              {enrolmentSectionOptions.map((section) => <option key={section.id} value={section.id}>{recordLabel(section)}</option>)}
             </select>
           </Field>
         </Dialog>
@@ -586,7 +593,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           onSubmit={submitDepartmentChange}
           footer={
             <>
-              <Button type="button" variant="secondary" onClick={() => setDepartmentChange({ open: false, userId: '', name: '', departmentId: '' })}>Cancel</Button>
+              <Button type="button" variant="danger" onClick={() => setDepartmentChange({ open: false, userId: '', name: '', departmentId: '' })}>Cancel</Button>
               <Button type="submit" loading={busy} disabled={!departmentChange.departmentId}>Save department</Button>
             </>
           }
@@ -594,7 +601,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           <Field id="faculty-department" label="Department">
             <select className="input" required value={departmentChange.departmentId} onChange={(event) => setDepartmentChange({ ...departmentChange, departmentId: event.target.value })}>
               <option value="">Choose a department</option>
-              {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+              {departments.map((department) => <option key={department.id} value={department.id}>{recordLabel(department)}</option>)}
             </select>
           </Field>
         </Dialog>

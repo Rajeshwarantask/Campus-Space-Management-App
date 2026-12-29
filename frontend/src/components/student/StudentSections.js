@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import React, { useMemo } from 'react';
 import { roomName, shortTime } from '../shared/format';
 
@@ -47,7 +48,7 @@ export default function StudentSections({
               <div className="student-card-heading">
                 <div>
                   <p className="eyebrow">SECTION</p>
-                  <h3 id={titleId}>{item.code} · {item.name}</h3>
+                  <h3 id={titleId}>{recordLabel(item)}</h3>
                   <p className="student-muted">{item.yearOfStudy ? `Year of study ${item.yearOfStudy}` : 'Year of study not recorded'} · {item.schedule.length} scheduled period{item.schedule.length === 1 ? '' : 's'} · {term.name}</p>
                 </div>
                 <span className={item.complete ? 'student-state teaching' : 'student-state unknown'}>{item.complete ? 'Timetable complete' : `Completeness ${labelFor(item.scopeStatus)}`}</span>
@@ -55,7 +56,7 @@ export default function StudentSections({
               <div className="student-section-subjects">
                 <h4>Subjects</h4>
                 {item.subjects.length > 0
-                  ? <ul className="student-tags">{item.subjects.map((subject) => <li key={subject.id}>{subject.code ? `${subject.code} · ` : ''}{subject.name}</li>)}</ul>
+                  ? <ul className="student-tags">{item.subjects.map((subject) => <li key={subject.id}>{recordLabel(subject)}</li>)}</ul>
                   : <p className="student-muted">{item.dataReady ? 'No subjects recorded.' : 'Subjects unavailable.'}</p>}
               </div>
               <div className="student-section-schedule">

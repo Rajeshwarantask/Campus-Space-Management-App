@@ -1,3 +1,4 @@
+import { recordLabel } from '../../domain/recordLabels';
 import React, { useMemo } from 'react';
 import {
   activePeriodsFor,
@@ -157,7 +158,7 @@ export default function TeacherOverview({
         {!entriesLoading && !entriesError && assignedRooms.rooms.length === 0 && assignedRooms.unresolved === 0 && <p className="teacher-muted">No rooms are assigned to your classes in this term.</p>}
         {!entriesLoading && !entriesError && (assignedRooms.rooms.length > 0 || assignedRooms.unresolved > 0) && <ul className="teacher-room-list">
           {assignedRooms.rooms.map((room) => <li key={room.id}>
-            <div><strong>{room.code} · {room.name}</strong><span>{roomCategoryLabel(room.category)} · {room.building || 'Building not recorded'} · {room.capacity ?? 'Unknown'} seats</span></div>
+            <div><strong>{recordLabel(room)}</strong><span>{roomCategoryLabel(room.category)} · {room.building || 'Building not recorded'} · {room.capacity ?? 'Unknown'} seats</span></div>
             <button type="button" className="teacher-link" onClick={() => onInspectRoom(room.id, { date: today, termId: term?.id })}>Inspect →</button>
           </li>)}
           {assignedRooms.unresolved > 0 && <li><div><strong>{assignedRooms.unresolved} assigned room record{assignedRooms.unresolved === 1 ? '' : 's'} unavailable</strong><span>Room details could not be resolved from the room directory.</span></div></li>}
