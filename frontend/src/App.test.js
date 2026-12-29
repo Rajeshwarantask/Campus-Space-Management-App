@@ -16,15 +16,33 @@ test('uses email sign-in for every role without a registration number or departm
   expect(signIn).toHaveBeenCalledWith({ email: 'person@example.org', password: 'example-password' });
 });
 
-test('creates an email account without requesting privileges and handles confirmation', async () => {
+test('checks the campus ID against the department before creating an account without privileges', async () => {
   const signUp = jest.spyOn(supabase.auth, 'signUp').mockResolvedValue({ data: { user: {}, session: null } });
+  const rpc = jest.spyOn(supabase, 'rpc').mockImplementation((method, args) => Promise.resolve({
+    data: method === 'signup_departments'
+      ? [{ id: 'it', code: 'IT', name: 'Information Technology' }]
+      : args.p_campus_id === 'ST25Y3IT0001' ? 'ok' : 'department_mismatch',
+  }));
   render(<App />);
   fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
+  await screen.findByRole('option', { name: 'IT · Information Technology' });
+  expect(screen.queryByLabelText('Role')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'new@example.net' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'example-password' } });
+  fireEvent.change(screen.getByLabelText('Department'), { target: { value: 'it' } });
+  fireEvent.change(screen.getByLabelText('Campus ID'), { target: { value: 'FACECE07' } });
+  fireEvent.click(document.querySelector('button[type=submit]'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Campus ID and department differ.');
+  expect(signUp).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText('Campus ID'), { target: { value: 'st25y3it0001' } });
   fireEvent.click(document.querySelector('button[type=submit]'));
   expect(await screen.findByText(/Check your inbox/)).toBeInTheDocument();
-  expect(signUp).toHaveBeenCalledWith({ email: 'new@example.net', password: 'example-password', options: { emailRedirectTo: expect.any(String) } });
+  expect(rpc).toHaveBeenCalledWith('validate_signup_campus_id', { p_department_id: 'it', p_campus_id: 'ST25Y3IT0001' });
+  expect(signUp).toHaveBeenCalledWith({ email: 'new@example.net', password: 'example-password', options: {
+    emailRedirectTo: expect.any(String),
+    data: { campus_identity: { department_id: 'it', campus_id: 'ST25Y3IT0001' } },
+  } });
   expect(screen.getByLabelText('Password')).toHaveValue('');
   expect(screen.getByLabelText('Email address')).toHaveValue('new@example.net');
 });
