@@ -1,8 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { HOD_WORKSPACE_LIMITS, departmentOverview, departmentPeriodStats } from '../../domain/hodWorkspace';
+import React, { useMemo } from 'react';
+import { HOD_WORKSPACE_LIMITS, departmentOverview } from '../../domain/hodWorkspace';
 import { dateOnlyLabel, shortTime } from '../shared/format';
-
-import { campusDate } from '../../domain/bookingWindow';
 
 const labelFor = (status) => String(status || 'not_configured').replaceAll('_', ' ');
 
@@ -14,18 +12,12 @@ function Unavailable({ reason }) {
 }
 
 export default function HodOverview({ weeklyReports,
-  scope, term, now, timeZone, operatingDays,
+  scope, term, now, timeZone,
   entries = [], entriesStatus = 'idle', entriesError = '',
   academicData = {}, rooms = [], bookings = [], closures = [],
   onOpenArea, onRetry,
 }) {
   const overview = useMemo(() => departmentOverview({ scope, term, entries, entriesStatus, academicData, rooms, bookings, closures, now, timeZone }), [scope, term, entries, entriesStatus, academicData, rooms, bookings, closures, now, timeZone]);
-  const [weekly, setWeekly] = useState(false);
-  const date = campusDate(now, timeZone);
-  const stats = useMemo(() => departmentPeriodStats({
-    scope, term, rooms, entries, academicData, date, weekly, operatingDays,
-    dataReady: entriesStatus === 'ready',
-  }), [scope, term, rooms, entries, academicData, date, weekly, operatingDays, entriesStatus]);
   const entriesLoading = Boolean(term?.id) && (entriesStatus === 'loading' || entriesStatus === 'idle');
 
   return <div className="hod-overview">
@@ -39,26 +31,6 @@ export default function HodOverview({ weeklyReports,
 
     {entriesError && <div className="hod-alert" role="alert">{entriesError}{onRetry && <button type="button" className="hod-link" onClick={onRetry}>Retry</button>}</div>}
     {entriesLoading && !entriesError && <div className="hod-notice" role="status">Loading department timetable…</div>}
-
-    <section className="schedule-counts hod-period-stats" aria-label="Department period statistics">
-      <div className="period-range" role="group" aria-label="Statistics range">
-        <button type="button" aria-pressed={!weekly} onClick={() => setWeekly(false)}>Daily</button>
-        <button type="button" aria-pressed={weekly} onClick={() => setWeekly(true)}>Weekly</button>
-      </div>
-      <div className="metric-grid">
-        {[
-          ['Active rooms', stats.rooms.active],
-          ['Free rooms', stats.rooms.free],
-          ['Active staff', stats.staff.active],
-          ['Free staff', stats.staff.free],
-          ['Avg. free room periods per day', stats.rooms.average],
-          ['Avg. free staff periods per day', stats.staff.average],
-        ].map(([label, value], index) => <div className="metric-card" data-tone={index % 4 + 1} key={label}>
-          <span>{label}</span><strong>{value == null ? '—' : value.toLocaleString(undefined, { maximumFractionDigits: 1 })}</strong>
-        </div>)}
-      </div>
-      <p className="hod-note">Free counts include rooms and staff with at least one timetable gap. Averages divide total free periods by {stats.days === 7 ? 'seven days' : 'one day'}.</p>
-    </section>
 
     <div className="hod-grid">
       <section className="hod-card" aria-labelledby="hod-faculty-heading">

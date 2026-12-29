@@ -887,3 +887,12 @@ select {
     width: 100%;
   }
 }
+
+.overview-stats { min-width: 0; }
+.overview-stats .stat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.overview-stats > .hod-note { margin-block: 8px 0; }
+.overview-stats button.stat-tile { text-align: start; cursor: pointer; }
+.overview-stats button.stat-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 950px) {
+  .overview-stats .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

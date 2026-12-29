@@ -1,3 +1,4 @@
+import OverviewStats from './shared/OverviewStats';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { campusDate, shiftCampusDate, weekdayForDate } from '../domain/bookingWindow';
@@ -88,19 +89,14 @@ export default function DailyOverview(props) {
   const identities = student ? (academic.sections || []).filter(s => academic.studentProfile?.id === userId && s.term_id === term?.id).map(s => s.id)
     : [facultyId].filter(Boolean);
   const { entries, status, retry } = useTermTimetable(term?.id, { disabled: !identities.length || !term });
-  if (!identities.length || !term) return null;
   const options = { ...props, term, entries, date, identities };
-  const counts = status === 'ready' && scheduleCounts(options, weekly);
-  return <section className="schedule-counts" aria-label={weekly ? 'This week’s schedule' : "Today's schedule"}>
-    <div className="period-range" role="group" aria-label="Schedule range">
-      {['Daily', 'Weekly'].map((label, index) => <button key={label} type="button"
-        aria-pressed={weekly === Boolean(index)} onClick={() => setWeekly(Boolean(index))}>{label}</button>)}
-    </div>
-    {counts ? <div className="metric-grid">{Object.entries(counts).map(([label, value], index) =>
-      <div className="metric-card" data-tone={index + 1} key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
-      : status === 'error' ? <button className="text-button" onClick={retry}>Retry schedule</button>
-        : <p>{status === 'ready' ? 'Schedule unavailable' : 'Loading schedule…'}</p>}
-  </section>;
+  const counts = identities.length && term && status === 'ready' ? scheduleCounts(options, weekly) : null;
+  const labels = student ? ['Active periods', 'Free periods', 'Lab periods', 'Theory periods']
+    : ['Handling', 'Free periods', 'Meetings', 'Lab periods'];
+  return <OverviewStats label={weekly ? 'This week’s schedule' : "Today's schedule"}
+    weekly={weekly} onRangeChange={setWeekly} items={labels.map(label => ({ label, value: counts?.[label] }))}>
+    {status === 'error' && <button className="text-button" onClick={retry}>Retry schedule</button>}
+  </OverviewStats>;
 }
 
 const rank = { Important: 0, Medium: 1, Normal: 2 };

@@ -129,6 +129,10 @@ test('closes the workspace for accounts without an authoritative HOD assignment'
   const identity = identityFor({ departmentAssignments: [] });
   const { input } = renderWorkspace({ identity, departmentScope: resolveDepartmentScope({ identity }) });
   expect(await screen.findByRole('heading', { name: 'HOD Workspace is not available for this account' })).toBeInTheDocument();
+  const stats = within(screen.getByRole('region', { name: 'Department period statistics' }));
+  expect(stats.getAllByText('—')).toHaveLength(6);
+  fireEvent.click(stats.getByRole('button', { name: 'Weekly' }));
+  expect(stats.getAllByText('—')).toHaveLength(6);
   expect(screen.getByText(/does not infer HOD status/i)).toBeInTheDocument();
   expect(screen.getByText(/Authoritative department registry\./)).toBeInTheDocument();
   expect(screen.queryByRole('tab')).not.toBeInTheDocument();

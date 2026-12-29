@@ -2,7 +2,14 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CampusAvailability from './CampusAvailability';
 
-const TODAY = new Date().toISOString().slice(0, 10);
+const TODAY = '2026-03-02';
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date(TODAY + 'T04:00:00Z'));
+});
+
+afterEach(() => jest.useRealTimers());
 
 test('does not report vacancies when the academic schema is not deployed', () => {
   render(<CampusAvailability view="classrooms" rooms={[]} entries={[]} academicData={{}} academicSchema={{ available: false, schemaMissing: true, error: 'Migration not deployed' }} onReserve={jest.fn()} onViewChange={jest.fn()} />);
@@ -41,7 +48,7 @@ test('reports academic vacancy separately from the authoritative reservation res
   expect(screen.getByRole('button', { name: /Continue to booking/i })).toBeInTheDocument();
 });
 
-const currentDay = new Date(`${new Date().toISOString().slice(0, 10)}T12:00:00`).getDay() || 7;
+const currentDay = new Date(TODAY + 'T12:00:00Z').getUTCDay() || 7;
 const assignedEntry = { id: 'assignment-1', term_id: 'term-1', day_of_week: currentDay, period: 1, starts_at: '09:00:00', ends_at: '09:40:00', room_id: 'room-1', faculty_id: 'faculty-1', section_id: 'section-1', subject: 'Physics' };
 
 function assignedProps(view, completeness = 'complete') {
@@ -157,8 +164,8 @@ test('queries the newly selected term and day and never reuses stale availabilit
   rerender(<CampusAvailability {...props} timetableSelection={{ termId: 'term-2', dayOfWeek: currentDay }} />);
   expect(await screen.findByText('Unknown', { selector: '.booking-state' })).toBeInTheDocument();
   expect(screen.getAllByText(/10:10–10:55/).length).toBeGreaterThan(0);
-  fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2027-01-02' } });
-  expect(props.onScheduleQuery).toHaveBeenLastCalledWith('term-2', new Date('2027-01-02T12:00:00').getDay() || 7);
+  fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2026-03-03' } });
+  expect(props.onScheduleQuery).toHaveBeenLastCalledWith('term-2', new Date('2026-03-03T12:00:00').getDay() || 7);
 });
 
 test('specific room lookup keeps the same status as open discovery', async () => {

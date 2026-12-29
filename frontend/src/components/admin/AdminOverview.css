@@ -52,6 +52,3 @@
   .overview-counts { grid-template-columns: repeat(auto-fit,minmax(100px,1fr)); }
   .admin-overview .stat-tile { padding: 12px; }
 }
-.admin-overview > .overview-lists { margin: 0 0 18px; }
-.admin-overview button.stat-tile { color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.admin-overview button.stat-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }

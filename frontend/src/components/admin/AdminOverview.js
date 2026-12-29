@@ -1,16 +1,8 @@
+import OverviewStats from '../shared/OverviewStats';
 import React, { useMemo } from 'react';
 import { Users, GraduationCap, Building2, CalendarCheck } from 'lucide-react';
 import './AdminOverview.css';
 
-
-function Stat({ label, value, icon: Icon, tone, onClick }) {
-  const Tile = onClick ? 'button' : 'div';
-  return <Tile type={onClick ? 'button' : undefined} onClick={onClick} className={`stat-tile stat-tile--${tone}`}>
-    <span className="stat-icon"><Icon size={18} aria-hidden="true" /></span>
-    <strong className="stat-value">{value ?? '—'}</strong>
-    <span className="stat-label">{label}</span>
-  </Tile>;
-}
 
 function RoomChart({ rooms }) {
   const categories = [
@@ -79,20 +71,23 @@ export default function AdminOverview({ academicData = {}, academicSchema = {}, 
     return counts;
   }, [faculty, departments]);
 
-  if (!available) return <section className="page-content" role="alert">
-    {academicSchema.error || 'Academic records unavailable.'}
+  const stats = <OverviewStats label="Institutional totals" items={[
+    { label: 'Faculty', value: available ? faculty.length : null, icon: Users },
+    { label: 'Students', value: available ? students.length : null, icon: GraduationCap },
+    { label: 'Active rooms', value: academicSchema.roomDataError ? null : activeRooms.length, icon: Building2 },
+    { label: 'Upcoming meetings', value: upcomingMeetingCount, onClick: onMeetings, icon: CalendarCheck },
+  ]} />;
+  if (!available) return <section className="page-content admin-overview">
+    {stats}
+    {personalPreview}
+    <p role="alert">{academicSchema.error || 'Academic records unavailable.'}</p>
   </section>;
 
   const structureReady = academicData.structure?.available !== false;
   const peak = Math.max(1, ...facultyByDept.values(), ...studentsByDept.values());
   const termLabel = [activeYear?.name, activeTerm?.name].filter(Boolean).join(' · ');
   return <section className="page-content admin-overview">
-    <div className="stat-strip" role="group" aria-label="Institutional totals">
-      <Stat label="Faculty" value={faculty.length} icon={Users} tone="lavender" />
-      <Stat label="Students" value={students.length} icon={GraduationCap} tone="powder" />
-      <Stat label="Active rooms" value={academicSchema.roomDataError ? null : activeRooms.length} icon={Building2} tone="sage" />
-      <Stat label="Upcoming meetings" value={upcomingMeetingCount} onClick={onMeetings} icon={CalendarCheck} tone="butter" />
-    </div>
+    {stats}
 
     {personalPreview}
 
