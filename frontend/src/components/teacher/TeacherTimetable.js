@@ -1,3 +1,4 @@
+import { showTimetableDay } from '../../domain/timetable';
 import React, { useMemo, useState } from 'react';
 import { campusDate, shiftCampusDate } from '../../domain/bookingWindow';
 import {
@@ -39,6 +40,8 @@ export default function TeacherTimetable({
   const currentPeriodId = date === today ? current.period?.id || null : null;
   const scopeLabel = String(scopeStatus).replaceAll('_', ' ');
   const dateInTerm = Boolean(term && date >= term.starts_on && date <= term.ends_on);
+  const weekDays = week.days.filter(day => showTimetableDay(day.dayOfWeek, day.cells.some(cell => cell.entry)));
+  const showDay = showTimetableDay(weekdayForDate(date), day.rows.some(row => row.entry));
   const weekStart = shiftCampusDate(date, 1 - weekdayForDate(date));
   const weekDateFor = (dayOfWeek) => shiftCampusDate(weekStart, Number(dayOfWeek) - 1);
   const changeDate = (next) => { if (next) onDateChange(next); };
@@ -75,7 +78,10 @@ export default function TeacherTimetable({
       {term && <>
         {!termPeriods.length && <div className="availability-empty" role="status"><strong>No canonical periods are configured for this term.</strong><p>Period times are required before a timetable can be displayed.</p></div>}
         {viewMode === 'day' && termPeriods.length > 0 && !dateInTerm && <div className="availability-empty" role="status"><strong>No timetable applies to this date.</strong><p>Choose a date inside {term.starts_on} to {term.ends_on}. Dates outside the term are never shown as free.</p></div>}
-        {viewMode === 'day' && termPeriods.length > 0 && dateInTerm && <ol className="teacher-period-list" aria-label="Daily teaching timetable">
+        {viewMode === 'day' && termPeriods.length > 0 && dateInTerm && !showDay && <p className="availability-empty" role="status">
+          {weekdayForDate(date) === 7 ? 'Sunday is a campus holiday.' : 'No Saturday classes are scheduled.'}
+        </p>}
+        {viewMode === 'day' && termPeriods.length > 0 && dateInTerm && showDay && <ol className="teacher-period-list" aria-label="Daily teaching timetable">
           {day.rows.map((row) => {
             const isCurrent = row.period.id === currentPeriodId;
             const details = row.entry ? entryDetails(row.entry) : null;
@@ -106,17 +112,17 @@ export default function TeacherTimetable({
           })}
         </ol>}
         {viewMode === 'week' && termPeriods.length > 0 && <div className="teacher-week-scroll">
-          <div className="teacher-week-grid" role="table" aria-label="Weekly teaching timetable">
+          <div className="teacher-week-grid" style={{ "--timetable-days": weekDays.length }} role="table" aria-label="Weekly teaching timetable">
             <div className="teacher-week-row" role="row">
               <div className="teacher-week-corner" role="columnheader">Period</div>
-              {week.days.map((dayColumn) => <div className="teacher-week-head" role="columnheader" key={dayColumn.dayOfWeek}>
+              {weekDays.map((dayColumn) => <div className="teacher-week-head" role="columnheader" key={dayColumn.dayOfWeek}>
                 <strong>{dayColumn.short}</strong>
                 <small>{dateOnlyLabel(weekDateFor(dayColumn.dayOfWeek), { day: 'numeric' })}</small>
               </div>)}
             </div>
             {termPeriods.map((period) => <div className="teacher-week-row" role="row" key={period.id}>
               <div className="teacher-week-period" role="rowheader"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>
-              {week.days.map((dayColumn) => {
+              {weekDays.map((dayColumn) => {
                 const cell = dayColumn.cells.find((item) => item.period.id === period.id);
                 const cellDateCandidate = weekDateFor(dayColumn.dayOfWeek);
                 const cellDate = term && cellDateCandidate >= term.starts_on && cellDateCandidate <= term.ends_on ? cellDateCandidate : undefined;

@@ -98,7 +98,7 @@
 .teacher-slot-head strong{font-size:13px}
 .teacher-slot-meta{font-size: 12px;color:var(--ink-muted);line-height:1.6}
 .teacher-week-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-.teacher-week-grid{display:grid;grid-template-columns:120px repeat(7,minmax(112px,1fr));min-width:900px}
+.teacher-week-grid{display:grid;grid-template-columns:120px repeat(var(--timetable-days, 7),minmax(112px,1fr));min-width:calc(120px + var(--timetable-days, 7) * 112px)}
 .teacher-week-row{display:contents}
 .teacher-week-corner,.teacher-week-head,.teacher-week-period,.teacher-week-cell{border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
 .teacher-week-head:nth-child(8n){border-right:0}

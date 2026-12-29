@@ -1,3 +1,4 @@
+import { showTimetableDay } from '../../domain/timetable';
 import React, { useMemo, useState } from 'react';
 import { campusDate, shiftCampusDate } from '../../domain/bookingWindow';
 import {
@@ -58,6 +59,8 @@ export default function StudentTimetable({
   const current = currentPeriodState({ periods: termPeriods, now, timeZone });
   const currentPeriodId = selected && date === today ? current.period?.id || null : null;
   const dateInTerm = Boolean(term && date >= term.starts_on && date <= term.ends_on);
+  const weekDays = week.days.filter(day => showTimetableDay(day.dayOfWeek, day.cells.some(cell => cell.entry)));
+  const showDay = showTimetableDay(weekdayForDate(date), day.rows.some(row => row.entry));
   const weekStart = shiftCampusDate(date, 1 - weekdayForDate(date));
   const weekDateFor = (dayOfWeek) => shiftCampusDate(weekStart, Number(dayOfWeek) - 1);
   const changeDate = (next) => { if (next) onDateChange(next); };
@@ -105,7 +108,10 @@ export default function StudentTimetable({
 
         {viewMode === 'day' && termPeriods.length > 0 && <>
           {!dateInTerm && <div className="availability-empty" role="status"><strong>Outside the academic term.</strong></div>}
-          {dateInTerm && <ol className="student-period-list" aria-label="Daily section timetable">
+        {dateInTerm && !showDay && <p className="availability-empty" role="status">
+          {weekdayForDate(date) === 7 ? 'Sunday is a campus holiday.' : 'No Saturday classes are scheduled.'}
+        </p>}
+          {dateInTerm && showDay && <ol className="student-period-list" aria-label="Daily section timetable">
             {day.rows.map((row) => {
               const isCurrent = row.period.id === currentPeriodId;
               const entry = row.entry;
@@ -137,17 +143,17 @@ export default function StudentTimetable({
         </>}
 
         {viewMode === 'week' && termPeriods.length > 0 && <div className="student-week-scroll">
-          <div className="student-week-grid" role="table" aria-label="Weekly section timetable">
+          <div className="student-week-grid" style={{ "--timetable-days": weekDays.length }} role="table" aria-label="Weekly section timetable">
             <div className="student-week-row" role="row">
               <div className="student-week-corner" role="columnheader">Period</div>
-              {week.days.map((dayColumn) => <div className="student-week-head" role="columnheader" key={dayColumn.dayOfWeek}>
+              {weekDays.map((dayColumn) => <div className="student-week-head" role="columnheader" key={dayColumn.dayOfWeek}>
                 <strong>{dayColumn.short}</strong>
                 <small>{dateOnlyLabel(weekDateFor(dayColumn.dayOfWeek), { day: 'numeric' })}</small>
               </div>)}
             </div>
             {termPeriods.map((period) => <div className="student-week-row" role="row" key={period.id}>
               <div className="student-week-period" role="rowheader"><strong>{period.display_name}</strong><small>{clockTime(period.starts_at)}–{clockTime(period.ends_at)}</small></div>
-              {week.days.map((dayColumn) => {
+              {weekDays.map((dayColumn) => {
                 const cell = dayColumn.cells.find((item) => item.period.id === period.id);
                 const cellDateCandidate = weekDateFor(dayColumn.dayOfWeek);
                 const cellDate = term && cellDateCandidate >= term.starts_on && cellDateCandidate <= term.ends_on ? cellDateCandidate : undefined;
