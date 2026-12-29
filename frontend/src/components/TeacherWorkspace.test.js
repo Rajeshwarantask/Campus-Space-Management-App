@@ -185,7 +185,7 @@ test('my timetable shows daily classes, free periods with complete scope, weekly
 
   fireEvent.click(screen.getByRole('button', { name: 'Week' }));
   const week = screen.getByRole('table', { name: 'Weekly teaching timetable' });
-  expect(within(week).getAllByRole('columnheader')).toHaveLength(8);
+  expect(within(week).getAllByRole('columnheader')).toHaveLength(6);
   expect(within(week).getAllByText('Data Structures').length).toBeGreaterThanOrEqual(2);
   fireEvent.click(screen.getByRole('button', { name: 'Day' }));
 

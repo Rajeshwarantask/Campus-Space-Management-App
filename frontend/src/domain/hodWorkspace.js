@@ -377,10 +377,9 @@ export function departmentPeriodStats({
   const dates = Array.from({ length: days }, (_, offset) => shiftCampusDate(start, offset))
     .filter(day => term && day >= term.starts_on && day <= term.ends_on);
   const resultFor = (kind, ids) => {
-    const result = { active: ids?.length ?? null, free: null, average: null };
+    const result = { active: ids?.length ?? null, free: null };
     if (!dataReady || !dates.length || !periods.length || !ids) return result;
     const free = new Set();
-    let count = 0;
     let unknown = false;
     for (const day of dates) {
       const weekday = weekdayForDate(day);
@@ -391,15 +390,15 @@ export function departmentPeriodStats({
         for (const period of periods) {
           const { status } = academicAvailability({ kind, identity, start: period.starts_at,
             end: period.ends_at, completeness, termId: term.id, index });
-          if (status === 'free') { free.add(identity); count++; }
+          if (status === 'free') free.add(identity);
           if (status === 'unknown') unknown = true;
         }
       }
     }
-    if (!unknown) return { ...result, free: free.size, average: count / days };
+    if (!unknown) return { ...result, free: free.size };
     return result;
   };
-  return { days, rooms: resultFor('room', activeRooms), staff: resultFor('faculty', staff) };
+  return { rooms: resultFor('room', activeRooms), staff: resultFor('faculty', staff) };
 }
 
 export function departmentOverview({ scope, term, entries = [], entriesStatus = 'idle', academicData = {}, rooms = [], bookings = [], closures = [], now = new Date(), timeZone } = {}) {

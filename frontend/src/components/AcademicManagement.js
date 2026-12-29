@@ -1,3 +1,4 @@
+import { showTimetableDay } from '../domain/timetable';
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import TimetableImport from './TimetableImport';
@@ -78,9 +79,12 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
   const termEntries = entries.filter((entry) => entry.term_id === termId);
   const selectedCompleteness = completeness.find((item) => item.term_id === (completenessForm.term_id || termId) && item.scope_type === completenessForm.scope_type && (completenessForm.scope_type === 'institution' || item.section_id === (completenessForm.section_id || termSections[0]?.id)));
 
+  const previewDays = weekdays.filter(([day]) => showTimetableDay(day, termEntries.some(entry =>
+    entry.is_active !== false && Number(entry.day_of_week) === day &&
+    activePeriods.some(period => period.id === entry.academic_period_id))));
   const timetableGrid = activePeriods.map((period) => ({
     period,
-    days: weekdays.map(([day, label]) => ({
+    days: previewDays.map(([day, label]) => ({
       day,
       label,
       entry: termEntries.find((entry) => entry.is_active !== false && Number(entry.day_of_week) === day && entry.academic_period_id === period.id) || null,
@@ -336,7 +340,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
         </form>}
       </div>
       {currentTerm && <div className="academic-card"><div className="academic-heading-row"><CardHeading eyebrow="WEEKLY GRID" title="Section timetable" /><select aria-label="View timetable by section" value={entryForm.section_id} onChange={(event) => setEntryForm({ ...entryForm, section_id: event.target.value })}><option value="">All sections</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></div>
-        {timetableGrid.length ? <div className="academic-grid-wrap"><div className="academic-grid"><div className="academic-grid-head">Period</div>{weekdays.map(([, label]) => <div className="academic-grid-head" key={label}>{label.slice(0, 3)}</div>)}{timetableGrid.map(({ period, days }) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{days.map(({ day, entry }) => {
+        {timetableGrid.length ? <div className="academic-grid-wrap"><div className="academic-grid" style={{ "--timetable-days": previewDays.length }}><div className="academic-grid-head">Period</div>{previewDays.map(([, label]) => <div className="academic-grid-head" key={label}>{label.slice(0, 3)}</div>)}{timetableGrid.map(({ period, days }) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{days.map(({ day, entry }) => {
           const selectedSection = entryForm.section_id;
           const cellEntry = entry && (!selectedSection || entry.section_id === selectedSection) ? entry : null;
           const section = cellEntry && sections.find((item) => item.id === cellEntry.section_id);
@@ -444,6 +448,11 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
   ])).values()].sort((left, right) => left.display_name.localeCompare(right.display_name)) : roster;
   const facultyId = profiles.some(person => person.id === facultySelection) ? facultySelection : '';
 
+  const filteredEntries = termEntries.filter(entry =>
+    (!sectionId || entry.section_id === sectionId) && (!roomSelection || entry.room_id === roomSelection) &&
+    (!facultyId || entry.faculty_id === facultyId));
+  const visibleDays = weekdays.filter(([day]) => showTimetableDay(day, filteredEntries.some(entry =>
+    Number(entry.day_of_week) === day && termPeriods.some(period => period.id === entry.academic_period_id))));
   const timetableLoading = timetableStatus === 'loading' || timetableStatus === 'idle';
   const scopeStatus = sectionId
     ? completeness.find((item) => item.term_id === termId && item.scope_type === 'section' && item.section_id === sectionId)?.status
@@ -463,12 +472,12 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
             ? <>{timetableError} <button className="text-button" type="button" onClick={reloadTimetable}>Retry</button></>
             : 'Incomplete timetable. Empty periods are unverified.'}
         </div>}
-        <div className="academic-grid-wrap"><div className="academic-grid">
+        <div className="academic-grid-wrap"><div className="academic-grid" style={{ "--timetable-days": visibleDays.length }}>
           <div className="academic-grid-head">Period</div>
-          {weekdays.map(([day, label]) => <div className="academic-grid-head" key={day}>{label.slice(0, 3)}</div>)}
-          {termPeriods.map((period) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{weekdays.map(([day]) => {
+          {visibleDays.map(([day, label]) => <div className="academic-grid-head" key={day}>{label.slice(0, 3)}</div>)}
+          {termPeriods.map((period) => <React.Fragment key={period.id}><div className="academic-grid-period"><strong>{period.display_name}</strong><small>{shortTime(period.starts_at)}–{shortTime(period.ends_at)}</small></div>{visibleDays.map(([day]) => {
         const dayLoaded = !timetableLoading && !timetableError && !academicSchema.academicDataError;
-        const matches = dayLoaded ? termEntries.filter((item) => Number(item.day_of_week) === day && item.academic_period_id === period.id && (!sectionId || item.section_id === sectionId) && (!roomSelection || item.room_id === roomSelection) && (!facultyId || item.faculty_id === facultyId)) : [];
+        const matches = dayLoaded ? filteredEntries.filter(item => Number(item.day_of_week) === day && item.academic_period_id === period.id) : [];
         const entry = matches[0];
         const room = entry && rooms.find((item) => item.id === entry.room_id);
         const section = entry && sections.find((item) => item.id === entry.section_id);

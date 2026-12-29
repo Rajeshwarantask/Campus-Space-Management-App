@@ -159,3 +159,7 @@ export function normalizeRpcError(error) {
 
 const timetableDomain = { DEFAULT_PERIODS, hasRoomConflict, filterRooms, resolveAcademicDay, facultySchedule, utilizationSummary, explainAvailability, getPeriodInterval, normalizeRpcError };
 export default timetableDomain;
+
+export function showTimetableDay(dayOfWeek, hasClass) {
+  return Number(dayOfWeek) <= 5 || Boolean(hasClass);
+}

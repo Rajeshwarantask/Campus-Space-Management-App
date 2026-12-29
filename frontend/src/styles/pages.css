@@ -837,8 +837,6 @@
 .week-scroll th { position: sticky; top: 0; background: var(--surface-sunken); text-transform: capitalize; }
 .week-scroll :is(th, td) { padding: 8px; white-space: nowrap; }
 .week-scroll tr:has([aria-pressed="true"]) { background: var(--canvas-lavender); }
-.availability-summary { padding: clamp(12px, 2vw, 24px); }
-.availability-summary .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
 
 @media (min-width: 901px) and (max-height: 680px) {
   .metric-grid:has(+ .admin-grid) .metric-card { padding-block: 12px; }

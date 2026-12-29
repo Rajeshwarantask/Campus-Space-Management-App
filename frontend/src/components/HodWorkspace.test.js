@@ -130,9 +130,9 @@ test('closes the workspace for accounts without an authoritative HOD assignment'
   const { input } = renderWorkspace({ identity, departmentScope: resolveDepartmentScope({ identity }) });
   expect(await screen.findByRole('heading', { name: 'HOD Workspace is not available for this account' })).toBeInTheDocument();
   const stats = within(screen.getByRole('region', { name: 'Department period statistics' }));
-  expect(stats.getAllByText('—')).toHaveLength(6);
+  expect(stats.getAllByText('—')).toHaveLength(4);
   fireEvent.click(stats.getByRole('button', { name: 'Weekly' }));
-  expect(stats.getAllByText('—')).toHaveLength(6);
+  expect(stats.getAllByText('—')).toHaveLength(4);
   expect(screen.getByText(/does not infer HOD status/i)).toBeInTheDocument();
   expect(screen.getByText(/Authoritative department registry\./)).toBeInTheDocument();
   expect(screen.queryByRole('tab')).not.toBeInTheDocument();
@@ -183,7 +183,7 @@ test('computes department summaries from authoritative membership only', async (
   expect(stats.getByText('Active rooms')).toBeInTheDocument();
   fireEvent.click(stats.getByRole('button', { name: 'Weekly' }));
   expect(stats.getByRole('button', { name: 'Weekly' })).toHaveAttribute('aria-pressed', 'true');
-  expect(stats.getByText(/seven days/)).toBeInTheDocument();
+  expect(stats.queryByText(/Avg\. free|Free counts include/)).not.toBeInTheDocument();
   const facultyMetrics = within(facultyCard).getAllByRole('strong');
   expect(facultyMetrics.map((node) => node.textContent)).toEqual(['1', '1', '1', '1', '0']);
 

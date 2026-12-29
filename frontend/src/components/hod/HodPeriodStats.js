@@ -16,9 +16,5 @@ export default function HodPeriodStats({ scope, term, now, timeZone, operatingDa
     ['Free rooms', stats.rooms.free],
     ['Active staff', stats.staff.active],
     ['Free staff', stats.staff.free],
-    ['Avg. free room periods per day', stats.rooms.average],
-    ['Avg. free staff periods per day', stats.staff.average],
-  ].map(([label, value]) => ({ label, value }))}>
-    <p className="hod-note">Free counts include rooms and staff with at least one timetable gap. Averages divide total free periods by {stats.days === 7 ? 'seven days' : 'one day'}.</p>
-  </OverviewStats>;
+  ].map(([label, value]) => ({ label, value }))} />;
 }

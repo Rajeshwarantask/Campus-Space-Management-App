@@ -4,7 +4,7 @@ jest.mock('../services/academicService', () => ({
 jest.mock('../lib/supabase', () => ({ supabase: { rpc: jest.fn(), from: jest.fn(), auth: { getUser: jest.fn() } } }));
 
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AcademicTimetableView } from './AcademicManagement';
 import * as academicService from '../services/academicService';
 
@@ -49,7 +49,7 @@ test('keeps the room selected by search and displays a recurring semester schedu
   expect(screen.getByLabelText('Room')).toHaveValue('r1');
   expect(screen.queryByRole('button', { name: /week/i })).not.toBeInTheDocument();
   expect(Array.from(container.querySelectorAll('.academic-grid-head'), el => el.textContent))
-    .toEqual(['Period', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+    .toEqual(['Period', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
   await screen.findByText('Physics');
 });
 
@@ -77,4 +77,17 @@ test('HOD sees their sections with cross-department teachers', async () => {
   expect(screen.queryByRole('option', { name: /ECE-Y1-A/ })).toBeNull();
   expect(screen.queryByText('ECE-only class')).toBeNull();
   expect(screen.getAllByText('No department class').length).toBeGreaterThan(0);
+});
+
+
+test('shows a weekend column only when the selected timetable has a class that day', async () => {
+  academicService.loadTermTimetableEntries.mockResolvedValue({ data: [
+    ...entries, { ...entries[0], id: 'extra', day_of_week: 7, room_id: 'r2' },
+  ] });
+  const { container } = render(<AcademicTimetableView {...props} initialContext={{ roomId: 'r1' }} />);
+  await screen.findByText('Physics');
+  expect(container.querySelector('.academic-grid')).not.toHaveTextContent('Sun');
+  fireEvent.change(screen.getByLabelText('Room'), { target: { value: 'r2' } });
+  expect(container.querySelector('.academic-grid')).toHaveTextContent('Sun');
+  expect(container.querySelector('.academic-grid')).not.toHaveTextContent('Sat');
 });
