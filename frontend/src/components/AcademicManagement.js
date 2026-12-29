@@ -433,7 +433,7 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
     (!departmentScoped || (departmentId && section.department_id === departmentId)));
   const sectionId = termSections.some((section) => section.id === sectionSelection) ? sectionSelection : '';
   const termPeriods = periods.filter((period) => period.term_id === termId && period.is_active).slice().sort((a, b) => a.period_number - b.period_number);
-  const { entries: loadedEntries, status: timetableStatus, error: timetableError, retry: reloadTimetable } = useTermTimetable(termId || null, { disabled: !academicSchema.available });
+  const { entries: loadedEntries, status: timetableStatus, error: timetableError, retry: reloadTimetable } = useTermTimetable(termId || null, { disabled: !academicSchema.available || (departmentScoped && !departmentId) });
   const sectionIds = new Set(termSections.map(section => section.id));
   const termEntries = loadedEntries.filter(entry => entry.term_id === termId && entry.is_active !== false &&
     (!departmentScoped || sectionIds.has(entry.section_id)));
@@ -452,11 +452,12 @@ function AcademicTimetableView({ rooms, bookings, academicData = {}, academicSch
   const visibleBookings = bookings.filter((booking) => ['confirmed', 'checked_in'].includes(booking.status)).slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
 
   return <section className="page-content academic-management term-timetable">
-    {!academicSchema.available ? <div className="academic-schema-state" role="status"><div><strong>{academicSchema.schemaMissing ? 'Academic timetable migration required' : 'Academic timetable is unavailable'}</strong><p>{academicSchema.error || 'No academic-term schedule is available. Empty rows are not treated as free.'}</p></div></div> : <>
+    {departmentScoped && !departmentId ? <div className="academic-empty" role="status">Department assignment unavailable.</div>
+      : !academicSchema.available ? <div className="academic-schema-state" role="status"><div><strong>{academicSchema.schemaMissing ? 'Academic timetable migration required' : 'Academic timetable is unavailable'}</strong><p>{academicSchema.error || 'No academic-term schedule is available. Empty rows are not treated as free.'}</p></div></div> : <>
       <div className="academic-heading-row academic-timetable-filters"><label className="compact-select">Academic term<select value={termId} onChange={(event) => { setTermSelection(event.target.value); setSectionSelection(''); }}><option value="">Choose term</option>{terms.map((item) => <option key={item.id} value={item.id}>{years.find((year) => year.id === item.academic_year_id)?.name || 'Academic year'} · {item.name}</option>)}</select></label><label className="compact-select">Section<select value={sectionId} onChange={(event) => setSectionSelection(event.target.value)}><option value="">All sections</option>{termSections.map((section) => <option key={section.id} value={section.id}>{section.code} · {section.name}</option>)}</select></label><label className="compact-select">Room<select value={roomSelection} onChange={(event) => setRoomSelection(event.target.value)}><option value="">All rooms</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.code}</option>)}</select></label><label className="compact-select">Faculty<select value={facultyId} onChange={(event) => setFacultySelection(event.target.value)}><option value="">All faculty</option>{profiles.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label>
         {term && <StatusBadge status={scopeStatus || 'not_configured'} />}
       </div>
-      {departmentScoped && !departmentId ? <div className="academic-empty" role="status">Department assignment unavailable.</div> : !term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <>
+      {!term ? <div className="academic-empty"><strong>No academic term is configured.</strong></div> : !termPeriods.length ? <div className="academic-empty"><strong>No canonical periods have been configured for this term.</strong></div> : <>
         {(timetableLoading || timetableError || !isComplete) && <div className="availability-notice" role="status">
           {timetableLoading ? 'Loading timetable…' : timetableError
             ? <>{timetableError} <button className="text-button" type="button" onClick={reloadTimetable}>Retry</button></>

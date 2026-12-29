@@ -78,20 +78,17 @@ const EMPTY_IDENTITY = {
   reason: '',
 };
 
-// The current role contract only contains `user`, `admin`, `event_organizer` and `blocked`,
-// and the checked-in schema has no HOD table or HOD-to-department assignment. This resolver is the
-// single place a future authoritative source plugs in. It never infers HOD status from email,
-// display name, staff identifier, account role or free-text department fields.
+// Department scope comes from a verified HOD role and active registry assignment.
 export function resolveHodIdentity({ userId, role, roleVerified = false, academicData = {}, departmentAssignments = [], departments = [] } = {}) {
   if (!userId) return { ...EMPTY_IDENTITY, reason: 'Sign in to establish a department identity.' };
   if (!roleVerified) {
     return { ...EMPTY_IDENTITY, status: 'unavailable', reason: 'Your account role could not be verified, so department identity stays unavailable.' };
   }
-  if (role === 'blocked') {
+  if (role !== 'hod') {
     return { ...EMPTY_IDENTITY, status: 'denied', reason: 'This account is not permitted to use the HOD Workspace.' };
   }
   const assignments = (Array.isArray(departmentAssignments) ? departmentAssignments : [])
-    .filter((assignment) => assignment && assignment.hod_user_id === userId);
+    .filter((assignment) => assignment && assignment.is_active !== false && assignment.hod_user_id === userId);
   if (assignments.length === 0) {
     return {
       ...EMPTY_IDENTITY,
@@ -108,7 +105,7 @@ export function resolveHodIdentity({ userId, role, roleVerified = false, academi
   }
   const assignment = assignments[0];
   const departmentId = typeof assignment.department_id === 'string' && assignment.department_id.trim() ? assignment.department_id : null;
-  const department = departmentId ? (Array.isArray(departments) ? departments : []).find((item) => item && item.id === departmentId) : null;
+  const department = departmentId ? (Array.isArray(departments) ? departments : []).find((item) => item && item.is_active !== false && item.id === departmentId) : null;
   if (!departmentId || !department || typeof department.name !== 'string' || !department.name.trim()) {
     return {
       ...EMPTY_IDENTITY,

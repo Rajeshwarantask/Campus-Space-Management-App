@@ -271,7 +271,8 @@ test('a verified HOD receives the Department destination and department-scoped w
         departments: [{ id: 'dept-it', code: 'IT', name: 'Information Technology', is_active: true }],
         programmes: [{ id: 'prog-it', department_id: 'dept-it', code: 'BTECH-IT', name: 'B.Tech IT', is_active: true }],
         cohorts: [{ id: 'coh-1', programme_id: 'prog-it', label: '2026 Intake' }],
-        sections: [{ id: 's1', term_id: 't1', code: 'IT-Y1-A', name: 'IT Year 1 Section A', year_of_study: 1, department_id: 'dept-it', programme_id: 'prog-it', cohort_id: 'coh-1', is_active: true }],
+        sections: [{ id: 's1', term_id: 't1', code: 'IT-Y1-A', name: 'IT Year 1 Section A', year_of_study: 1, department_id: 'dept-it', programme_id: 'prog-it', cohort_id: 'coh-1', is_active: true },
+          { id: 's2', term_id: 't1', code: 'ECE-Y1-A', name: 'ECE Section A', department_id: 'dept-ece', is_active: true }],
         departmentAssignments: [{ id: 'hod-1', department_id: 'dept-it', hod_user_id: FACULTY_ID, is_active: true }],
         studentProfiles: [{ id: STUDENT_ID, display_name: 'Aarav Sharma', registration_number: 'NSIT-2026-IT-0001', admission_cohort_id: 'coh-1' }],
         enrollments: [{ id: 'enr-1', student_id: STUDENT_ID, section_id: 's1', term_id: 't1', is_active: true }],
@@ -293,6 +294,10 @@ test('a verified HOD receives the Department destination and department-scoped w
   fireEvent.click(screen.getByRole('tab', { name: 'Students' }));
   expect(await screen.findByRole('heading', { name: 'Department students.' })).toBeInTheDocument();
   expect(await screen.findByText('Aarav Sharma')).toBeInTheDocument();
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Sections' }));
+  expect(await screen.findByRole('option', { name: /IT-Y1-A/ })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: /ECE-Y1-A/ })).toBeNull();
 });
 
 test('HOD role without an authoritative assignment stays closed', async () => {
@@ -300,6 +305,14 @@ test('HOD role without an authoritative assignment stays closed', async () => {
   render(<App />);
   expect(await screen.findByRole('heading', { name: 'HOD Workspace is not available for this account' })).toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: /Department Overview/i })).not.toBeInTheDocument();
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
+  expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Sections' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Faculty' })).toBeNull();
+
+  fireEvent.click(primaryNav().getByRole('button', { name: 'Timetable' }));
+  expect(await screen.findByText('Department assignment unavailable.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Section')).toBeNull();
 });
 
 test('academic data failures never expose Department access to other roles', async () => {

@@ -63,7 +63,7 @@ const academicData = { periods, completeness, sections, subjects, facultyProfile
 const assignments = [{ hod_user_id: USER_ID, department_id: 'd1' }];
 const departments = [{ id: 'd1', name: 'Computer Science' }];
 
-const verifiedIdentity = (extra = {}) => resolveHodIdentity({ userId: USER_ID, role: 'user', roleVerified: true, academicData, departmentAssignments: assignments, departments, ...extra });
+const verifiedIdentity = (extra = {}) => resolveHodIdentity({ userId: USER_ID, role: 'hod', roleVerified: true, academicData, departmentAssignments: assignments, departments, ...extra });
 const scoped = (membership = {}) => resolveDepartmentScope({ identity: verifiedIdentity(), departmentMembership: membership });
 
 describe('HOD identity, scope and access', () => {
@@ -71,23 +71,23 @@ describe('HOD identity, scope and access', () => {
     const verified = verifiedIdentity({ academicData: { ...academicData, facultyProfiles: [...facultyProfiles, { id: USER_ID, display_name: 'Dr. Hana Okafor' }] } });
     expect(verified).toMatchObject({ status: 'verified', departmentId: 'd1', departmentName: 'Computer Science', displayName: 'Dr. Hana Okafor' });
 
-    expect(resolveHodIdentity({ role: 'user', roleVerified: true }).status).toBe('unauthenticated');
-    expect(resolveHodIdentity({ userId: USER_ID, role: 'user', roleVerified: false, departmentAssignments: assignments, departments }).status).toBe('unavailable');
+    expect(resolveHodIdentity({ role: 'hod', roleVerified: true }).status).toBe('unauthenticated');
+    expect(resolveHodIdentity({ userId: USER_ID, role: 'hod', roleVerified: false, departmentAssignments: assignments, departments }).status).toBe('unavailable');
     expect(resolveHodIdentity({ userId: USER_ID, role: 'blocked', roleVerified: true, departmentAssignments: assignments, departments }).status).toBe('denied');
 
-    const unverified = resolveHodIdentity({ userId: USER_ID, role: 'user', roleVerified: true, academicData, departmentAssignments: [], departments });
+    const unverified = resolveHodIdentity({ userId: USER_ID, role: 'hod', roleVerified: true, academicData, departmentAssignments: [], departments });
     expect(unverified.status).toBe('unverified');
     expect(unverified.reason).toMatch(/does not infer HOD status/i);
 
     // A display name, staff identifier or department free text never grants HOD status.
-    const inferred = resolveHodIdentity({ userId: 'f1', role: 'user', roleVerified: true, academicData: { ...academicData, subjects: [{ id: 'sub1', code: 'CS101', name: 'Data Structures', department: 'Computer Science' }] }, departmentAssignments: [{ hod_user_id: 'someone-else', department_id: 'd1' }], departments });
+    const inferred = resolveHodIdentity({ userId: 'f1', role: 'hod', roleVerified: true, academicData: { ...academicData, subjects: [{ id: 'sub1', code: 'CS101', name: 'Data Structures', department: 'Computer Science' }] }, departmentAssignments: [{ hod_user_id: 'someone-else', department_id: 'd1' }], departments });
     expect(inferred.status).toBe('unverified');
 
-    const ambiguous = resolveHodIdentity({ userId: USER_ID, role: 'user', roleVerified: true, departmentAssignments: [...assignments, { hod_user_id: USER_ID, department_id: 'd2' }], departments: [...departments, { id: 'd2', name: 'Mathematics' }] });
+    const ambiguous = resolveHodIdentity({ userId: USER_ID, role: 'hod', roleVerified: true, departmentAssignments: [...assignments, { hod_user_id: USER_ID, department_id: 'd2' }], departments: [...departments, { id: 'd2', name: 'Mathematics' }] });
     expect(ambiguous.status).toBe('unavailable');
     expect(ambiguous.reason).toMatch(/More than one department assignment/i);
 
-    const missingRegistry = resolveHodIdentity({ userId: USER_ID, role: 'user', roleVerified: true, departmentAssignments: assignments, departments: [] });
+    const missingRegistry = resolveHodIdentity({ userId: USER_ID, role: 'hod', roleVerified: true, departmentAssignments: assignments, departments: [] });
     expect(missingRegistry.status).toBe('unavailable');
     expect(missingRegistry.reason).toMatch(/department registry/i);
   });
@@ -113,7 +113,7 @@ describe('HOD identity, scope and access', () => {
     const invalidMembership = scoped({ facultyIds: [], sectionIds: ['', 's1'], roomIds: 'r1' });
     expect(invalidMembership.members).toEqual({ facultyIds: null, sectionIds: null, roomIds: null });
 
-    const unverifiedScope = resolveDepartmentScope({ identity: resolveHodIdentity({ userId: USER_ID, role: 'user', roleVerified: true, departmentAssignments: [], departments: [] }) });
+    const unverifiedScope = resolveDepartmentScope({ identity: resolveHodIdentity({ userId: USER_ID, role: 'hod', roleVerified: true, departmentAssignments: [], departments: [] }) });
     expect(unverifiedScope.status).toBe('unavailable');
     expect(unverifiedScope.departmentName).toBeNull();
 
