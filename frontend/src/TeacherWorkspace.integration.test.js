@@ -69,7 +69,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   supabase.from.mockImplementation(() => makeQuery());
   academicService.fetchAllRows.mockResolvedValue({ data: [], error: null });
-  academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: '', failed: [], data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]) });
+  academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: '', failed: [], data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter', department_id: 'it' }]) });
   academicService.loadRoomsWithCategory.mockResolvedValue({ data: [room], error: null });
   academicService.loadTimetableEntries.mockResolvedValue({ data: [], error: null });
   academicService.loadTermTimetableEntries.mockResolvedValue({ data: [integrationEntry()], error: null });
@@ -108,7 +108,7 @@ test('App does not open the Faculty Workspace for authenticated users without a 
 });
 
 test('App shows the faculty identity gate when academic reference data is unavailable', async () => {
-  const failedData = baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]);
+  const failedData = baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter', department_id: 'it' }]);
   academicService.loadAcademicData.mockResolvedValue({ available: true, schemaMissing: false, error: 'Academic reference data could not be loaded.', failed: [{ key: 'years', error: { message: 'denied' } }], data: failedData });
   render(<App />);
   await screen.findByText(/Some campus information could not be loaded/i);

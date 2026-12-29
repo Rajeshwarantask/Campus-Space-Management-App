@@ -37,7 +37,7 @@ export function useMeetings(enabled) {
   return { rows, refresh: () => setRevision(n => n + 1) };
 }
 
-export default function Meetings({ role, timeZone, calendar }) {
+export default function Meetings({ role, timeZone, calendar, canCreate = Boolean(audience[role]) }) {
   const { rows, refresh } = calendar;
   const [editing, setEditing] = useState(false);
   const [key, setKey] = useState('');
@@ -154,13 +154,13 @@ export default function Meetings({ role, timeZone, calendar }) {
         <button className="secondary-button" aria-pressed={view === 'meetings'} onClick={() => setView('meetings')}>Meetings</button>
         <button className="secondary-button" aria-pressed={view === 'history'} disabled={editing} onClick={() => setView('history')}>History</button>
       </div>
-      {view === 'meetings' && audience[role] && !editing && <button className="primary-button" disabled={!rows} onClick={() => {
+      {view === 'meetings' && canCreate && !editing && <button className="primary-button" disabled={!rows} onClick={() => {
         setMessage(''); setEditing(true);
       }}>New meeting</button>}
       {view === 'meetings' && <button className="secondary-button" disabled={busy} onClick={refresh}>Refresh</button>}
     </div>
     <div role="status">{message}</div>
-    {editing && <form className="personal-card personal-editor" onSubmit={save}>
+    {editing && canCreate && <form className="personal-card personal-editor" onSubmit={save}>
       <div className="meeting-form-columns">
         <div className="meeting-fields">
           <label>Title<input name="title" required maxLength={120} /></label>

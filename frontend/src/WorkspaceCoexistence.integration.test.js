@@ -155,7 +155,13 @@ test('verified faculty receive the Faculty navigation and faculty workspace by d
   mockRole('faculty');
   academicService.loadAcademicData.mockResolvedValue({
     available: true, schemaMissing: false, error: '', failed: [],
-    data: baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter' }]),
+    data: {
+      ...baseAcademicData([{ id: FACULTY_ID, display_name: 'Dr. John Peter', department_id: 'it' }]),
+      sections: [
+        { id: 's1', term_id: 't1', code: 'IT-A', name: 'IT Section A', department_id: 'it', is_active: true },
+        { id: 's2', term_id: 't1', code: 'ECE-A', name: 'ECE Section A', department_id: 'ece', is_active: true },
+      ],
+    },
   });
   render(<App />);
   await screen.findByRole('heading', { level: 1, name: 'Overview' });
@@ -178,6 +184,15 @@ test('verified faculty receive the Faculty navigation and faculty workspace by d
   fireEvent.click(primaryNav().getByRole('button', { name: 'Search' }));
   expect(await screen.findByLabelText('Room code or name')).toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: 'My Sections' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Sections' }));
+  expect(await screen.findByRole('option', { name: /IT-A/ })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: /ECE-A/ })).toBeNull();
+  expect(screen.queryByText(/ECE Section A/)).toBeNull();
+
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Open timetable' }))[0]);
+  expect(await screen.findByLabelText('Section')).toHaveValue('s1');
+  expect(screen.getByRole('option', { name: /IT-A/ })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: /ECE-A/ })).toBeNull();
 });
 
 test('faculty role without a linked faculty profile stays closed', async () => {
