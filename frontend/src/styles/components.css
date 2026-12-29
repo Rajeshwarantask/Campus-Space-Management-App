@@ -131,8 +131,6 @@
   color: var(--clay-ink);
 }
 
-.cancel-button:disabled { opacity: 0.55; }
-
 .cancel-button:hover:not(:disabled) {
   background: var(--clay-tint);
 }
@@ -449,7 +447,7 @@
   border: 1px solid var(--sand-line);
   border-radius: var(--radius-md);
   background: var(--sand-tint);
-  color: var(--clay-ink);
+  color: var(--sand-ink);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }

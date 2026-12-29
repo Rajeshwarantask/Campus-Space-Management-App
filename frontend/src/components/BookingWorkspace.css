@@ -14,7 +14,7 @@
   margin: 0;
   padding: 16px;
   border-radius: var(--radius-lg);
-  background: var(--wash-powder);
+  background: var(--surface-inset);
 }
 .booking-times, .booking-options {
   display: grid;

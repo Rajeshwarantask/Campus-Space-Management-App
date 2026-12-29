@@ -349,7 +349,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
           const faculty = cellEntry && facultyProfiles.find((item) => item.id === cellEntry.faculty_id);
           const room = cellEntry && rooms.find((item) => item.id === cellEntry.room_id);
           return <div className={cellEntry ? 'academic-grid-cell occupied' : 'academic-grid-cell'} key={`${period.id}-${day}`}>
-            {cellEntry ? <><strong>{subject?.name || cellEntry.subject}</strong><small>{section?.code || 'Section'} · {faculty?.display_name || 'Faculty'} · {room?.code || 'Room'}</small><div className="academic-record-actions"><button type="button" className="text-button" onClick={() => editEntry(cellEntry)}>Edit</button><button type="button" className="cancel-button" disabled={saving} onClick={() => removeEntry(cellEntry)}>Remove</button></div></> : <span>—</span>}
+            {cellEntry ? <><strong>{subject?.name || cellEntry.subject}</strong><small>{section?.code || 'Section'} · {faculty?.display_name || 'Faculty'} · {room?.code || 'Room'}</small><div className="academic-record-actions"><button type="button" className="text-button" onClick={() => editEntry(cellEntry)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => removeEntry(cellEntry)}>Remove</button></div></> : <span>—</span>}
           </div>;
         })}</React.Fragment>)}</div></div> : <EmptyRecords text="Define academic periods to build the timetable grid." />}
         <p className="academic-helper">Conflicting changes are rejected</p>
@@ -366,7 +366,7 @@ function AcademicManagement({ available, schemaMissing = false, schemaError, aca
         <div className="academic-current-status"><span>Current scope status</span><StatusBadge status={selectedCompleteness?.status || 'not_configured'} /></div>
         <label>New status<select value={completenessForm.status} onChange={(event) => setCompletenessForm({ ...completenessForm, status: event.target.value })}><option value="not_configured">Not configured</option><option value="in_progress">In progress</option><option value="complete">Complete</option><option value="published">Published</option></select></label>
         <div className="academic-form-actions"><button className="primary-button" disabled={saving || !terms.length}>{saving ? 'Saving…' : 'Save completeness status'}</button>
-          <button type="button" className="cancel-button" disabled={saving} onClick={() => { setError(''); setCompletenessForm(emptyCompleteness); }}>Cancel</button>
+          <button type="button" className="secondary-button" disabled={saving} onClick={() => { setError(''); setCompletenessForm(emptyCompleteness); }}>Cancel</button>
         </div>
       </form>
       <div className="academic-card"><CardHeading eyebrow="TERM STATUS" title="Configured scopes" />{completeness.length ? <div className="academic-record-list">{completeness.map((item) => <article className="academic-record" key={item.id}><div><strong>{terms.find((term) => term.id === item.term_id)?.name || 'Term unavailable'} · {item.scope_type === 'institution' ? 'Institution' : sections.find((section) => section.id === item.section_id)?.name || 'Section'}</strong><p>Updated {new Date(item.updated_at).toLocaleString()}</p><StatusBadge status={item.status} /></div><button type="button" className="text-button" onClick={() => { setSelectedTermId(item.term_id); setCompletenessForm({ term_id: item.term_id, scope_type: item.scope_type, section_id: item.section_id || '', status: item.status }); }}>Edit status</button></article>)}</div> : <EmptyRecords text="No completeness status has been declared. The timetable is treated as not configured." />}</div>
@@ -405,7 +405,7 @@ function CardHeading({ title }) {
 
 function FormActions({ busy, editing, onCancel, label, submitText }) {
   return <div className="academic-form-actions"><button className="primary-button" type="submit" disabled={busy}>{busy ? 'Saving…' : submitText || (editing ? `Save ${label}` : `Create ${label}`)}</button>
-    <button type="button" className="cancel-button" onClick={onCancel} disabled={busy}>{editing ? 'Cancel edit' : 'Cancel'}</button></div>;
+    <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>{editing ? 'Cancel edit' : 'Cancel'}</button></div>;
 }
 
 function StatusOptions() {

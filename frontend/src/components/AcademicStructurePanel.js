@@ -212,7 +212,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Institution name<input required maxLength="120" value={institutionForm.name} onChange={(event) => setInstitutionForm({ ...institutionForm, name: event.target.value })} placeholder="Northstar Institute" /></label>
           </div>
           <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'institution'}>{saving === 'institution' ? 'Saving…' : 'Save institution'}</button>
-            <button type="button" className="cancel-button" disabled={!!saving} onClick={() => { setError(''); setInstitutionForm(emptyInstitution); }}>Cancel</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setInstitutionForm(emptyInstitution); }}>Cancel</button>
           </div>
         </form>
         <div className="academic-card">
@@ -230,7 +230,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Department name<input required maxLength="120" value={departmentForm.name} onChange={(event) => setDepartmentForm({ ...departmentForm, name: event.target.value })} placeholder="Information Technology" /></label>
           </div>
           <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'department'}>{saving === 'department' ? 'Saving…' : 'Add department'}</button>
-            <button type="button" className="cancel-button" disabled={!!saving} onClick={() => { setError(''); setDepartmentForm(emptyDepartment); }}>Cancel</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setDepartmentForm(emptyDepartment); }}>Cancel</button>
           </div>
         </form>
         <div className="academic-card">
@@ -249,7 +249,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
           </div>
           <label>Programme name<input required maxLength="120" value={programmeForm.name} onChange={(event) => setProgrammeForm({ ...programmeForm, name: event.target.value })} placeholder="B.Tech Information Technology" /></label>
           <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'programme'}>{saving === 'programme' ? 'Saving…' : 'Add programme'}</button>
-            <button type="button" className="cancel-button" disabled={!!saving} onClick={() => { setError(''); setProgrammeForm(emptyProgramme); }}>Cancel</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setProgrammeForm(emptyProgramme); }}>Cancel</button>
           </div>
         </form>
         <div className="academic-card">
@@ -267,7 +267,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
             <label>Admission academic year<select value={cohortForm.admissionYearId} onChange={(event) => setCohortForm({ ...cohortForm, admissionYearId: event.target.value })}><option value="">Not linked</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
           </div>
           <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'cohort'}>{saving === 'cohort' ? 'Saving…' : 'Add admission cohort'}</button>
-            <button type="button" className="cancel-button" disabled={!!saving} onClick={() => { setError(''); setCohortForm(emptyCohort); }}>Cancel</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setCohortForm(emptyCohort); }}>Cancel</button>
           </div>
         </form>
         <div className="academic-card">
@@ -290,7 +290,7 @@ export default function AcademicStructurePanel({ academicData = {}, onRefresh, o
           </div>
           <p className="academic-helper">Sections group students</p>
           <div className="academic-form-actions"><button type="submit" className="primary-button" disabled={saving === 'section' || !sectionForm.sectionId}>{saving === 'section' ? 'Saving…' : 'Save section links'}</button>
-            <button type="button" className="cancel-button" disabled={!!saving} onClick={() => { setError(''); setSectionForm(emptySectionLinks); }}>Cancel</button>
+            <button type="button" className="secondary-button" disabled={!!saving} onClick={() => { setError(''); setSectionForm(emptySectionLinks); }}>Cancel</button>
           </div>
         </form>
         <div className="academic-card">

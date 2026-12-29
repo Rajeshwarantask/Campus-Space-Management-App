@@ -215,7 +215,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
           onSubmit={submitProvision}
           footer={
             <>
-              <Button type="button" variant="danger" onClick={() => setFormOpen(false)}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={() => setFormOpen(false)}>Cancel</Button>
               <Button type="submit" loading={busy}>Provision student</Button>
             </>
           }
@@ -247,7 +247,7 @@ export default function HodStudents({ scope, academicData = {}, onToast = () => 
           onSubmit={submitEnrolment}
           footer={
             <>
-              <Button type="button" variant="danger" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
               <Button type="submit" loading={busy} disabled={!enrolment.sectionId}>Save enrolment</Button>
             </>
           }

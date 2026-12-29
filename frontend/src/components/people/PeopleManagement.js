@@ -312,7 +312,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                   <button type="button" className="text-button" onClick={() => setProfile({ kind: 'student', id: student.id })}>View</button>
                   <button type="button" className="text-button" onClick={() => setEnrolment({ open: true, studentId: student.id, name: student.name, programmeId: student.programmeId || '', year: student.yearOfStudy ? `${student.yearOfStudy}` : '', sectionId: student.sectionId || '' })}>Change enrolment</button>
                   {student.role && (
-                    <button type="button" className={student.accountStatus === 'active' ? 'cancel-button' : 'text-button'} onClick={() => setAccountStatus(student)}>
+                    <button type="button" className="text-button" onClick={() => setAccountStatus(student)}>
                       {student.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
                     </button>
                   )}
@@ -361,7 +361,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                   <button type="button" className="text-button" onClick={() => setProfile({ kind: 'faculty', id: person.id })}>View</button>
                   <button type="button" className="text-button" onClick={() => setDepartmentChange({ open: true, userId: person.id, name: person.name, departmentId: person.departmentId || '' })}>Change department</button>
                   {person.role && (
-                    <button type="button" className={person.accountStatus === 'active' ? 'cancel-button' : 'text-button'} onClick={() => setAccountStatus(person)}>
+                    <button type="button" className="text-button" onClick={() => setAccountStatus(person)}>
                       {person.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
                     </button>
                   )}
@@ -401,7 +401,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
               {selectedDepartment.assignmentId ? (
                 <>
                   <p><strong>{selectedDepartment.hodName}</strong>{selectedDepartment.hodDirectoryId ? ` · ${selectedDepartment.hodDirectoryId}` : ''}</p>
-                  <Button type="button" variant="danger" onClick={() => endHod(selectedDepartment)} loading={busy}>End assignment</Button>
+                  <Button type="button" variant="secondary" onClick={() => endHod(selectedDepartment)} loading={busy}>End assignment</Button>
                 </>
               ) : (
                 <p className="muted">No active HOD assignment is recorded for this department.</p>
@@ -414,7 +414,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
                   </select>
                 </label>
                 <Button type="button" onClick={() => assignHod(selectedDepartment)} loading={busy} disabled={!hodCandidate}>{selectedDepartment.assignmentId ? 'Replace HOD' : 'Assign HOD'}</Button>
-                <Button type="button" variant="danger" disabled={busy} onClick={() => {
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => {
                   setHodCandidate('');
                   setHodDepartment('');
                   departmentSelect.current?.focus();
@@ -480,7 +480,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           onSubmit={submitProvision}
           footer={
             <>
-              <Button type="button" variant="danger" onClick={() => setProvision({ open: false, role: provision.role })}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={() => setProvision({ open: false, role: provision.role })}>Cancel</Button>
               <Button type="submit" loading={busy}>Provision account</Button>
             </>
           }
@@ -558,7 +558,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           onSubmit={submitEnrolment}
           footer={
             <>
-              <Button type="button" variant="danger" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={() => setEnrolment({ open: false, studentId: '', name: '', programmeId: '', year: '', sectionId: '' })}>Cancel</Button>
               <Button type="submit" loading={busy} disabled={!enrolment.sectionId}>Save enrolment</Button>
             </>
           }
@@ -593,7 +593,7 @@ export default function PeopleManagement({ academicData = {}, academicSchema = {
           onSubmit={submitDepartmentChange}
           footer={
             <>
-              <Button type="button" variant="danger" onClick={() => setDepartmentChange({ open: false, userId: '', name: '', departmentId: '' })}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={() => setDepartmentChange({ open: false, userId: '', name: '', departmentId: '' })}>Cancel</Button>
               <Button type="submit" loading={busy} disabled={!departmentChange.departmentId}>Save department</Button>
             </>
           }
