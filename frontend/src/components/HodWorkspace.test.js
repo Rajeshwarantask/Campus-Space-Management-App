@@ -54,7 +54,7 @@ const entries = [
 const assignments = [{ hod_user_id: USER_ID, department_id: 'd1' }];
 const departments = [{ id: 'd1', name: 'Computer Science' }];
 
-const identityFor = (overrides = {}) => resolveHodIdentity({ userId: USER_ID, role: 'user', roleVerified: true, academicData, departmentAssignments: assignments, departments, ...overrides });
+const identityFor = (overrides = {}) => resolveHodIdentity({ userId: USER_ID, role: 'hod', roleVerified: true, academicData, departmentAssignments: assignments, departments, ...overrides });
 const scopeFor = (membership = {}, identity = identityFor()) => resolveDepartmentScope({ identity, departmentMembership: membership });
 
 const props = (overrides = {}) => ({
