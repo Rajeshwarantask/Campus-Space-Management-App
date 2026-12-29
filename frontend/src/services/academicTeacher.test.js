@@ -19,7 +19,7 @@ test('loads every page of a term timetable from the derived schedule view', asyn
   supabase.from.mockReturnValue(query);
   const result = await loadTermTimetableEntries('t1');
   expect(supabase.from).toHaveBeenCalledWith('timetable_schedule');
-  expect(query.select).toHaveBeenCalledWith('id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active');
+  expect(query.select).toHaveBeenCalledWith('faculty_name,id,room_id,faculty_id,subject,day_of_week,period,starts_at,ends_at,term_id,section_id,subject_id,academic_period_id,is_active');
   expect(query.eq).toHaveBeenCalledWith('term_id', 't1');
   expect(result).toMatchObject({ data: rows, error: null, complete: true });
   expect(query.range).toHaveBeenCalledWith(0, 499);

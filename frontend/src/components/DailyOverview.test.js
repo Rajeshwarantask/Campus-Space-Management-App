@@ -1,4 +1,6 @@
-import { dailyCounts, scheduleCounts, highlights } from './DailyOverview';
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import DailyOverview, { dailyCounts, scheduleCounts, highlights } from './DailyOverview';
 
 const term = { id: 't', starts_on: '2026-01-01', ends_on: '2026-12-31' };
 const periods = [1, 2, 3].map(n => ({
@@ -64,4 +66,11 @@ test('faculty range counts personal meetings once and includes weekend teaching'
   expect(scheduleCounts(options, false)).toEqual({ Handling: 1, 'Free periods': 1, Meetings: 1, 'Lab periods': 1 });
   expect(scheduleCounts(options, true)).toEqual({ Handling: 2, 'Free periods': 15, Meetings: 2, 'Lab periods': 2 });
   expect(scheduleCounts({ ...options, meetings: false }, true)).toMatchObject({ Meetings: '—', 'Free periods': '—' });
+});
+
+test.each([true, false])('overview keeps four placeholders without a linked timetable (student=%s)', student => {
+  render(<DailyOverview academic={{}} student={student} userId="u" timeZone="UTC" />);
+  expect(screen.getAllByText('—')).toHaveLength(4);
+  fireEvent.click(screen.getByRole('button', { name: 'Weekly' }));
+  expect(screen.getAllByText('—')).toHaveLength(4);
 });

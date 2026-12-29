@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import HodPeriodStats from './hod/HodPeriodStats';
 import HodOverview from './hod/HodOverview';
 import HodMonitor from './hod/HodMonitor';
 import HodFaculty from './hod/HodFaculty';
@@ -23,7 +24,7 @@ export default function HodWorkspace({
   bookingsLoading = false, bookingsError = '',
   academicData = {}, academicSchema = {}, timeZone = DEFAULT_TIME_ZONE,
   timetableEntries = [], timetableSelection = null, timetableLoading = false,
-  operatingDays, section: controlledSection, onSectionChange,
+  operatingDays, personalPreview, section: controlledSection, onSectionChange,
   loadWeek, onScheduleQuery, onReservationSearch, onOpenTimetable, onNavigatePage, onRefresh, onToast,
 }) {
   const allRooms = availabilityRooms.length ? availabilityRooms : rooms;
@@ -94,9 +95,17 @@ export default function HodWorkspace({
     </section>;
   }
 
+  const overviewHeader = area === 'overview' && <>
+    <HodPeriodStats scope={verified ? departmentScope : {}} term={term} now={now} timeZone={timeZone}
+      operatingDays={operatingDays} entries={entries} entriesStatus={entriesStatus}
+      academicData={academicData} rooms={allRooms} />
+    {personalPreview}
+  </>;
+
   if (identity.status !== 'verified') {
     const unverified = identity.status === 'unverified';
-    return <section className="page-content hod-workspace" aria-labelledby="hod-gate-title">
+    return <section className="page-content hod-workspace">
+      {overviewHeader}
       <div className="hod-gate" role={unverified ? 'status' : 'alert'}>
         <p className="eyebrow">HOD WORKSPACE</p>
         <h2 id="hod-gate-title">{unverified ? 'HOD Workspace is not available for this account' : 'Department identity could not be verified'}</h2>
@@ -115,7 +124,8 @@ export default function HodWorkspace({
   }
 
   if (departmentScope?.status !== 'verified') {
-    return <section className="page-content hod-workspace" aria-labelledby="hod-gate-title">
+    return <section className="page-content hod-workspace">
+      {overviewHeader}
       <div className="hod-gate" role="alert">
         <p className="eyebrow">HOD WORKSPACE</p>
         <h2 id="hod-gate-title">Department scope unavailable</h2>
@@ -138,6 +148,7 @@ export default function HodWorkspace({
   };
 
   return <section className="page-content hod-workspace">
+    {overviewHeader}
     <div className="hod-context" aria-label="Academic context">
       <label>Academic year<select value={yearId} onChange={(event) => changeYear(event.target.value)}><option value="">Choose a year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
       <label>Term<select value={termId} onChange={(event) => changeTerm(event.target.value)}><option value="">Choose a term</option>{yearTerms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
@@ -156,7 +167,7 @@ export default function HodWorkspace({
       >{label}</button>)}
     </div>
     <div className="hod-panel" id={`hod-panel-${area}`} role={controlled && area === "overview" ? "region" : "tabpanel"} aria-label={HOD_AREAS.find(([key]) => key === area)?.[1]}>
-      {area === 'overview' && <HodOverview operatingDays={operatingDays} weeklyReports={Boolean(loadWeek)}
+      {area === 'overview' && <HodOverview weeklyReports={Boolean(loadWeek)}
         scope={departmentScope}
         term={term}
         now={now}

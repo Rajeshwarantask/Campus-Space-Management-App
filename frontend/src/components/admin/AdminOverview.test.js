@@ -23,7 +23,7 @@ test('upcoming meetings opens the calendar and personal previews follow the tota
   render(<AdminOverview academicSchema={{ available: true }} upcomingMeetingCount={5}
     onMeetings={onMeetings} personalPreview={<div>Reminders and notes</div>} />);
   const meetings = screen.getByRole('button', { name: /5 Upcoming meetings/ });
-  expect(meetings.closest('.stat-strip').nextElementSibling).toHaveTextContent('Reminders and notes');
+  expect(meetings.closest('.overview-stats').nextElementSibling).toHaveTextContent('Reminders and notes');
   fireEvent.click(meetings);
   expect(onMeetings).toHaveBeenCalledTimes(1);
 });

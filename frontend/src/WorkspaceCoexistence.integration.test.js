@@ -210,7 +210,7 @@ test('administrators receive every shared destination plus Manage and the instit
   expect(primaryNav().getByRole('button', { name: /^Book/ })).toBeInTheDocument();
   expect(await screen.findByRole('heading', { name: 'Campus overview' })).toBeInTheDocument();
   expect(await screen.findByText('IT · Information Technology')).toBeInTheDocument();
-  expect(screen.getByRole('group', { name: 'Institutional totals' })).toHaveTextContent('Students');
+  expect(screen.getByRole('region', { name: 'Institutional totals' })).toHaveTextContent('Students');
   expect(screen.queryByText('Institution overview')).not.toBeInTheDocument();
 
   fireEvent.click(adminNav);
