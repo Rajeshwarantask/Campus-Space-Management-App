@@ -212,7 +212,7 @@ export default function PersonalTools({ timeZone, onSignOut, account, kind, acad
     <div className={showEditor ? 'personal-layout' : 'profile-complete'}>
     {profile && <ProfileCard timeZone={timeZone} saved={saved} savedName={savedName} account={account} academicData={academicData} academicSchema={academicSchema}>
       <div className="profile-actions">
-        {items && <button type="button" className={editing ? "cancel-button" : "text-button"} disabled={busy} onClick={() => {
+        {items && <button type="button" className="secondary-button" disabled={busy} onClick={() => {
           setFeedback('');
           if (editing) { setDraft(saved); setName(savedName); }
           setEditing(!editing);
@@ -247,7 +247,7 @@ export default function PersonalTools({ timeZone, onSignOut, account, kind, acad
           onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
       </div>}
       <div className="personal-actions"><button className="primary-button" disabled={busy || !(profile ? name : draft.body).trim()}>Save {kind}</button>
-        {!editing && <button type="button" className="cancel-button" disabled={busy} onClick={() => {
+        {!editing && <button type="button" className="secondary-button" disabled={busy} onClick={() => {
           setDraft(profile ? saved : empty);
           if (profile) setName(savedName);
           setFeedback('');

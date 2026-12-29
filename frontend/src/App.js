@@ -527,7 +527,7 @@ export function AdminConsole({ timeZone = DEFAULT_CAMPUS_TIMEZONE, rooms, bookin
   }
   return <section className="page-content"><div className="metric-grid"><div className="metric-card"><span>Pending requests</span><strong>{pending.length}</strong><small>Need a decision</small></div><div className="metric-card"><span>Active bookings</span><strong>{bookings.filter((b) => ['confirmed', 'checked_in'].includes(b.status)).length}</strong><small>Across all spaces</small></div><div className="metric-card"><span>Room closures</span><strong>{closures.length}</strong><small>Scheduled windows</small></div></div><div className="admin-grid"><div className="utilization-card"><div className="card-heading"><div><p className="eyebrow">APPROVAL QUEUE</p><h3>Exceptional requests</h3></div></div>{pending.length ? pending.map((request) => <article className="admin-request" key={request.id}><div><strong>{request.title}</strong><p>{request.category} · {rooms.find((room) => room.id === request.room_id)?.code || 'Room'} · {new Date(request.starts_at).toLocaleString(undefined, { timeZone })}</p><small>{request.purpose}</small></div><div className="admin-actions"><button className="text-button" onClick={() => decide(request, 'approved')}>Approve</button><button className="cancel-button" onClick={() => decide(request, 'rejected')}>Reject</button></div></article>) : <div className="empty-row"><div><strong>Queue is clear.</strong><p>No exceptional requests need review.</p></div></div>}</div><ManagementForm className="utilization-card management-form closure-form" onSubmit={addClosure}><div className="card-heading"><div><p className="eyebrow">ROOM OPERATIONS</p><h3>Close a room window</h3></div></div><label>Room<select value={closure.room_id || rooms[0]?.id || ''} onChange={(e) => setClosure({ ...closure, room_id: e.target.value })}>{rooms.map((room) => <option key={room.id} value={room.id}>{roomOptionLabel(room)}</option>)}</select></label><label>Reason<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Maintenance or event setup" /></label><div className="form-grid"><label>Starts<input type="datetime-local" required value={closure.starts_at} onChange={(e) => setClosure({ ...closure, starts_at: e.target.value })} /></label><label>Ends<input type="datetime-local" required value={closure.ends_at} onChange={(e) => setClosure({ ...closure, ends_at: e.target.value })} /></label></div><div className="academic-form-actions">
     <button className="primary-button">Add closure</button>
-    <button type="button" className="cancel-button" onClick={() => {
+    <button type="button" className="secondary-button" onClick={() => {
       setReason('');
       setClosure({ room_id: rooms[0]?.id || '', starts_at: '', ends_at: '' });
     }}>Cancel</button>
@@ -576,7 +576,7 @@ export function FocusedBookingModal({ room, selection, onClose, onSubmit }) {
       onSubmit={submit}
       footer={
         <>
-          <Button variant="danger" onClick={onClose}>Back</Button>
+          <Button variant="secondary" onClick={onClose}>Back</Button>
           <Button type="submit" loading={submitting}>
             {submitting ? 'Confirming with the database…' : form.category !== 'normal' ? 'Submit request' : `Confirm ${bookingType} booking`}
           </Button>

@@ -142,7 +142,7 @@ export default function StudentWorkspace({
 
   return <section className="page-content student-workspace">
     <div className="student-panel">
-      {area === 'sections' && <button type="button" className="cancel-button" onClick={() => changeArea('overview')}>← Back to overview</button>}
+      {area === 'sections' && <button type="button" className="student-link" onClick={() => changeArea('overview')}>← Back to overview</button>}
       {area === 'overview' && <StudentOverview
         identity={identity}
         term={term}

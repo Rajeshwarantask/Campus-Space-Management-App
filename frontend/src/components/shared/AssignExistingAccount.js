@@ -79,7 +79,7 @@ export default function AssignExistingAccount({ roles, departmentId, academicDat
     {notice && <span role="status">{notice}</span>}
     {open && <Dialog title="Assign existing account" onClose={() => { if (!busy) setOpen(false); }}
       onSubmit={submit} footer={<>
-        <Button type="button" variant="danger" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
         <Button type="submit" loading={busy} disabled={account
           ? !name.trim() || !department || (targetRole === 'student' && !section)
           : !lookup.trim()}>{account ? 'Assign account' : 'Find account'}</Button>

@@ -233,7 +233,7 @@ export default function Meetings({ role, timeZone, calendar, canCreate = Boolean
               {!people.length && <p>No invitees selected</p>}
               {people.map(person => <div className="meeting-person" key={person.person}>
                 <span>{[person.label, person.identifier].filter(Boolean).join(' · ')}</span>
-                <button type="button" className="cancel-button" disabled={busy} aria-label={'Remove ' + person.label}
+                <button type="button" className="text-button" disabled={busy} aria-label={'Remove ' + person.label}
                   onClick={() => setPeople(items => items.filter(item => item.person !== person.person))}>Remove</button>
               </div>)}
             </div>
@@ -242,7 +242,7 @@ export default function Meetings({ role, timeZone, calendar, canCreate = Boolean
       </div>
       <div className="meeting-actions">
         <button className="primary-button" disabled={busy || !people.length}>Schedule meeting</button>
-        <button type="button" className="cancel-button" disabled={busy} onClick={close}>Cancel</button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={close}>Cancel</button>
       </div>
     </form>}
     <section className="personal-card">

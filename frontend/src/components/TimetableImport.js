@@ -137,7 +137,7 @@ export default function TimetableImport({ academicData, rooms, entries, onRefres
       <label>Academic term<select value={termId} onChange={(event) => { const selected = terms.find((item) => item.id === event.target.value); setTermId(event.target.value); setYearId(selected?.academic_year_id || yearId); setResult(null); }}><option value="">Choose a term</option>{terms.filter((term) => !yearId || term.academic_year_id === yearId).map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}</select></label>
       <p className="academic-helper">Required columns: <code>day_of_week, period, section, subject, faculty, room_code</code>. Period numbers and times come from this term&apos;s canonical period settings.</p>
       <label>CSV file<input type="file" accept=".csv,text/csv" disabled={working} onChange={handleFile} aria-label="Upload timetable CSV" /></label>
-      <button type="button" className="cancel-button" disabled={working} onClick={cancelImport}>Cancel</button>
+      <button type="button" className="secondary-button" disabled={working} onClick={cancelImport}>Cancel</button>
       {fileName && <p className="academic-helper">Loaded: {fileName} · {sourceRows.length} rows</p>}
       {error && <div className="academic-inline-error" role="alert">{error}</div>}
       {result && <div className={result.imported ? 'academic-import-result' : 'academic-inline-error'} role="status">{result.imported ? `${result.imported} classes imported; ${result.rejected} rows skipped. Completeness remains unchanged.` : `Nothing was imported. ${result.message}`}</div>}
