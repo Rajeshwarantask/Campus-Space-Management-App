@@ -1,5 +1,4 @@
 import {
-  assignedSections,
   bookingEligibility,
   currentPeriodState,
   defaultTeacherTerm,
@@ -193,22 +192,6 @@ describe('reservations and restrictions', () => {
     expect(operationalRestrictions({ todayClasses: endedClass, ownBookings: [], rooms: [room], closures: [closure], closuresReady: true, now }).items).toEqual([]);
     const cancelled = { ...ownUpcoming, status: 'cancelled' };
     expect(operationalRestrictions({ todayClasses: [], ownBookings: [cancelled], rooms: [{ ...room, is_active: false }], closures: [], closuresReady: true, now }).items).toEqual([]);
-  });
-});
-
-describe('assignedSections', () => {
-  test('derives teaching sections from faculty entries without granting management access', () => {
-    const sections = assignedSections({ facultyId: USER_ID, term, entries: [entry, { ...entry, id: 'e-other', faculty_id: 'other', section_id: 's2' }], sections: academicData.sections, subjects: academicData.subjects, rooms: [room], periods });
-    expect(sections).toHaveLength(1);
-    expect(sections[0]).toMatchObject({ sectionId: 's1', code: 'IT-A', name: 'Section A', canManage: false });
-    expect(sections[0].subjects).toEqual([{ id: 'sub1', code: 'CS101', name: 'Data Structures' }]);
-    expect(sections[0].schedule[0]).toMatchObject({ day: 'Monday', subjectName: 'Data Structures', startsAt: '09:00:00' });
-    expect(sections[0].schedule[0].room.code).toBe('A101');
-    expect(sections[0]).not.toHaveProperty('students');
-  });
-
-  test('does not invent a section for entries from another term', () => {
-    expect(assignedSections({ facultyId: USER_ID, term: { ...term, id: 'other-term' }, entries: [entry], sections: academicData.sections, subjects: academicData.subjects, rooms: [room], periods })).toEqual([]);
   });
 });
 

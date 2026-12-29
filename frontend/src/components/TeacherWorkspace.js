@@ -4,7 +4,6 @@ import BookingWorkspace from './BookingWorkspace';
 import Reservations from './Reservations';
 import TeacherOverview from './teacher/TeacherOverview';
 import TeacherTimetable from './teacher/TeacherTimetable';
-import TeacherSections from './teacher/TeacherSections';
 import { campusDate } from '../domain/bookingWindow';
 import {
   bookingEligibility,
@@ -23,10 +22,9 @@ const AREAS = [
   ['find', 'Find Resources'],
   ['book', 'Book Resources'],
   ['reservations', 'My Reservations'],
-  ['sections', 'My Sections'],
 ];
 
-const PERSONAL_UNAVAILABLE = 'Personalized teaching information is unavailable: today’s classes, next scheduled class, free academic periods, your timetable and your sections.';
+const PERSONAL_UNAVAILABLE = 'Personalized teaching information is unavailable: today’s classes, next scheduled class, free academic periods, and your timetable.';
 
 export default function TeacherWorkspace({
   session, identity, role = 'user', roleVerified = false,
@@ -37,7 +35,7 @@ export default function TeacherWorkspace({
   mode = 'normal', setMode, safeTimeZone, getBookingWindowStatus,
   section: controlledSection, onSectionChange,
   onScheduleQuery, onReservationSearch, onReserve, onCancel, onCheckIn, onRefresh, onBookingsRefresh,
-  onNavigatePage, onOpenSectionTimetable,
+  onNavigatePage,
 }) {
   const userId = session?.user?.id || '';
   const resolvedIdentity = useMemo(() => identity || resolveFacultyIdentity({ userId, academicData, academicSchema }), [identity, userId, academicData, academicSchema]);
@@ -55,13 +53,11 @@ export default function TeacherWorkspace({
   }, [controlled, onSectionChange, onNavigatePage]);
 
   const terms = useMemo(() => academicData.terms || [], [academicData.terms]);
-  const years = academicData.years || [];
   const today = campusDate(now, timeZone);
   const fallbackTerm = useMemo(() => defaultTeacherTerm(academicData, today), [academicData, today]);
   const [termChoice, setTermChoice] = useState('');
   const term = terms.find((item) => item.id === termChoice) || fallbackTerm || null;
   const termId = term?.id || '';
-  const yearName = years.find((year) => year.id === term?.academic_year_id)?.name || '';
   const [timetableDate, setTimetableDate] = useState(() => campusDate(new Date(), timeZone));
 
   useEffect(() => {
@@ -118,11 +114,6 @@ export default function TeacherWorkspace({
     openFind({ ...(context || {}), roomId, termId: context?.termId || termId }, 'rooms');
   }, [openFind, termId]);
 
-  const [sectionFocusId, setSectionFocusId] = useState('');
-  const openSection = useCallback((sectionId) => {
-    setSectionFocusId(sectionId || '');
-    changeArea('sections');
-  }, [changeArea]);
   const openDay = useCallback((nextDate) => {
     if (nextDate) setTimetableDate(nextDate);
     changeArea('timetable');
@@ -163,15 +154,14 @@ export default function TeacherWorkspace({
   }
 
   const eligibility = bookingEligibility({ role, roleVerified });
-  const areas = controlled ? AREAS.filter(([key]) => key === 'sections') : AREAS;
+  const areas = controlled ? [] : AREAS;
   const selection = bookingHandoff?.selection;
   const handoffKey = bookingHandoff
     ? `${bookingHandoff.room?.id || 'room'}-${selection?.date || ''}-${(selection?.startPeriodNumber ?? selection?.start) || ''}-${(selection?.endPeriodNumber ?? selection?.end) || ''}`
     : 'no-handoff';
 
   return <section className="page-content teacher-workspace">
-    <div className="teacher-tabs">
-      <div className="teacher-tab-items" role="tablist" aria-label="Faculty workspace areas">
+    {areas.length > 0 && <div className="teacher-tabs" role="tablist" aria-label="Faculty workspace areas">
       {areas.map(([key, label]) => <button
         key={key}
         type="button"
@@ -186,18 +176,11 @@ export default function TeacherWorkspace({
           changeArea(key);
         }}
       >{label}</button>)}
-      </div>
-      {area === 'timetable' && termId && onOpenSectionTimetable && (
-        <button type="button" onClick={() => onOpenSectionTimetable({ termId })}>
-          Browse section timetables
-        </button>
-      )}
-    </div>
+    </div>}
     <div className="teacher-panel" id={`teacher-panel-${area}`} role={areas.some(([key]) => key === area) ? "tabpanel" : "region"} aria-label={AREAS.find(([key]) => key === area)?.[1]}>
       {area === 'overview' && <TeacherOverview
         identity={resolvedIdentity}
         term={term}
-        yearName={yearName}
         entries={entries}
         entriesStatus={entriesStatus}
         entriesError={entriesError}
@@ -236,7 +219,6 @@ export default function TeacherWorkspace({
         onTermChange={changeTerm}
         onRetry={retryTimetable}
         onInspectRoom={inspectRoom}
-        onOpenSection={openSection}
       />}
       {area === 'find' && <CampusAvailability
         key={`teacher-find-${findState.nonce}`}
@@ -256,7 +238,7 @@ export default function TeacherWorkspace({
         onReserve={handoffToBooking}
         onViewChange={(nextView, context) => {
           if (nextView === 'timetable') {
-            if (onOpenSectionTimetable) onOpenSectionTimetable({ termId: context?.termId || termId, dayOfWeek: context?.dayOfWeek || 1, roomId: context?.roomId || undefined });
+            if (onNavigatePage) onNavigatePage('timetable', { termId: context?.termId || termId, dayOfWeek: context?.dayOfWeek || 1, roomId: context?.roomId || undefined });
             else if (context?.date) openDay(context.date);
             return;
           }
@@ -302,20 +284,6 @@ export default function TeacherWorkspace({
         onRefresh={onBookingsRefresh || onRefresh}
         onCancel={onCancel}
         onCheckIn={onCheckIn}
-      />}
-      {area === 'sections' && <TeacherSections
-        academicData={academicData}
-        identity={resolvedIdentity}
-        term={term}
-        yearName={yearName}
-        entries={entries}
-        entriesStatus={entriesStatus}
-        entriesError={entriesError}
-        rooms={allRooms}
-        focusSectionId={sectionFocusId}
-        onInspectRoom={inspectRoom}
-        onOpenSectionTimetable={onOpenSectionTimetable}
-        onRetry={retryTimetable}
       />}
     </div>
   </section>;

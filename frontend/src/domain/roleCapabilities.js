@@ -191,7 +191,7 @@ const PAGE_DESTINATIONS = Object.freeze({
 
 const WORKSPACE_DESTINATIONS = Object.freeze({
   student: { overview: 'overview', timetable: 'timetable', find: 'search', sections: 'search' },
-  teacher: { overview: 'overview', timetable: 'timetable', find: 'search', book: 'book', reservations: 'book', sections: 'search' },
+  teacher: { overview: 'overview', timetable: 'timetable', find: 'search', book: 'book', reservations: 'book' },
   hod: { overview: 'overview', monitor: 'department', faculty: 'department', students: 'department', sections: 'department', rooms: 'department', reservations: 'department', institution: 'overview' },
 });
 

@@ -498,7 +498,7 @@
 /* Bound result collections without constraining surrounding forms and filters. */
 .shell-main :is(.monitor-room-list, .availability-list, .people-table, .academic-record-list,
   .period-record-list, .academic-import-table-wrap, .academic-grid-wrap, .teacher-room-list,
-  .teacher-section-list, .teacher-class-list, .teacher-period-list, .student-class-list,
+  .teacher-class-list, .teacher-period-list, .student-class-list,
   .student-section-list, .hod-card-list, .hod-row-list, .hod-schedule-list,
   .hod-assignment-list, .hod-relationship-list, .hod-upcoming-list,
   .utilization-card:has(> .admin-request), .department-bars) {
